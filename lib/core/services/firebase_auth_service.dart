@@ -1,37 +1,48 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
-class FirebaseAuthService {
+class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
 
-  User? get currentUser => _auth.currentUser;
+  Future<void> initializeGoogleSignIn() async {
+    await GoogleSignIn.instance.initialize(
+      serverClientId:
+      '882413005979-vnjdang26q76radrgrrbg2mi67ul9t09.apps.googleusercontent.com',
+    );
+  }
 
-  Future<User?> signUpWithEmailAndPassword(String email, String password) async {
+  Future<User?> signInWithGoogle() async {
     try {
-      final UserCredential credential = await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
+
+      await initializeGoogleSignIn();
+
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      if (googleUser == null) return null;
+
+      final googleAuth = googleUser.authentication;
+
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleAuth.idToken,
       );
-      return credential.user;
+
+      final userCredential = await _auth.signInWithCredential(credential);
+      return userCredential.user;
+    } on FirebaseAuthException catch (e) {
+      print('FirebaseAuth error: ${e.message}');
+      return null;
+    } on GoogleSignInException catch (e) {
+      print('GoogleSignIn error: ${e.code}, ${e}');
+      return null;
     } catch (e) {
-      throw Exception('Sign up failed: $e');
+      print('Unknown error: $e');
+      return null;
     }
   }
 
-  Future<User?> signInWithEmailAndPassword(String email, String password) async {
-    try {
-      final UserCredential credential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      return credential.user;
-    } catch (e) {
-      throw Exception('Sign in failed: $e');
-    }
-  }
-
+  /// Sign out
   Future<void> signOut() async {
+    await GoogleSignIn.instance.signOut();
     await _auth.signOut();
   }
 }

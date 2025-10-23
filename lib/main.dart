@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'SplashScreen.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'features/auth/screens/splash_screen.dart';
 
-import 'SplashScreen.dart';
-
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(); // Manual init
   runApp(const MyApp());
 }
 
@@ -12,7 +13,6 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    print("youssef");
     return MaterialApp(
       title: 'SwapSkill',
       debugShowCheckedModeBanner: false,
