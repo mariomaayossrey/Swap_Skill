@@ -4,32 +4,46 @@ import 'package:swapskill/features/auth/models/user_model.dart';
 class FirebaseUserService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  Future<void> createUser(UserModel user) async {
-    await _firestore.collection('users').doc(user.id).set(user.toMap());
-  }
-
+  // Get user by ID
   Future<UserModel?> getUser(String userId) async {
-    final doc = await _firestore.collection('users').doc(userId).get();
-    if (doc.exists) {
-      return UserModel.fromMap(doc.data()!, doc.id);
-    }
-    return null;
-  }
-
-  Future<void> updateUser(UserModel user) async {
-    await _firestore.collection('users').doc(user.id).update(user.toMap());
-  }
-
-  Stream<UserModel?> getUserStream(String userId) {
-    return _firestore
-        .collection('users')
-        .doc(userId)
-        .snapshots()
-        .map((snapshot) {
-      if (snapshot.exists) {
-        return UserModel.fromMap(snapshot.data()!, snapshot.id);
+    try {
+      print('Fetching user from Firestore with ID: $userId');
+      final doc = await _firestore.collection('users').doc(userId).get();
+      print('Firestore document exists: ${doc.exists}');
+      if (doc.exists) {
+        final userData = doc.data();
+        print('User data from Firestore: $userData');
+        return UserModel.fromMap(userData!);
       }
+      print('User document does not exist in Firestore');
       return null;
-    });
+    } catch (e) {
+      print('Error getting user from Firestore: $e');
+      return null;
+    }
+  }
+
+  // Create new user
+  Future<void> createUser(UserModel user) async {
+    try {
+      print('Creating user in Firestore: ${user.toMap()}');
+      await _firestore.collection('users').doc(user.id).set(user.toMap());
+      print('User created successfully in Firestore');
+    } catch (e) {
+      print('Error creating user in Firestore: $e');
+      rethrow;
+    }
+  }
+
+  // Update user
+  Future<void> updateUser(UserModel user) async {
+    try {
+      print('🔄 Updating user in Firestore: ${user.id}');
+      await _firestore.collection('users').doc(user.id).update(user.toMap());
+      print('✅ User updated successfully in Firestore');
+    } catch (e) {
+      print('❌ Error updating user: $e');
+      rethrow;
+    }
   }
 }

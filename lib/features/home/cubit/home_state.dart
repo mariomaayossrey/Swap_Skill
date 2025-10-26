@@ -1,30 +1,19 @@
-import 'package:equatable/equatable.dart';
+import 'package:swapskill/features/auth/models/user_model.dart';
 
-abstract class HomeState extends Equatable {
-  const HomeState();
-
-  @override
-  List<Object> get props => [];
-}
+abstract class HomeState {}
 
 class HomeInitial extends HomeState {}
 
 class HomeLoading extends HomeState {}
 
 class HomeLoaded extends HomeState {
-  final List<dynamic> skills;
+  final UserModel user;
 
-  const HomeLoaded(this.skills);
-
-  @override
-  List<Object> get props => [skills];
+  HomeLoaded(this.user);
 }
 
 class HomeError extends HomeState {
   final String message;
 
-  const HomeError(this.message);
-
-  @override
-  List<Object> get props => [message];
+  HomeError(this.message);
 }

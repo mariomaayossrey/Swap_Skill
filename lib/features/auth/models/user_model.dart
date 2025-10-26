@@ -6,10 +6,11 @@ class UserModel {
   final String name;
   final String? username;
   final String? bio;
-  final String? skills;
-  final String? profileImage;
+  final List<String>? skillsList;
+  final List<String>? skillsWantToLearn; // NEW FIELD
+  final String? profileImageUrl;
   final DateTime createdAt;
-  final bool isOnline;
+  final DateTime updatedAt;
 
   UserModel({
     required this.id,
@@ -17,45 +18,77 @@ class UserModel {
     required this.name,
     this.username,
     this.bio,
-    this.skills,
-    this.profileImage,
+    this.skillsList,
+    this.skillsWantToLearn, // NEW FIELD
+    this.profileImageUrl,
     required this.createdAt,
-    this.isOnline = false,
+    required this.updatedAt,
   });
 
-  factory UserModel.fromMap(Map<String, dynamic> map, String id) {
-    return UserModel(
-      id: id,
-      email: map['email'] ?? '',
-      name: map['name'] ?? '',
-      username: map['username'],
-      bio: map['bio'],
-      skills: map['skills'],
-      profileImage: map['profileImage'],
-      createdAt: (map['createdAt'] as Timestamp).toDate(),
-      isOnline: map['isOnline'] ?? false,
-    );
-  }
+  // For backward compatibility
+  String? get skills => skillsList?.join(', ');
 
+  // Convert to Map for Firestore
   Map<String, dynamic> toMap() {
     return {
+      'id': id,
       'email': email,
       'name': name,
       'username': username,
       'bio': bio,
-      'skills': skills,
-      'profileImage': profileImage,
+      'skills': skillsList,
+      'skillsWantToLearn': skillsWantToLearn, // NEW FIELD
+      'profileImageUrl': profileImageUrl,
       'createdAt': Timestamp.fromDate(createdAt),
-      'isOnline': isOnline,
+      'updatedAt': Timestamp.fromDate(updatedAt),
     };
   }
 
+  // Create from Firestore document
+  factory UserModel.fromMap(Map<String, dynamic> map) {
+    List<String>? skillsList;
+    List<String>? skillsWantToLearn;
+
+    // Handle both string and list formats for skills
+    if (map['skills'] != null) {
+      if (map['skills'] is String) {
+        skillsList = (map['skills'] as String).split(',').map((s) => s.trim()).toList();
+      } else if (map['skills'] is List) {
+        skillsList = List<String>.from(map['skills']);
+      }
+    }
+
+    // Handle skillsWantToLearn field
+    if (map['skillsWantToLearn'] != null) {
+      if (map['skillsWantToLearn'] is String) {
+        skillsWantToLearn = (map['skillsWantToLearn'] as String).split(',').map((s) => s.trim()).toList();
+      } else if (map['skillsWantToLearn'] is List) {
+        skillsWantToLearn = List<String>.from(map['skillsWantToLearn']);
+      }
+    }
+
+    return UserModel(
+      id: map['id'] ?? '',
+      email: map['email'] ?? '',
+      name: map['name'] ?? '',
+      username: map['username'],
+      bio: map['bio'],
+      skillsList: skillsList,
+      skillsWantToLearn: skillsWantToLearn, // NEW FIELD
+      profileImageUrl: map['profileImageUrl'],
+      createdAt: (map['createdAt'] as Timestamp).toDate(),
+      updatedAt: (map['updatedAt'] as Timestamp).toDate(),
+    );
+  }
+
+  // Copy with method for updates
   UserModel copyWith({
     String? username,
     String? bio,
-    String? skills,
-    String? profileImage,
-    bool? isOnline,
+    List<String>? skillsList,
+    List<String>? skillsWantToLearn, // NEW FIELD
+    String? profileImageUrl,
+    DateTime? updatedAt,
   }) {
     return UserModel(
       id: id,
@@ -63,10 +96,15 @@ class UserModel {
       name: name,
       username: username ?? this.username,
       bio: bio ?? this.bio,
-      skills: skills ?? this.skills,
-      profileImage: profileImage ?? this.profileImage,
+      skillsList: skillsList ?? this.skillsList,
+      skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn, // NEW FIELD
+      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       createdAt: createdAt,
-      isOnline: isOnline ?? this.isOnline,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  // For JSON serialization (if needed)
+  Map<String, dynamic> toJson() => toMap();
+  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel.fromMap(json);
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/strings.dart';
+import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/screens/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -22,7 +23,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     Future.delayed(const Duration(seconds: 3), () {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) =>  LoginScreen()),
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
     });
   }
@@ -35,7 +36,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [AppColors.secondaryColor, AppColors.primaryColor],
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -57,25 +58,60 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
                 const SizedBox(height: 20),
 
-                // Text Animation
+                // Text Animation - Using localized text
                 Text(
-                  AppStrings.slogan,
+                  AppLocalizations.of(context)!.translate('slogan'),
                   style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: AppColors.darkBlue,
+                    fontFamily: 'Cursive',
                   ),
+                  textAlign: TextAlign.center,
                 )
                     .animate()
                     .fadeIn(duration: 600.ms)
                     .slideY(begin: 0.3, duration: 600.ms),
 
-                const SizedBox(height: 50),
+                const SizedBox(height: 10),
 
-                // Loading Indicator
-                const CircularProgressIndicator(color: AppColors.white)
+                // Tagline Animation - Using localized text
+                Text(
+                  AppLocalizations.of(context)!.translate('tagline'),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: AppColors.white,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Cursive',
+                  ),
+                  textAlign: TextAlign.center,
+                )
                     .animate()
-                    .fadeIn(duration: 400.ms),
+                    .fadeIn(duration: 800.ms)
+                    .slideY(begin: 0.2, duration: 800.ms),
+
+                const SizedBox(height: 40),
+
+                // Loading Indicator with localized text
+                Column(
+                  children: [
+                    const CircularProgressIndicator(color: AppColors.white)
+                        .animate()
+                        .fadeIn(duration: 400.ms),
+                    const SizedBox(height: 20),
+                    Text(
+                      AppLocalizations.of(context)!.translate('loading'),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.white,
+                        fontFamily: 'Cursive',
+                        fontWeight: FontWeight.bold
+                      ),
+                    )
+                        .animate()
+                        .fadeIn(duration: 600.ms),
+                  ],
+                ),
               ],
             ),
           ),
