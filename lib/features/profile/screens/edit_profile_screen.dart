@@ -1,9 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:swapskill/core/constants/colors.dart';
-import 'package:swapskill/core/constants/strings.dart';
+import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
+import 'package:swapskill/features/profile/screens/profile_screen.dart';
 
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -19,16 +26,602 @@ class EditProfileScreen extends StatefulWidget {
 }
 
 class _EditProfileScreenState extends State<EditProfileScreen> {
-  late TextEditingController usernameController;
-  late TextEditingController bioController;
-  late TextEditingController skillsController;
+  late TextEditingController _usernameController;
+  late TextEditingController _bioController;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  // Image picker
+  final ImagePicker _imagePicker = ImagePicker();
+  XFile? _selectedImage;
+  String? _imageUrl;
+
+  // Skills management
+  final TextEditingController _skillHaveController = TextEditingController();
+  final TextEditingController _skillWantController = TextEditingController();
+  final List<String> _selectedSkillsHave = [];
+  final List<String> _selectedSkillsWant = [];
+
+  final List<String> _availableSkills = [
+    'Flutter', 'Dart', 'UI/UX Design', 'Graphic Design', 'Web Development',
+    'Mobile Development', 'Photography', 'Video Editing', 'Content Writing',
+    'Digital Marketing', 'Social Media Management', 'Project Management',
+    'Data Analysis', 'Machine Learning', 'Artificial Intelligence',
+    'Cloud Computing', 'Cybersecurity', 'Blockchain', 'Game Development',
+    '3D Modeling', 'Animation', 'Music Production', 'Language Teaching',
+    'Cooking', 'Fitness Training', 'Yoga', 'Meditation', 'Life Coaching',
+  ];
+  List<String> _filteredSkills = [];
 
   @override
   void initState() {
     super.initState();
-    usernameController = TextEditingController(text: widget.user.username);
-    bioController = TextEditingController(text: widget.user.bio);
-    skillsController = TextEditingController(text: widget.user.skills);
+    _initializeData();
+  }
+
+  void _initializeData() {
+    _usernameController = TextEditingController(text: widget.user.username ?? '');
+    _bioController = TextEditingController(text: widget.user.bio ?? '');
+    _imageUrl = widget.user.profileImageUrl;
+
+    // Initialize skills
+    if (widget.user.skillsList != null && widget.user.skillsList!.isNotEmpty) {
+      _selectedSkillsHave.addAll(widget.user.skillsList!);
+    }
+    if (widget.user.skillsWantToLearn != null && widget.user.skillsWantToLearn!.isNotEmpty) {
+      _selectedSkillsWant.addAll(widget.user.skillsWantToLearn!);
+    }
+
+    _filteredSkills = _availableSkills;
+    _skillHaveController.addListener(_filterSkills);
+    _skillWantController.addListener(_filterSkills);
+  }
+
+  void _filterSkills() {
+    final query = _skillHaveController.text.isNotEmpty
+        ? _skillHaveController.text.toLowerCase()
+        : _skillWantController.text.toLowerCase();
+
+    setState(() {
+      _filteredSkills = query.isEmpty
+          ? _availableSkills
+          : _availableSkills.where((skill) => skill.toLowerCase().contains(query)).toList();
+    });
+  }
+
+  void _addSkill(String skill, List<String> targetList) {
+    if (!targetList.contains(skill)) {
+      setState(() {
+        targetList.add(skill);
+        _skillHaveController.clear();
+        _skillWantController.clear();
+      });
+    }
+  }
+
+  void _removeSkill(String skill, List<String> targetList) {
+    setState(() {
+      targetList.remove(skill);
+    });
+  }
+
+  // Image Picker Methods
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? image = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 80,
+      );
+
+      if (image != null) {
+        setState(() {
+          _selectedImage = image;
+          _imageUrl = null;
+        });
+      }
+    } catch (e) {
+      print('Error picking image: $e');
+      if (e.toString().contains('permission') || e.toString().contains('PERMISSION')) {
+        _showPermissionDeniedDialog(source == ImageSource.camera ? 'Camera' : 'Storage');
+      } else {
+        _showErrorDialog('Failed to pick image: ${e.toString()}');
+      }
+    }
+  }
+
+  void _removeProfilePicture() {
+    setState(() {
+      _selectedImage = null;
+      _imageUrl = null;
+    });
+  }
+
+  // Dialog Methods
+  void _showPermissionDeniedDialog(String permission) {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.warning,
+      animType: AnimType.scale,
+      title: AppLocalizations.of(context)!.translate('permission_required'),
+      desc: AppLocalizations.of(context)!.translateWithParams(
+          '${permission.toLowerCase()}_permission_denied',
+          {'permission': permission}
+      ),
+      btnOkText: AppLocalizations.of(context)!.translate('open_settings'),
+      btnOkColor: AppColors.primaryColor,
+      btnOkOnPress: openAppSettings,
+      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
+      btnCancelColor: Colors.grey,
+      btnCancelOnPress: () {},
+    ).show();
+  }
+
+  void _showImagePickerDialog() {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.infoReverse,
+      animType: AnimType.scale,
+      title: AppLocalizations.of(context)!.translate('update_profile_picture'),
+      desc: AppLocalizations.of(context)!.translate('choose_update_method'),
+      btnCancelText: AppLocalizations.of(context)!.translate('gallery'),
+      btnCancelColor: AppColors.accentColor,
+      btnCancelIcon: Icons.photo_library,
+      btnCancelOnPress: () => _pickImage(ImageSource.gallery),
+      btnOkText: AppLocalizations.of(context)!.translate('camera'),
+      btnOkColor: AppColors.primaryColor,
+      btnOkIcon: Icons.camera_alt,
+      btnOkOnPress: () => _pickImage(ImageSource.camera),
+    ).show();
+  }
+
+  void _showRemovePhotoDialog() {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.question,
+      animType: AnimType.scale,
+      title: AppLocalizations.of(context)!.translate('remove_profile_picture'),
+      desc: AppLocalizations.of(context)!.translate('remove_photo_confirm'),
+      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
+      btnCancelColor: Colors.grey,
+      btnCancelOnPress: () {},
+      btnOkText: AppLocalizations.of(context)!.translate('remove'),
+      btnOkColor: Colors.red,
+      btnOkOnPress: _removeProfilePicture,
+    ).show();
+  }
+
+  void _showSuccessDialog() {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.success,
+      animType: AnimType.bottomSlide,
+      title: AppLocalizations.of(context)!.translate('profile_updated'),
+      desc: AppLocalizations.of(context)!.translate('profile_updated_success'),
+      btnOkText: AppLocalizations.of(context)!.translate('done'),
+      btnOkColor: Colors.green,
+      btnOkOnPress: () {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+        );
+      },
+    ).show();
+  }
+
+  void _showErrorDialog(String message) {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.error,
+      animType: AnimType.scale,
+      title: AppLocalizations.of(context)!.translate('update_failed'),
+      desc: message,
+      btnOkText: AppLocalizations.of(context)!.translate('try_again'),
+      btnOkColor: Colors.red,
+      btnOkOnPress: () {},
+    ).show();
+  }
+
+  void _showUnsavedChangesDialog() {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.warning,
+      animType: AnimType.scale,
+      title: AppLocalizations.of(context)!.translate('unsaved_changes'),
+      desc: AppLocalizations.of(context)!.translate('unsaved_changes_desc'),
+      btnCancelText: AppLocalizations.of(context)!.translate('continue_editing'),
+      btnCancelColor: Colors.grey,
+      btnCancelOnPress: () {},
+      btnOkText: AppLocalizations.of(context)!.translate('discard'),
+      btnOkColor: Colors.orange,
+      btnOkOnPress: () => Navigator.pop(context),
+    ).show();
+  }
+
+  void _showConfirmUpdateDialog() {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.question,
+      animType: AnimType.scale,
+      title: AppLocalizations.of(context)!.translate('update_profile'),
+      desc: AppLocalizations.of(context)!.translate('update_profile_confirm'),
+      btnCancelText: AppLocalizations.of(context)!.translate('review'),
+      btnCancelColor: Colors.grey,
+      btnCancelOnPress: () {},
+      btnOkText: AppLocalizations.of(context)!.translate('yes_update'),
+      btnOkColor: AppColors.primaryColor,
+      btnOkOnPress: _executeProfileUpdate,
+    ).show();
+  }
+
+  void _executeProfileUpdate() {
+    if (_selectedImage != null) {
+      _updateProfileWithImage();
+    } else {
+      context.read<ProfileCubit>().updateProfile(
+        username: _usernameController.text.trim(),
+        bio: _bioController.text.trim(),
+        skills: _selectedSkillsHave,
+        skillsWantToLearn: _selectedSkillsWant,
+        profileImageUrl: _imageUrl,
+      );
+    }
+  }
+
+  Future<void> _updateProfileWithImage() async {
+    try {
+      _showLoadingDialog();
+
+      String imagePath = _selectedImage!.path;
+      context.read<ProfileCubit>().updateProfile(
+        username: _usernameController.text.trim(),
+        bio: _bioController.text.trim(),
+        skills: _selectedSkillsHave,
+        skillsWantToLearn: _selectedSkillsWant,
+        profileImageUrl: imagePath,
+      );
+    } catch (e) {
+      Navigator.of(context, rootNavigator: true).pop();
+      _showErrorDialog('Failed to update profile: ${e.toString()}');
+    }
+  }
+
+  void _showLoadingDialog() {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.noHeader,
+      animType: AnimType.scale,
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              AppLocalizations.of(context)!.translate('updating_profile'),
+              style: const TextStyle(
+                color: Colors.grey,
+                fontSize: 16,
+                fontFamily: 'Tajawal',
+              ),
+            ),
+          ],
+        ),
+      ),
+      dismissOnTouchOutside: false,
+      dismissOnBackKeyPress: false,
+    ).show();
+  }
+
+  bool _hasChanges() {
+    return _usernameController.text != widget.user.username ||
+        _bioController.text != widget.user.bio ||
+        _selectedSkillsHave.join(',') != (widget.user.skillsList?.join(',') ?? '') ||
+        _selectedSkillsWant.join(',') != (widget.user.skillsWantToLearn?.join(',') ?? '') ||
+        _selectedImage != null ||
+        _imageUrl != widget.user.profileImageUrl;
+  }
+
+  // UI Components
+  Widget _buildSkillChip(String skill, List<String> skillList, Color color) {
+    return Chip(
+      label: Text(
+        skill,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w500,
+          fontSize: 12,
+          fontFamily: 'Tajawal',
+        ),
+      ),
+      deleteIcon: Icon(Icons.close, size: 16, color: color),
+      onDeleted: () => _removeSkill(skill, skillList),
+      backgroundColor: color.withOpacity(0.1),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: color.withOpacity(0.3)),
+      ),
+    ).animate().scale(duration: 300.ms);
+  }
+
+  Widget _buildSkillsSubsection({
+    required String titleKey,
+    required String subtitleKey,
+    required List<String> selectedSkills,
+    required TextEditingController skillController,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context)!.translate(titleKey),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                        fontFamily: 'Tajawal',
+                      ),
+                    ),
+                    Text(
+                      AppLocalizations.of(context)!.translate(subtitleKey),
+                      style: const TextStyle(
+                        color: Colors.grey,
+                        fontSize: 12,
+                        fontFamily: 'Tajawal',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Selected skills chips
+          if (selectedSkills.isNotEmpty) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: selectedSkills.map((skill) => _buildSkillChip(skill, selectedSkills, color)).toList(),
+            ),
+            const SizedBox(height: 16),
+          ],
+
+          // Skills search input
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                TextField(
+                  controller: skillController,
+                  decoration: InputDecoration(
+                    hintText: AppLocalizations.of(context)!.translate('search_or_type_skill'),
+                    hintStyle: const TextStyle(
+                      color: Colors.grey,
+                      fontFamily: 'Tajawal',
+                    ),
+                    border: InputBorder.none,
+                    prefixIcon: Icon(Icons.search, color: color),
+                    suffixIcon: Icon(Icons.arrow_drop_down, color: color),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  ),
+                  style: const TextStyle(fontFamily: 'Tajawal'),
+                ),
+
+                // Dropdown list
+                if (skillController.text.isNotEmpty && _filteredSkills.isNotEmpty)
+                  Container(
+                    height: 150,
+                    decoration: BoxDecoration(
+                      border: Border(top: BorderSide(color: Colors.grey[300]!)),
+                      borderRadius: const BorderRadius.only(
+                        bottomLeft: Radius.circular(12),
+                        bottomRight: Radius.circular(12),
+                      ),
+                    ),
+                    child: ListView.builder(
+                      itemCount: _filteredSkills.length,
+                      itemBuilder: (context, index) {
+                        final skill = _filteredSkills[index];
+                        return ListTile(
+                          leading: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              color: color.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.add, size: 16, color: color),
+                          ),
+                          title: Text(
+                            skill,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontFamily: 'Tajawal',
+                            ),
+                          ),
+                          onTap: () => _addSkill(skill, selectedSkills),
+                          dense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().slideX(begin: 0.3, duration: 500.ms).fadeIn();
+  }
+
+  Widget _buildSkillsSection() {
+    return Column(
+      children: [
+        _buildSkillsSubsection(
+          titleKey: 'skills_i_have',
+          subtitleKey: 'skills_have_desc',
+          selectedSkills: _selectedSkillsHave,
+          skillController: _skillHaveController,
+          icon: Icons.check_circle_outline,
+          color: Colors.green,
+        ),
+
+        const SizedBox(height: 20),
+
+        _buildSkillsSubsection(
+          titleKey: 'skills_i_want_to_learn',
+          subtitleKey: 'skills_want_desc',
+          selectedSkills: _selectedSkillsWant,
+          skillController: _skillWantController,
+          icon: Icons.school_outlined,
+          color: Colors.blue,
+        ),
+      ],
+    );
+  }
+
+  ImageProvider? _buildProfileImageProvider() {
+    if (_selectedImage != null) {
+      return FileImage(File(_selectedImage!.path));
+    } else if (_imageUrl != null && _imageUrl!.isNotEmpty) {
+      if (_imageUrl!.contains('/') && !_imageUrl!.startsWith('http')) {
+        return FileImage(File(_imageUrl!));
+      } else {
+        return NetworkImage(_imageUrl!);
+      }
+    }
+    return null;
+  }
+
+  Widget _buildProfileImage() {
+    final imageProvider = _buildProfileImageProvider();
+
+    return Stack(
+      children: [
+        // Profile Image Container
+        Container(
+          width: 120,
+          height: 120,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withOpacity(0.8), width: 3),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 15,
+                spreadRadius: 2,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: CircleAvatar(
+            backgroundColor: Colors.white,
+            backgroundImage: imageProvider,
+            child: imageProvider == null
+                ? Icon(Icons.person, size: 40, color: Colors.grey.shade400)
+                : null,
+          ),
+        ),
+
+        // Edit Button
+        Positioned(
+          bottom: 0,
+          right: 0,
+          child: Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.primaryColor, AppColors.accentColor],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: IconButton(
+              icon: const Icon(Icons.edit, size: 16, color: Colors.white),
+              onPressed: _showImagePickerDialog,
+              padding: EdgeInsets.zero,
+            ),
+          ),
+        ),
+
+        // Remove Button
+        if (imageProvider != null)
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.2),
+                    blurRadius: 6,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: IconButton(
+                icon: const Icon(Icons.close, size: 12, color: Colors.white),
+                onPressed: _showRemovePhotoDialog,
+                padding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
@@ -38,25 +631,35 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text(
-          AppStrings.editProfile,
-          style: TextStyle(
+        title: Text(
+          AppLocalizations.of(context)!.translate('edit_profile'),
+          style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
+            fontSize: 20,
+            fontFamily: 'Tajawal',
           ),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          onPressed: () {
+            if (_hasChanges()) {
+              _showUnsavedChangesDialog();
+            } else {
+              Navigator.pop(context);
+            }
+          },
         ),
+        centerTitle: true,
       ),
       body: BlocListener<ProfileCubit, ProfileState>(
         listener: (context, state) {
           if (state is ProfileUpdated) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text(AppStrings.profileUpdated)),
-            );
-            Navigator.pop(context);
+            Navigator.of(context, rootNavigator: true).pop();
+            _showSuccessDialog();
+          } else if (state is ProfileError) {
+            Navigator.of(context, rootNavigator: true).pop();
+            _showErrorDialog(state.message);
           }
         },
         child: Container(
@@ -71,127 +674,134 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
           child: SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(25),
-              child: Column(
-                children: [
-                  // Profile Image with Edit Button
-                  Stack(
-                    children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.white.withOpacity(0.8),
-                            width: 3,
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  children: [
+                    // Profile Image Section
+                    _buildProfileImage().animate().scale(duration: 600.ms).fadeIn(),
+
+                    const SizedBox(height: 30),
+
+                    // Edit Form Card
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 25,
+                            spreadRadius: 2,
+                            offset: const Offset(0, 10),
                           ),
-                        ),
-                        child: const CircleAvatar(
-                          radius: 60,
-                          backgroundColor: Colors.white,
-                          child: CircleAvatar(
-                            radius: 55,
-                            backgroundColor: Colors.grey,
-                            backgroundImage: AssetImage('assets/images/profile.png'),
-                          ),
-                        ),
+                        ],
                       ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: AppColors.accentColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
+                      child: Column(
+                        children: [
+                          // Username Field
+                          CustomTextField(
+                            label: AppLocalizations.of(context)!.translate('username'),
+                            prefixIcon: Icons.person_outline,
+                            controller: _usernameController,
+                            validator: (value) {
+                              if (value == null || value.isEmpty) {
+                                return 'Please enter a username';
+                              }
+                              if (value.length < 3) {
+                                return 'Username must be at least 3 characters';
+                              }
+                              return null;
+                            },
+                          ).animate().slideX(begin: -0.3, duration: 400.ms).fadeIn(),
+
+                          const SizedBox(height: 20),
+
+                          // Bio Field
+                          CustomTextField(
+                            label: AppLocalizations.of(context)!.translate('bio'),
+                            prefixIcon: Icons.info_outline,
+                            controller: _bioController,
+                            maxLines: 3,
+                            validator: (value) {
+                              if (value != null && value.length > 150) {
+                                return 'Bio must be less than 150 characters';
+                              }
+                              return null;
+                            },
+                          ).animate().slideX(begin: -0.3, duration: 500.ms).fadeIn(),
+
+                          const SizedBox(height: 24),
+
+                          // Skills Section
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)!.translate('skills'),
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.black87,
+                                  fontFamily: 'Tajawal',
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _buildSkillsSection(),
+                            ],
                           ),
-                          child: IconButton(
-                            icon: const Icon(Icons.edit, size: 18, color: Colors.white),
-                            onPressed: () {
-                              // Implement image picker
+
+                          const SizedBox(height: 30),
+
+                          // Action Buttons
+                          BlocBuilder<ProfileCubit, ProfileState>(
+                            builder: (context, state) {
+                              return Column(
+                                children: [
+                                  CustomButton(
+                                    text: AppLocalizations.of(context)!.translate('save_changes'),
+                                    onPressed: state is ProfileUpdating
+                                        ? (){}
+                                        : () {
+                                      if (_formKey.currentState!.validate()) {
+                                        if (_selectedSkillsHave.isEmpty && _selectedSkillsWant.isEmpty) {
+                                          _showErrorDialog(
+                                            AppLocalizations.of(context)!.translate('add_at_least_one_skill'),
+                                          );
+                                        } else {
+                                          _showConfirmUpdateDialog();
+                                        }
+                                      }
+                                    },
+                                    isLoading: state is ProfileUpdating,
+                                    backgroundColor: AppColors.primaryColor,
+                                  ).animate().scale(duration: 400.ms).fadeIn(),
+
+                                  const SizedBox(height: 12),
+
+                                  CustomButton(
+                                    text: AppLocalizations.of(context)!.translate('cancel'),
+                                    onPressed: () {
+                                      if (_hasChanges()) {
+                                        _showUnsavedChangesDialog();
+                                      } else {
+                                        Navigator.pop(context);
+                                      }
+                                    },
+                                    isOutlined: true,
+                                    backgroundColor: Colors.grey.shade400,
+                                  ).animate().scale(duration: 400.ms).fadeIn(),
+                                ],
+                              );
                             },
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 30),
-
-                  // Edit Form
-                  Container(
-                    padding: const EdgeInsets.all(25),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(25),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 20,
-                          spreadRadius: 2,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      children: [
-                        CustomTextField(
-                          label: 'Username',
-                          prefixIcon: Icons.person_outline,
-                          controller: usernameController,
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        CustomTextField(
-                          label: 'Bio',
-                          prefixIcon: Icons.info_outline,
-                          controller: bioController,
-                          maxLines: 3,
-                        ),
-
-                        const SizedBox(height: 20),
-
-                        CustomTextField(
-                          label: 'Skills',
-                          prefixIcon: Icons.work_outline,
-                          controller: skillsController,
-                          maxLines: 2,
-                        ),
-
-                        const SizedBox(height: 30),
-
-                        BlocBuilder<ProfileCubit, ProfileState>(
-                          builder: (context, state) {
-                            return CustomButton(
-                              text: AppStrings.saveChanges,
-                              // onPressed: state is ProfileUpdating
-                              //     ? null
-                              //     : () {
-                              //   context.read<ProfileCubit>().updateProfile(
-                              //     username: usernameController.text.trim(),
-                              //     bio: bioController.text.trim(),
-                              //     skills: skillsController.text.trim(),
-                              //   );
-                              // },
-                              isLoading: state is ProfileUpdating, onPressed: () {  },
-                            );
-                          },
-                        ),
-
-                        const SizedBox(height: 15),
-
-                        CustomButton(
-                          text: AppStrings.cancel,
-                          onPressed: () => Navigator.pop(context),
-                          isOutlined: true,
-                          backgroundColor: Colors.grey,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                    ).animate().slideY(begin: 0.3, duration: 600.ms).fadeIn(),
+                  ],
+                ),
               ),
             ),
           ),
@@ -202,9 +812,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   void dispose() {
-    usernameController.dispose();
-    bioController.dispose();
-    skillsController.dispose();
+    _usernameController.dispose();
+    _bioController.dispose();
+    _skillHaveController.dispose();
+    _skillWantController.dispose();
     super.dispose();
   }
 }
