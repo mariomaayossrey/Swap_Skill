@@ -114,10 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ],
         ),
-        onPressed: () => _toggleLanguage(context),
-        tooltip: isArabic
-            ? AppLocalizations.of(context)!.translate('switch_to_english')
-            : AppLocalizations.of(context)!.translate('switch_to_arabic'),
+        onPressed: () => localeProvider.toggleLanguage()
       ),
     );
   }
@@ -438,17 +435,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             BlocBuilder<AuthCubit, AuthState>(
                               builder: (context, state) {
                                 final isLoading = _isGoogleLoading(state);
-                                return CustomButton(
-                                  text: AppLocalizations.of(context)!.translate('sign_up_google'),
-                                  onPressed: isLoading
-                                      ? (){}
+
+                                return GestureDetector(
+                                  onTap: isLoading
+                                      ? null
                                       : () {
                                     _showGoogleSignUpDialog(context);
                                   },
-                                  isLoading: isLoading,
-                                  isOutlined: true,
-                                  icon: Icons.g_mobiledata,
-                                ).animate().scale(duration: 400.ms).fadeIn();
+                                  child: Image.asset(
+                                    "assets/images/google.png",
+                                    width: 50,
+                                    height: 50,
+                                  ),
+                                )
+                                    .animate()
+                                    .scale(duration: 400.ms)
+                                    .fadeIn();
                               },
                             ),
 
@@ -457,20 +459,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Text(
-                                  AppLocalizations.of(context)!.translate('already_have_account'),
-                                  style: AppStyles.bodySmall.copyWith(
-                                    color: AppColors.white,
-                                    fontFamily: 'Tajawal',
+                                 Text(
+                                    AppLocalizations.of(context)!.translate('already_have_account'),
+                                    style: AppStyles.bodySmall.copyWith(
+                                      color: AppColors.darkBlue,
+                                      fontFamily: 'Tajawal',
+                                    ),
                                   ),
-                                ),
+
                                 const SizedBox(width: 5),
                                 GestureDetector(
                                   onTap: () => Navigator.pop(context),
                                   child: Text(
                                     AppLocalizations.of(context)!.translate('login'),
                                     style: AppStyles.bodySmall.copyWith(
-                                      color: AppColors.white,
+                                      color: AppColors.accentColor,
                                       fontWeight: FontWeight.bold,
                                       fontFamily: 'Tajawal',
                                     ),

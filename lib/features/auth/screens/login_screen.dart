@@ -10,8 +10,6 @@ import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/screens/register_screen.dart';
 import 'package:swapskill/features/auth/screens/splash_screen.dart';
-import 'package:swapskill/features/profile/screens/profile_screen.dart';
-import 'package:swapskill/main.dart';
 
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -36,15 +34,17 @@ class _LoginScreenState extends State<LoginScreen> {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
 
     // Show confirmation dialog
-    final newLanguage = localeProvider.locale.languageCode == 'en' ? 'Arabic' : 'English';
+    final newLanguage = localeProvider.locale.languageCode == 'en'
+        ? 'Arabic'
+        : 'English';
     AwesomeDialog(
       context: context,
       dialogType: DialogType.info,
       animType: AnimType.scale,
       title: AppLocalizations.of(context)!.translate('change_language'),
       desc: AppLocalizations.of(context)!.translateWithParams(
-          'change_language_confirm',
-          {'language': newLanguage}
+        'change_language_confirm',
+        {'language': newLanguage},
       ),
       btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
       btnCancelColor: Colors.grey,
@@ -68,8 +68,8 @@ class _LoginScreenState extends State<LoginScreen> {
       animType: AnimType.scale,
       title: AppLocalizations.of(context)!.translate('language_changed'),
       desc: AppLocalizations.of(context)!.translateWithParams(
-          'language_changed_desc',
-          {'language': newLanguage}
+        'language_changed_desc',
+        {'language': newLanguage},
       ),
       btnOkText: AppLocalizations.of(context)!.translate('restart_app'),
       btnOkColor: AppColors.primaryColor,
@@ -118,7 +118,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
-        onPressed: () => _toggleLanguage(context),
+        onPressed: () => localeProvider.toggleLanguage(),
         tooltip: isArabic
             ? AppLocalizations.of(context)!.translate('switch_to_english')
             : AppLocalizations.of(context)!.translate('switch_to_arabic'),
@@ -142,7 +142,8 @@ class _LoginScreenState extends State<LoginScreen> {
       onDismissCallback: (type) {
         _currentDialog = null;
       },
-    )..show();
+    )
+      ..show();
   }
 
   void _showSuccessDialog(BuildContext context, String message) {
@@ -160,13 +161,14 @@ class _LoginScreenState extends State<LoginScreen> {
         // Navigate to home screen after successful login
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) =>  HomeScreen()),
+          MaterialPageRoute(builder: (context) => HomeScreen()),
         );
       },
       onDismissCallback: (type) {
         _currentDialog = null;
       },
-    )..show();
+    )
+      ..show();
   }
 
   void _showLoadingDialog(BuildContext context, String message) {
@@ -196,7 +198,8 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       dismissOnTouchOutside: false,
       dismissOnBackKeyPress: false,
-    )..show();
+    )
+      ..show();
   }
 
   void _showGoogleSignInDialog(BuildContext context) {
@@ -221,7 +224,8 @@ class _LoginScreenState extends State<LoginScreen> {
       onDismissCallback: (type) {
         _currentDialog = null;
       },
-    )..show();
+    )
+      ..show();
   }
 
   void _dismissCurrentDialog() {
@@ -246,9 +250,15 @@ class _LoginScreenState extends State<LoginScreen> {
         // Handle loading states
         if (state is AuthLoading) {
           if (state.type == 'email') {
-            _showLoadingDialog(context, AppLocalizations.of(context)!.translate('signing_in'));
+            _showLoadingDialog(
+              context,
+              AppLocalizations.of(context)!.translate('signing_in'),
+            );
           } else if (state.type == 'google') {
-            _showLoadingDialog(context, AppLocalizations.of(context)!.translate('connecting_google'));
+            _showLoadingDialog(
+              context,
+              AppLocalizations.of(context)!.translate('connecting_google'),
+            );
           }
         }
         // Handle result states
@@ -256,11 +266,19 @@ class _LoginScreenState extends State<LoginScreen> {
           _showErrorDialog(context, state.message);
         } else if (state is AuthAuthenticated) {
           // Determine which success message to show based on which flow was used
-          final isEmailAuth = emailController.text.trim().isNotEmpty;
+          final isEmailAuth = emailController.text
+              .trim()
+              .isNotEmpty;
           if (isEmailAuth) {
-            _showSuccessDialog(context, AppLocalizations.of(context)!.translate('login_success'));
+            _showSuccessDialog(
+              context,
+              AppLocalizations.of(context)!.translate('login_success'),
+            );
           } else {
-            _showSuccessDialog(context, AppLocalizations.of(context)!.translate('google_signin_success'));
+            _showSuccessDialog(
+              context,
+              AppLocalizations.of(context)!.translate('google_signin_success'),
+            );
           }
         }
       },
@@ -278,7 +296,10 @@ class _LoginScreenState extends State<LoginScreen> {
           child: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 30,
+                  vertical: 20,
+                ),
                 child: Form(
                   key: formKey,
                   child: Column(
@@ -288,7 +309,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          _buildLanguageToggleIcon(context).animate().scale(duration: 400.ms).fadeIn(),
+                          _buildLanguageToggleIcon(
+                            context,
+                          ).animate().scale(duration: 400.ms).fadeIn(),
                         ],
                       ),
 
@@ -321,38 +344,56 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           children: [
                             CustomTextField(
-                              label: AppLocalizations.of(context)!.translate('email'),
+                              label: AppLocalizations.of(
+                                context,
+                              )!.translate('email'),
                               prefixIcon: Icons.email_outlined,
                               controller: emailController,
                               keyboardType: TextInputType.emailAddress,
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
-                                  return AppLocalizations.of(context)!.translate('email_required');
+                                  return AppLocalizations.of(
+                                    context,
+                                  )!.translate('email_required');
                                 }
                                 if (!value.contains('@')) {
-                                  return AppLocalizations.of(context)!.translate('email_invalid');
+                                  return AppLocalizations.of(
+                                    context,
+                                  )!.translate('email_invalid');
                                 }
                                 return null;
                               },
-                            ).animate().slideX(begin: -0.3, duration: 400.ms).fadeIn(),
+                            )
+                                .animate()
+                                .slideX(begin: -0.3, duration: 400.ms)
+                                .fadeIn(),
 
                             const SizedBox(height: 20),
 
                             CustomTextField(
-                              label: AppLocalizations.of(context)!.translate('password'),
+                              label: AppLocalizations.of(
+                                context,
+                              )!.translate('password'),
                               prefixIcon: Icons.lock_outline,
                               obscureText: true,
                               controller: passwordController,
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
-                                  return AppLocalizations.of(context)!.translate('password_required');
+                                  return AppLocalizations.of(
+                                    context,
+                                  )!.translate('password_required');
                                 }
                                 if (value.length < 6) {
-                                  return AppLocalizations.of(context)!.translate('password_length');
+                                  return AppLocalizations.of(
+                                    context,
+                                  )!.translate('password_length');
                                 }
                                 return null;
                               },
-                            ).animate().slideX(begin: -0.3, duration: 500.ms).fadeIn(),
+                            )
+                                .animate()
+                                .slideX(begin: -0.3, duration: 500.ms)
+                                .fadeIn(),
 
                             const SizedBox(height: 30),
 
@@ -360,11 +401,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               builder: (context, state) {
                                 final isLoading = _isEmailLoading(state);
                                 return CustomButton(
-                                  text: AppLocalizations.of(context)!.translate('login'),
+                                  text: AppLocalizations.of(
+                                    context,
+                                  )!.translate('login'),
                                   onPressed: isLoading
                                       ? () {}
                                       : () {
-                                    if (formKey.currentState!.validate()) {
+                                    if (formKey.currentState!
+                                        .validate()) {
                                       context.read<AuthCubit>().signIn(
                                         emailController.text.trim(),
                                         passwordController.text.trim(),
@@ -376,40 +420,87 @@ class _LoginScreenState extends State<LoginScreen> {
                               },
                             ),
 
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: GestureDetector(
+                                onTap: () {},
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
+                                  child: Text(
+                                    AppLocalizations.of(context)!.translate('forget_password'),
+                                    style: AppStyles.bodySmall.copyWith(
+                                      color: AppColors.accentColor,
+                                      fontWeight: FontWeight.bold,
+                                      fontFamily: 'Tajawal',
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ).animate().fadeIn(duration: 400.ms),
+
+
                             const SizedBox(height: 15),
 
-                            // Google Sign In Button
+                            // This button should never be disabled by loading states
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          AppLocalizations.of(context)!.translate('dont_have_account'),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                        const SizedBox(width: 6),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const RegisterScreen(),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            AppLocalizations.of(context)!.translate('sign_up'),
+                            style: const TextStyle(
+                              color: AppColors.primaryColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ).animate().scale(duration: 400.ms).fadeIn(),
+
+
+                    const SizedBox(height: 20),
+
                             BlocBuilder<AuthCubit, AuthState>(
                               builder: (context, state) {
                                 final isLoading = _isGoogleLoading(state);
-                                return CustomButton(
-                                  text: AppLocalizations.of(context)!.translate('sign_in_google'),
-                                  onPressed: isLoading
-                                      ? () {}
+
+                                return GestureDetector(
+                                  onTap: isLoading
+                                      ? null
                                       : () {
                                     _showGoogleSignInDialog(context);
                                   },
-                                  isLoading: isLoading,
-                                  isOutlined: true,
-                                  icon: Icons.g_mobiledata,
-                                ).animate().scale(duration: 400.ms).fadeIn();
+                                  child: Image.asset(
+                                    "assets/images/google.png",
+                                    width: 50,
+                                    height: 50,
+                                  ),
+                                )
+                                    .animate()
+                                    .scale(duration: 400.ms)
+                                    .fadeIn();
                               },
                             ),
 
-                            const SizedBox(height: 20),
 
-                            // This button should never be disabled by loading states
-                            CustomButton(
-                              text: AppLocalizations.of(context)!.translate('sign_up'),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => const RegisterScreen()),
-                                );
-                              },
-                              isOutlined: true,
-                              backgroundColor: AppColors.primaryColor,
-                            ).animate().scale(duration: 400.ms).fadeIn(),
+
+
+
                           ],
                         ),
                       ).animate().slideY(begin: 0.3, duration: 600.ms).fadeIn(),
