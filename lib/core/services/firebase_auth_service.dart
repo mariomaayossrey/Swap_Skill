@@ -3,74 +3,104 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 class FirebaseAuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final GoogleSignIn _googleSignIn = GoogleSignIn();
 
+  /// Initialize Google Sign-In if needed
   Future<void> initializeGoogleSignIn() async {
-    await GoogleSignIn.instance.initialize(
-      serverClientId:
-      '882413005979-vnjd26q76radrgrrbg2mi67ul9t09.apps.googleusercontent.com',
-    );
+    // Optionally configure scopes or hostedDomain here if necessary
+    return;
   }
 
-  // Email and Password Sign In
+  /// 🔹 Sign in with Email and Password
   Future<User?> signInWithEmailAndPassword(String email, String password) async {
     try {
+      print("🔑 Signing in with email: $email");
+
       final UserCredential userCredential = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
+
+      print("✅ Email sign-in success: ${userCredential.user?.uid}");
       return userCredential.user;
+    } on FirebaseAuthException catch (e) {
+      print("❌ Firebase Auth Exception (signIn): ${e.code} - ${e.message}");
+      rethrow;
     } catch (e) {
+      print("❌ Unexpected error during sign-in: $e");
       rethrow;
     }
   }
 
-  // Email and Password Sign Up
+  /// 🔹 Sign up with Email and Password
   Future<User?> signUpWithEmailAndPassword(String email, String password) async {
     try {
+      print("📝 Registering user with email: $email");
+
       final UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
         email: email,
         password: password,
       );
+
+      print("✅ Email registration success: ${userCredential.user?.uid}");
       return userCredential.user;
+    } on FirebaseAuthException catch (e) {
+      print("❌ Firebase Auth Exception (signUp): ${e.code} - ${e.message}");
+      rethrow;
     } catch (e) {
+      print("❌ Unexpected error during registration: $e");
       rethrow;
     }
   }
 
+  /// 🔹 Sign in with Google
   Future<User?> signInWithGoogle() async {
     try {
-      await initializeGoogleSignIn();
+      print("🚀 Starting Google Sign-In process...");
 
-      final googleUser = await GoogleSignIn.instance.authenticate();
-      if (googleUser == null) return null;
+      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
 
-      final googleAuth = googleUser.authentication;
+      if (googleUser == null) {
+        print("⚠️ Google Sign-In aborted by user.");
+        return null;
+      }
+
+      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
 
       final credential = GoogleAuthProvider.credential(
+        accessToken: googleAuth.accessToken,
         idToken: googleAuth.idToken,
-
       );
 
-      final userCredential = await _auth.signInWithCredential(credential);
-      return userCredential.user;
+      final UserCredential userCredential = await _auth.signInWithCredential(credential);
+      final User? user = userCredential.user;
+
+      print("✅ Google Sign-In success: ${user?.email} (UID: ${user?.uid})");
+      return user;
     } on FirebaseAuthException catch (e) {
-      print('FirebaseAuth error: ${e.message}');
-      return null;
-    } on GoogleSignInException catch (e) {
-      print('GoogleSignIn error: ${e.code}, ${e}');
-      return null;
+      print("❌ Firebase Auth Exception (Google): ${e.code} - ${e.message}");
+      rethrow;
     } catch (e) {
-      print('Unknown error: $e');
-      return null;
+      print("❌ Unexpected error during Google Sign-In: $e");
+      rethrow;
     }
   }
 
-  /// Sign out
+  /// 🔹 Sign out from both Google and Firebase
   Future<void> signOut() async {
-    await GoogleSignIn.instance.signOut();
-    await _auth.signOut();
+    try {
+      print("🚪 Signing out user...");
+
+      await _googleSignIn.signOut();
+      await _auth.signOut();
+
+      print("✅ Sign-out successful!");
+    } catch (e) {
+      print("❌ Sign-out error: $e");
+      rethrow;
+    }
   }
 
-  // Get current user
+  /// 🔹 Get the currently signed-in user
   User? get currentUser => _auth.currentUser;
 }
