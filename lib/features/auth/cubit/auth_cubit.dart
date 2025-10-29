@@ -19,36 +19,29 @@ class AuthCubit extends Cubit<AuthState> {
         _userService = userService,
         super(AuthInitial());
 
-  // Sign in with email and password
+  // ✅ تسجيل الدخول بالبريد وكلمة المرور
   Future<void> signIn(String email, String password) async {
     try {
       emit(AuthLoading('email'));
       print('🔄 Starting sign in process...');
 
-      final User? user = await _authService.signInWithEmailAndPassword(
-        email,
-        password,
-      );
+      final User? user = await _authService.signInWithEmailAndPassword(email, password);
 
       if (user != null) {
         print('✅ Firebase Authentication successful! User ID: ${user.uid}');
 
-        // Try to get user data from Firestore
+        // محاولة جلب بيانات المستخدم من Firestore
         UserModel? userModel;
         try {
           userModel = await _userService.getUser(user.uid);
           print('🔍 Firestore query completed');
         } catch (e) {
-          print('⚠️ Firestore error (might be expected if no collection): $e');
+          print('⚠️ Firestore error: $e');
         }
 
         if (userModel != null) {
-          print('✅ User data found in Firestore');
           emit(AuthAuthenticated(userModel));
         } else {
-          print('🔄 User data not found, creating new user document...');
-
-          // Create new user data
           final newUserModel = UserModel(
             id: user.uid,
             email: user.email ?? email,
@@ -57,111 +50,49 @@ class AuthCubit extends Cubit<AuthState> {
             updatedAt: DateTime.now(),
           );
 
-          try {
-            await _userService.createUser(newUserModel);
-            print('✅ New user document created successfully!');
-            emit(AuthAuthenticated(newUserModel));
-          } catch (e) {
-            print('❌ Failed to create user document: $e');
-            // Even if Firestore fails, we can still proceed with auth
-            print('🔄 Proceeding with authentication only (no Firestore data)');
-            emit(AuthAuthenticated(newUserModel));
-          }
+          await _userService.createUser(newUserModel);
+          emit(AuthAuthenticated(newUserModel));
         }
       } else {
         emit(AuthError('Sign in failed - no user returned'));
       }
     } on FirebaseAuthException catch (e) {
-      print('❌ Firebase Auth Error: ${e.code} - ${e.message}');
       emit(AuthError(_getErrorMessage(e)));
     } catch (e) {
-      print('❌ Unexpected error: $e');
-      emit(AuthError('An unexpected error occurred: ${e.toString()}'));
+      emit(AuthError('Unexpected error: ${e.toString()}'));
     }
   }
 
-  // Helper method to extract name from email
-  String _getNameFromEmail(String email) {
-    return email.split('@')[0];
-  }
-
-  // Sign up with email and password
-  // In your AuthCubit - update the signUp method:
+  // ✅ التسجيل بالبريد وكلمة المرور
   Future<void> signUp(String email, String password, String name) async {
     try {
       emit(AuthLoading('register'));
       print('🔄 Starting registration process...');
 
-      final User? user = await _authService.signUpWithEmailAndPassword(
-        email,
-        password,
-      );
+      final User? user = await _authService.signUpWithEmailAndPassword(email, password);
 
       if (user != null) {
-        print('✅ Firebase Auth registration successful! User ID: ${user.uid}');
-
-        // Create user model
         final userModel = UserModel(
           id: user.uid,
           email: email,
-          name: name.isNotEmpty ? name : email.split('@')[0],
+          name: name.isNotEmpty ? name : _getNameFromEmail(email),
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         );
 
-        print('🔄 Creating user document in Firestore...');
-        try {
-          await _userService.createUser(userModel);
-          print('✅ User document created successfully in Firestore!');
-          emit(AuthAuthenticated(userModel));
-        } catch (e) {
-          print('❌ Failed to create user document: $e');
-          // Even if Firestore fails, we create a local user model
-          // This allows the user to proceed while we fix Firestore issues
-          print('🔄 Registration completed with local user data');
-          final localUserModel = UserModel(
-            id: user.uid,
-            email: email,
-            name: name.isNotEmpty ? name : email.split('@')[0],
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-          );
-          emit(AuthAuthenticated(localUserModel));
-        }
+        await _userService.createUser(userModel);
+        emit(AuthAuthenticated(userModel));
       } else {
         emit(AuthError('Registration failed - no user returned'));
       }
     } on FirebaseAuthException catch (e) {
-      print('❌ Firebase Auth Error: ${e.code} - ${e.message}');
       emit(AuthError(_getErrorMessage(e)));
     } catch (e) {
-      print('❌ Unexpected error: $e');
-      emit(AuthError('An unexpected error occurred: ${e.toString()}'));
+      emit(AuthError('Unexpected error: ${e.toString()}'));
     }
   }
 
-  // Test method to check Firestore connection
-  Future<void> testFirestoreConnection() async {
-    try {
-      print('🧪 Testing Firestore connection...');
-
-      // Try to create a test document
-      await _firestore.collection('test_connection').doc('test').set({
-        'timestamp': FieldValue.serverTimestamp(),
-        'message': 'Testing Firestore connection',
-      });
-
-      print('✅ Firestore connection successful!');
-
-      // Clean up test document
-      await _firestore.collection('test_connection').doc('test').delete();
-
-    } catch (e) {
-      print('Firestore connection failed: $e');
-    }
-  }
-
-  // Rest of your methods (signInWithGoogle, signOut, etc.) remain the same...
+  // ✅ تسجيل الدخول بجوجل
   Future<void> signInWithGoogle() async {
     try {
       emit(AuthLoading('google'));
@@ -171,9 +102,8 @@ class AuthCubit extends Cubit<AuthState> {
 
       if (user != null) {
         print('Google Sign-In successful! User ID: ${user.uid}');
-
-        // Check if user exists in Firestore
         UserModel? userModel;
+
         try {
           userModel = await _userService.getUser(user.uid);
         } catch (e) {
@@ -181,7 +111,6 @@ class AuthCubit extends Cubit<AuthState> {
         }
 
         if (userModel == null) {
-          print('Creating new user document for Google user...');
           userModel = UserModel(
             id: user.uid,
             email: user.email!,
@@ -190,12 +119,8 @@ class AuthCubit extends Cubit<AuthState> {
             updatedAt: DateTime.now(),
           );
 
-          try {
-            await _userService.createUser(userModel);
-            print('✅ New Google user document created!');
-          } catch (e) {
-            print('❌ Failed to create Google user document: $e');
-          }
+          await _userService.createUser(userModel);
+          print('✅ New Google user document created!');
         }
 
         emit(AuthAuthenticated(userModel));
@@ -208,7 +133,7 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ... keep your existing signOut, getCurrentUser, and error message methods
+  // ✅ تسجيل الخروج
   Future<void> signOut() async {
     try {
       await _authService.signOut();
@@ -218,6 +143,7 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  // ✅ جلب المستخدم الحالي
   Future<void> getCurrentUser() async {
     try {
       final User? user = FirebaseAuth.instance.currentUser;
@@ -236,6 +162,25 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+  // ✅ اختبار الاتصال بـ Firestore
+  Future<void> testFirestoreConnection() async {
+    try {
+      print('🧪 Testing Firestore connection...');
+      await _firestore.collection('test_connection').doc('test').set({
+        'timestamp': FieldValue.serverTimestamp(),
+        'message': 'Testing Firestore connection',
+      });
+      print('✅ Firestore connection successful!');
+      await _firestore.collection('test_connection').doc('test').delete();
+    } catch (e) {
+      print('Firestore connection failed: $e');
+    }
+  }
+
+  // ✅ استخراج الاسم من الإيميل
+  String _getNameFromEmail(String email) => email.split('@')[0];
+
+  // ✅ رسائل الأخطاء
   String _getErrorMessage(FirebaseAuthException e) {
     switch (e.code) {
       case 'user-not-found':

@@ -12,7 +12,20 @@
           "package_name": "com.example.swapskill"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1054629372543-blqm1ncml8b96a0021mbrdkjek7d51f4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.swapskill",
+            "certificate_hash": "0208b55f07cb7ff32d74b98302a6b8beffcea9d9"
+          }
+        },
+        {
+          "client_id": "1054629372543-gq3945t51v38blsq2cmoj1jvc66nq791.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCczvZRLduy5AsKgj3assLVvbbPJSpf-dw"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1054629372543-gq3945t51v38blsq2cmoj1jvc66nq791.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
