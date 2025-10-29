@@ -38,26 +38,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ).show();
   }
 
-  void _showResetDialog(BuildContext context) {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.warning,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('reset_preferences'),
-      desc: AppLocalizations.of(context)!.translate('reset_preferences_desc'),
-      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
-      btnCancelColor: Colors.grey,
-      btnCancelOnPress: () {},
-      btnOkText: AppLocalizations.of(context)!.translate('reset_settings'),
-      btnOkColor: Colors.orange,
-      btnOkOnPress: () {
-        setState(() {
-          _darkModeEnabled = false;
-        });
-        _showSuccessDialog(AppLocalizations.of(context)!.translate('settings_reset_success'));
-      },
-    ).show();
-  }
+
 
   void _showSuccessDialog(String message) {
     AwesomeDialog(
@@ -77,7 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     AwesomeDialog(
       context: context,
-      dialogType: DialogType.info,
+      dialogType: DialogType.question,
       animType: AnimType.scale,
       title: AppLocalizations.of(context)!.translate('select_language'),
       body: Padding(
@@ -97,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
 
-      btnOkOnPress: () {},
+
     ).show();
   }
 
@@ -131,7 +112,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onChanged: (value) {
           localeProvider.setLocale(Locale(value.toString()));
           Navigator.of(context, rootNavigator: true).pop();
-          _showLanguageChangeDialog(language);
+
         },
         activeColor: AppColors.primaryColor,
       ),
@@ -441,15 +422,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // Action Buttons
                 Row(
                   children: [
-                    Expanded(
-                      child: CustomButton(
-                        text: AppLocalizations.of(context)!.translate('reset_settings'),
-                        onPressed: () {
-                          _showResetDialog(context);
-                        },
-                        backgroundColor: Colors.orange,
-                      ).animate().scale(duration: 400.ms).fadeIn(),
-                    ),
+
                     const SizedBox(width: 15),
                     Expanded(
                       child: CustomButton(
