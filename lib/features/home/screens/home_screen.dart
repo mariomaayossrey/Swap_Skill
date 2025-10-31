@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,8 +13,10 @@ import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/cubit/auth_state.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
 import 'package:swapskill/features/profile/screens/settings_screen.dart';
-import 'dart:io';
+import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 
+import '../../../app/routes.dart';
+import '../../explore/screens/explore_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -63,6 +67,16 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
   void initState() {
     super.initState();
     print('🏠 HomeScreen initialized');
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Set current user for ExploreCubit when home screen loads
+    final authState = context.read<AuthCubit>().state;
+    if (authState is AuthAuthenticated) {
+      context.read<ExploreCubit>().setCurrentUser(authState.user.id);
+    }
   }
 
   // Helper method to get profile image - same as profile screen
@@ -354,10 +368,12 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
   // Navigation Methods
   void _navigateToSearch() {
     print('Navigate to Search');
+    Navigator.pushNamed(context, AppRoutes.explore);
   }
 
   void _navigateToChat() {
-    print('Navigate to Chat');
+    print('Navigate to Chat Hehehehehehee');
+    Navigator.pushNamed(context, AppRoutes.chat);
   }
 
   void _navigateToProfile() {
@@ -380,6 +396,7 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
 
   void _navigateToExplore() {
     print('Navigate to Explore People');
+    Navigator.pushNamed(context, AppRoutes.explore);
   }
 
   // Search by category - fetch users with specific skill
@@ -851,8 +868,8 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
           Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 53,
+                height: 53,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
                     colors: [AppColors.primaryColor, Colors.blue],
@@ -861,9 +878,15 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
                   ),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.swap_horiz, color: Colors.white, size: 24),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.asset(
+                    'assets/images/Logo_removeback.png',
+                    fit: BoxFit.cover,
+                  ),
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 5),
               Text(
                 'SwapSkill',
                 style: TextStyle(
@@ -1011,6 +1034,8 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
                 onTap: _navigateToChat,
               ),
             ),
+            const SizedBox(width: 15),
+
           ],
         ).animate().slideY(begin: 0.3, duration: 600.ms).fadeIn(),
       ],
