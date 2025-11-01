@@ -127,5 +127,7 @@
   "already_have_account": "هل لديك حساب بالفعل؟",
   "register": "تسجيل",
   "continue": "يكمل",
-  "account": "الحساب"
+  "account": "الحساب",
+  "dont_have_account": "ليس لديك حساب",
+  "forget_password": "نسيت كلمة المرور"
 }

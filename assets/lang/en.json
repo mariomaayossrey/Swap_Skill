@@ -127,5 +127,7 @@
   "already_have_account": "Already have an account?",
   "register": "Register",
   "continue": "continue",
-  "account": "account"
+  "account": "account",
+  "dont_have_account": "Dont Have Account",
+  "forget_password": "Forget Password"
 }
