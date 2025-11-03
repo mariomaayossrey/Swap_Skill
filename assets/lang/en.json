@@ -128,6 +128,7 @@
   "register": "Register",
   "continue": "continue",
   "account": "account",
-  "dont_have_account": "Dont Have Account",
-  "forget_password": "Forget Password"
+  "dont_have_account": "Don't Have Account?",
+  "forget_password": "Forget Password",
+  "remember_me": "Remember Me"
 }

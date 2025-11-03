@@ -16,9 +16,10 @@ import 'package:swapskill/features/chat/repository/chat_repository.dart';
 import 'package:swapskill/features/chat/screens/chat_list_screen.dart';
 import 'package:swapskill/features/chat/screens/chat_screen.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
-
+import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
 import 'features/chat/models/chat_room.dart';
 import 'features/explore/screens/explore_screen.dart';
+import 'features/explore/screens/friendrequestsscreen.dart';
 import 'features/home/screens/home_screen.dart';
 
 void main() async {
@@ -30,6 +31,10 @@ void main() async {
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    // تعريف الـ repositories والخدمات قبل استخدامهم
+    final FirebaseUserService userService = FirebaseUserService();
+    final FriendRequestRepository friendRequestRepository = FriendRequestRepository();
+
     return ChangeNotifierProvider(
       create: (context) => LocaleProvider(),
       child: Consumer<LocaleProvider>(
@@ -39,7 +44,7 @@ class MyApp extends StatelessWidget {
               BlocProvider<AuthCubit>(
                 create: (context) => AuthCubit(
                   authService: FirebaseAuthService(),
-                  userService: FirebaseUserService(),
+                  userService: userService,
                 ),
               ),
               BlocProvider<ChatCubit>(
@@ -47,7 +52,8 @@ class MyApp extends StatelessWidget {
               ),
               BlocProvider<ExploreCubit>(
                 create: (context) => ExploreCubit(
-                  userService: FirebaseUserService(),
+                  userService: userService,
+                  friendRequestRepository: friendRequestRepository,
                 ),
               ),
             ],
@@ -74,14 +80,6 @@ class MyApp extends StatelessWidget {
                     color: AppColors.white,
                   ),
                 ),
-                // cardTheme: CardTheme(
-                //   elevation: 2,
-                //   shape: RoundedRectangleBorder(
-                //     borderRadius: BorderRadius.circular(16),
-                //   ),
-                //   color: AppColors.white,
-                //   margin: const EdgeInsets.all(8),
-                // ),
                 elevatedButtonTheme: ElevatedButtonThemeData(
                   style: ButtonStyle(
                     backgroundColor: MaterialStateProperty.all<Color>(AppColors.primaryColor),
@@ -199,17 +197,16 @@ class MyApp extends StatelessWidget {
                 '/chat': (context) => const ChatListScreen(),
                 '/chat-room': (context) {
                   final roomId = ModalRoute.of(context)!.settings.arguments as String;
-                  // Create a temporary ChatRoom for navigation
-                  // The actual ChatRoom will be loaded in the ChatScreen
                   final tempChatRoom = ChatRoom(
                     id: roomId,
-                    participants: [], // Will be populated in ChatScreen
+                    participants: [],
                     createdAt: DateTime.now(),
                     updatedAt: DateTime.now(),
                   );
                   return ChatScreen(chatRoom: tempChatRoom);
                 },
                 '/explore': (context) => const ExploreScreen(),
+                '/friend-requests': (context) => const FriendRequestsScreen(),
               },
             ),
           );

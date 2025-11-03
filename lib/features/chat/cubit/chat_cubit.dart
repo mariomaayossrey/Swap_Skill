@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:bloc/bloc.dart';
 import 'package:equatable/equatable.dart';
 import '../repository/chat_repository.dart';
@@ -8,17 +9,25 @@ part 'chat_state.dart';
 
 class ChatCubit extends Cubit<ChatState> {
   final ChatRepository _chatRepository;
+  StreamSubscription<List<ChatRoom>>? _chatRoomsSub;
+  StreamSubscription<List<Message>>? _messagesSub;
 
   ChatCubit(this._chatRepository) : super(ChatInitial());
 
   // Load user's chat rooms
-  void loadChatRooms() {
+  void loadChatRooms(String userId) {
     emit(ChatLoading());
+    _chatRoomsSub?.cancel();
 
     try {
-      _chatRepository.getChatRoomsStream().listen((chatRooms) {
-        emit(ChatRoomsLoaded(chatRooms));
-      });
+      _chatRoomsSub = _chatRepository.getChatRoomsStream(userId).listen(
+            (chatRooms) {
+          emit(ChatRoomsLoaded(chatRooms));
+        },
+        onError: (error) {
+          emit(ChatError('Error loading chat rooms: $error'));
+        },
+      );
     } catch (e) {
       emit(ChatError('Failed to load chat rooms: $e'));
     }
@@ -27,14 +36,22 @@ class ChatCubit extends Cubit<ChatState> {
   // Load messages for a specific chat room
   void loadMessages(String roomId) {
     emit(ChatLoading());
+    _messagesSub?.cancel();
 
     try {
-      _chatRepository.getMessagesStream(roomId).listen((messages) {
-        emit(MessagesLoaded(messages, roomId));
-
-        // Mark messages as read when loaded
-        _chatRepository.markMessagesAsRead(roomId);
-      });
+      _messagesSub = _chatRepository.getMessagesStream(roomId).listen(
+            (messages) {
+          emit(MessagesLoaded(messages, roomId));
+          // Mark messages as read when loading them
+          final currentUserId = _chatRepository.getCurrentUserId();
+          if (currentUserId != null) {
+            _chatRepository.markMessagesAsRead(roomId, currentUserId);
+          }
+        },
+        onError: (error) {
+          emit(ChatError('Error loading messages: $error'));
+        },
+      );
     } catch (e) {
       emit(ChatError('Failed to load messages: $e'));
     }
@@ -44,24 +61,48 @@ class ChatCubit extends Cubit<ChatState> {
   Future<void> sendMessage(String roomId, String text) async {
     if (text.trim().isEmpty) return;
 
-    emit(MessageSending());
-
     try {
+      // Emit sending state for better UX
+      emit(MessageSending());
       await _chatRepository.sendMessage(roomId, text.trim());
-      emit(MessageSent());
+      // State will be updated via stream listener
     } catch (e) {
       emit(MessageError('Failed to send message: $e'));
+      // Reload messages to get back to correct state
+      loadMessages(roomId);
     }
   }
 
   // Start a new chat
   Future<String> startChat(String otherUserId) async {
     try {
-      final roomId = await _chatRepository.getOrCreateChatRoom(otherUserId);
-      return roomId;
+      return await _chatRepository.getOrCreateChatRoom(otherUserId);
     } catch (e) {
       emit(ChatError('Failed to start chat: $e'));
       rethrow;
     }
+  }
+
+  // Mark messages as read for a specific user
+  void markMessagesAsRead(String chatRoomId, String userId) {
+    try {
+      _chatRepository.markMessagesAsRead(chatRoomId, userId);
+      // Refresh chat rooms to update unread counts
+      loadChatRooms(userId);
+    } catch (e) {
+      print('Error marking messages as read: $e');
+    }
+  }
+
+  // Get current user ID from repository
+  String? getCurrentUserId() {
+    return _chatRepository.getCurrentUserId();
+  }
+
+  @override
+  Future<void> close() {
+    _chatRoomsSub?.cancel();
+    _messagesSub?.cancel();
+    return super.close();
   }
 }

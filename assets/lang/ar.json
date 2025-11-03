@@ -128,6 +128,7 @@
   "register": "تسجيل",
   "continue": "يكمل",
   "account": "الحساب",
-  "dont_have_account": "ليس لديك حساب",
-  "forget_password": "نسيت كلمة المرور"
+  "dont_have_account": "ليس لديك حساب؟",
+  "forget_password": "نسيت كلمة المرور",
+  "remember_me": "ذكرني"
 }

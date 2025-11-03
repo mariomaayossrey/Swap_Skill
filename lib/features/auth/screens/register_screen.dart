@@ -11,6 +11,7 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/screens/splash_screen.dart';
+import 'package:swapskill/features/home/screens/home_screen.dart';
 
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -33,52 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   AwesomeDialog? _currentDialog;
 
   // Language toggle method
-  void _toggleLanguage(BuildContext context) {
-    final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
 
-    final newLanguage = localeProvider.locale.languageCode == 'en' ? 'Arabic' : 'English';
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.info,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('change_language'),
-      desc: AppLocalizations.of(context)!.translateWithParams(
-          'change_language_confirm',
-          {'language': newLanguage}
-      ),
-      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
-      btnCancelColor: Colors.grey,
-      btnCancelOnPress: () {},
-      btnOkText: AppLocalizations.of(context)!.translate('confirm'),
-      btnOkColor: AppColors.primaryColor,
-      btnOkOnPress: () {
-        localeProvider.toggleLanguage();
-        _showLanguageChangeSuccess(context, newLanguage);
-      },
-    ).show();
-  }
-
-  void _showLanguageChangeSuccess(BuildContext context, String newLanguage) {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.success,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('language_changed'),
-      desc: AppLocalizations.of(context)!.translateWithParams(
-          'language_changed_desc',
-          {'language': newLanguage}
-      ),
-      btnOkText: AppLocalizations.of(context)!.translate('restart_app'),
-      btnOkColor: AppColors.primaryColor,
-      btnOkOnPress: () {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const SplashScreen()),
-              (route) => false,
-        );
-      },
-    ).show();
-  }
 
   // Build language toggle icon
   Widget _buildLanguageToggleIcon(BuildContext context) {
@@ -152,7 +108,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _currentDialog = null;
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const ProfileScreen()),
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
         );
       },
       onDismissCallback: (type) {

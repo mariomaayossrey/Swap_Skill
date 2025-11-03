@@ -22,18 +22,41 @@ class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
+  bool _isTyping = false;
+  bool _showScrollToBottom = false;
 
   @override
   void initState() {
     super.initState();
     context.read<ChatCubit>().loadMessages(widget.chatRoom.id);
 
-    // Auto-scroll when keyboard appears
-    _focusNode.addListener(() {
-      if (_focusNode.hasFocus) {
-        _scrollToBottom();
+    _scrollController.addListener(_onScroll);
+    _focusNode.addListener(_onFocusChange);
+
+    _messageController.addListener(() {
+      final isTyping = _messageController.text.isNotEmpty;
+      if (isTyping != _isTyping) {
+        setState(() {
+          _isTyping = isTyping;
+        });
       }
     });
+  }
+
+  void _onScroll() {
+    final maxScroll = _scrollController.position.maxScrollExtent;
+    final currentScroll = _scrollController.position.pixels;
+    final threshold = 100.0;
+
+    setState(() {
+      _showScrollToBottom = (maxScroll - currentScroll) > threshold;
+    });
+  }
+
+  void _onFocusChange() {
+    if (_focusNode.hasFocus) {
+      _scrollToBottom();
+    }
   }
 
   void _sendMessage() {
@@ -62,7 +85,6 @@ class _ChatScreenState extends State<ChatScreen> {
     final otherUserId = widget.chatRoom.getOtherUserId(currentUserId);
 
     if (otherUserId.isEmpty) {
-      // Return a default user if other user ID is not found
       return ChatUser(
         id: 'unknown',
         name: 'Unknown User',
@@ -80,455 +102,1082 @@ class _ChatScreenState extends State<ChatScreen> {
     return ChatUser.fromFirestore(userData, otherUserId);
   }
 
+  Widget _buildEnhancedLoadingState() {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Colors.white, Color(0xFFE3F2FD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withOpacity(0.3),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.chat_bubble_rounded,
+                  color: AppColors.primaryColor,
+                  size: 40,
+                ),
+              ).animate(
+                onPlay: (controller) => controller.repeat(reverse: true),
+              ).scale(duration: 1500.ms, curve: Curves.elasticOut),
+              const SizedBox(height: 30),
+              const Text(
+                'Loading Conversation',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 15),
+              SizedBox(
+                width: 200,
+                child: LinearProgressIndicator(
+                  backgroundColor: Colors.white.withOpacity(0.2),
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withOpacity(0.8)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final otherUser = _getOtherUser();
 
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
-      appBar: AppBar(
-        title: Row(
+      backgroundColor: Colors.white,
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0.0, 0.8],
+          ),
+        ),
+        child: Column(
           children: [
-            // User Avatar
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.primaryColor,
-                image: otherUser.photoUrl != null
-                    ? DecorationImage(
-                  image: NetworkImage(otherUser.photoUrl!),
-                  fit: BoxFit.cover,
-                )
-                    : null,
-              ),
-              child: otherUser.photoUrl == null
-                  ? Icon(
-                Icons.person,
-                color: AppColors.white,
-                size: 20,
-              )
-                  : null,
-            ),
-            const SizedBox(width: 12),
+            // Enhanced Header
+            _buildEnhancedAppBar(otherUser),
+
+            // Messages Area
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    otherUser.name,
-                    style: AppStyles.bodyMedium.copyWith(
-                      color: AppColors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(30),
                   ),
-                  Text(
-                    otherUser.statusText,
-                    style: AppStyles.bodySmall.copyWith(
-                      color: AppColors.white.withOpacity(0.8),
+                ),
+                child: BlocBuilder<ChatCubit, ChatState>(
+                  builder: (context, state) {
+                    if (state is ChatLoading) {
+                      return _buildEnhancedLoadingState();
+                    }
+
+                    List<Message> messages = [];
+
+                    if (state is MessagesLoaded &&
+                        state.roomId == widget.chatRoom.id) {
+                      messages = state.messages;
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _scrollToBottom();
+                      });
+                    }
+
+                    return _buildMessageContent(messages, otherUser);
+                  },
+                ),
+              ),
+            ),
+
+            // Message Input
+            _buildEnhancedMessageInput(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMessageContent(List<Message> messages, ChatUser otherUser) {
+    return Stack(
+      children: [
+        // Messages list or empty state - This takes full available space
+        Positioned.fill(
+          child: _buildEnhancedMessageList(messages, otherUser),
+        ),
+
+        // Scroll to bottom button
+        if (_showScrollToBottom && messages.isNotEmpty)
+          Positioned(
+            bottom: 20,
+            right: 20,
+            child: _buildScrollToBottomButton(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildEnhancedAppBar(ChatUser otherUser) {
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primaryColor.withOpacity(0.9), AppColors.secondaryColor.withOpacity(0.7)],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(30),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Row(
+            children: [
+              // Back Button
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.white.withOpacity(0.3)),
+                ),
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // User Avatar
+              GestureDetector(
+                onTap: () => _showEnhancedUserProfile(context, otherUser),
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.5),
+                          width: 2,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: otherUser.photoUrl != null
+                            ? Image.network(
+                          otherUser.photoUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [Colors.white, Color(0xFFE3F2FD)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.person,
+                                color: AppColors.primaryColor,
+                                size: 24,
+                              ),
+                            );
+                          },
+                        )
+                            : Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [Colors.white, Color(0xFFE3F2FD)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.person,
+                            color: AppColors.primaryColor,
+                            size: 24,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (otherUser.isOnline)
+                      Positioned(
+                        bottom: 2,
+                        right: 2,
+                        child: Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 2,
+                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.green.withOpacity(0.5),
+                                blurRadius: 4,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // User Info
+              Expanded(
+                child: GestureDetector(
+                  onTap: () => _showEnhancedUserProfile(context, otherUser),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        otherUser.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        otherUser.statusText,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.8),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Action Buttons
+              Row(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: Colors.white.withOpacity(0.3)),
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.videocam_rounded, color: Colors.white, size: 22),
+                      onPressed: () => _startVideoCall(otherUser),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: Colors.white.withOpacity(0.3)),
+                    ),
+                    child: IconButton(
+                      icon: const Icon(Icons.phone_rounded, color: Colors.white, size: 20),
+                      onPressed: () => _startVoiceCall(otherUser),
                     ),
                   ),
                 ],
               ),
-            ),
-          ],
-        ),
-        backgroundColor: AppColors.primaryColor,
-        foregroundColor: AppColors.white,
-        elevation: 0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(20),
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert),
-            onPressed: () {
-              // Show user profile or chat options
-              _showUserProfile(context, otherUser);
-            },
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-              child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(30),
-                ),
-                child: Container(
-                  color: AppColors.lightGrey,
-                  child: BlocBuilder<ChatCubit, ChatState>(
-                    builder: (context, state) {
-                      List<Message> messages = [];
-
-                      if (state is MessagesLoaded &&
-                          state.roomId == widget.chatRoom.id) {
-                        messages = state.messages;
-
-                        // Scroll to bottom when new messages arrive
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _scrollToBottom();
-                        });
-                      }
-
-                      if (messages.isEmpty) {
-                        return Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.chat_bubble_outline,
-                                size: 64,
-                                color: AppColors.grey.withOpacity(0.5),
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                'Start the conversation!',
-                                style: AppStyles.titleMedium.copyWith(
-                                  color: AppColors.darkBlue,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Send the first message to ${otherUser.name}',
-                                style: AppStyles.bodyMedium.copyWith(
-                                  color: AppColors.grey,
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-
-                      return ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.all(16),
-                        itemCount: messages.length,
-                        itemBuilder: (context, index) {
-                          final message = messages[index];
-                          return MessageBubble(
-                            message: message,
-                            currentUserId: ChatUser.getCurrentUserId(),
-                          ).animate().fadeIn(duration: 200.ms);
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-          _buildMessageInput(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMessageInput() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        boxShadow: [
-          BoxShadow(
-            offset: const Offset(0, -2),
-            blurRadius: 8,
-            color: Colors.black.withOpacity(0.1),
-          ),
-        ],
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(20),
-        ),
-      ),
-      child: Row(
-        children: [
-          // Emoji/Attachment button
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.primaryColor.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              icon: Icon(
-                Icons.add,
-                color: AppColors.primaryColor,
-                size: 20,
-              ),
-              onPressed: () {
-                // Show attachment options
-                _showAttachmentOptions();
-              },
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Message input field
-          Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.lightGrey,
-                borderRadius: BorderRadius.circular(25),
-              ),
-              child: TextField(
-                controller: _messageController,
-                focusNode: _focusNode,
-                decoration: InputDecoration(
-                  hintText: 'Type a message...',
-                  hintStyle: AppStyles.bodyMedium.copyWith(
-                    color: AppColors.grey,
-                  ),
-                  border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                ),
-                style: AppStyles.bodyMedium.copyWith(
-                  color: AppColors.darkBlue,
-                ),
-                maxLines: null,
-                onSubmitted: (_) => _sendMessage(),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Send button
-          BlocBuilder<ChatCubit, ChatState>(
-            builder: (context, state) {
-              final isSending = state is MessageSending;
-              return Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryColor,
-                  shape: BoxShape.circle,
-                ),
-                child: IconButton(
-                  icon: isSending
-                      ? SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                          AppColors.white),
-                    ),
-                  )
-                      : Icon(
-                    Icons.send,
-                    color: AppColors.white,
-                    size: 20,
-                  ),
-                  onPressed: isSending ? null : _sendMessage,
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showAttachmentOptions() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return Container(
-          decoration: const BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(20),
-            ),
-          ),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.photo,
-                    color: AppColors.primaryColor,
-                  ),
-                ),
-                title: Text(
-                  'Photo & Video',
-                  style: AppStyles.bodyMedium.copyWith(
-                    color: AppColors.darkBlue,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  // Implement photo/video picker
-                },
-              ),
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.attach_file,
-                    color: AppColors.primaryColor,
-                  ),
-                ),
-                title: Text(
-                  'Document',
-                  style: AppStyles.bodyMedium.copyWith(
-                    color: AppColors.darkBlue,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  // Implement document picker
-                },
-              ),
-              ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryColor.withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.location_on,
-                    color: AppColors.primaryColor,
-                  ),
-                ),
-                title: Text(
-                  'Location',
-                  style: AppStyles.bodyMedium.copyWith(
-                    color: AppColors.darkBlue,
-                  ),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  // Implement location sharing
-                },
-              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedMessageList(List<Message> messages, ChatUser otherUser) {
+    if (messages.isEmpty) {
+      return _buildEnhancedEmptyState(otherUser);
+    }
+
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.all(16),
+      itemCount: messages.length,
+      itemBuilder: (context, index) {
+        final message = messages[index];
+        final showDateSeparator = index == 0 ||
+            _isDifferentDay(messages[index].timestamp, messages[index - 1].timestamp);
+
+        return Column(
+          children: [
+            if (showDateSeparator)
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 20),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Text(
+                  _formatDate(message.timestamp),
+                  style: const TextStyle(
+                    color: AppColors.primaryColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            MessageBubble(
+              message: message,
+              currentUserId: ChatUser.getCurrentUserId(),
+            ).animate().fadeIn(duration: 300.ms).slideX(
+              begin: message.senderId == ChatUser.getCurrentUserId() ? 0.1 : -0.1,
+              curve: Curves.easeOutCubic,
+            ),
+          ],
         );
       },
     );
   }
 
-  void _showUserProfile(BuildContext context, ChatUser user) {
+  Widget _buildEnhancedEmptyState(ChatUser otherUser) {
+    return SingleChildScrollView(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.primaryColor.withOpacity(0.2), width: 2),
+                ),
+                child: const Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: AppColors.primaryColor,
+                  size: 50,
+                ),
+              ).animate().scale(duration: 800.ms),
+              const SizedBox(height: 30),
+              const Text(
+                'Start a Conversation!',
+                style: TextStyle(
+                  color: AppColors.darkBlue,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Send the first message to ${otherUser.name} and start\nyour skill exchange journey',
+                style: TextStyle(
+                  color: Colors.grey.shade600,
+                  fontSize: 16,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 30),
+              if (otherUser.skillsToTeach.isNotEmpty)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 15,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${otherUser.name} can teach:',
+                        style: const TextStyle(
+                          color: AppColors.darkBlue,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 8,
+                        children: otherUser.skillsToTeach.take(4).map((skill) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            child: Text(
+                              skill,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ).animate().slideY(
+                  begin: 0.5,
+                  duration: 500.ms,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedMessageInput() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            offset: const Offset(0, -2),
+            blurRadius: 20,
+            color: Colors.black.withOpacity(0.1),
+          ),
+        ],
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(30),
+        ),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              // Attachment button
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryColor.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryColor.withOpacity(0.2),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.add_rounded,
+                    color: AppColors.primaryColor,
+                    size: 22,
+                  ),
+                  onPressed: _showEnhancedAttachmentOptions,
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Message input field
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(25),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                    border: Border.all(
+                      color: AppColors.primaryColor.withOpacity(0.1),
+                    ),
+                  ),
+                  child: TextField(
+                    controller: _messageController,
+                    focusNode: _focusNode,
+                    decoration: InputDecoration(
+                      hintText: 'Type a message...',
+                      hintStyle: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 16,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      suffixIcon: _isTyping ? Icon(
+                        Icons.emoji_emotions_outlined,
+                        color: AppColors.primaryColor,
+                        size: 22,
+                      ) : null,
+                    ),
+                    style: const TextStyle(
+                      color: AppColors.darkBlue,
+                      fontSize: 16,
+                    ),
+                    maxLines: null,
+                    onSubmitted: (_) => _sendMessage(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+
+              // Send button
+              BlocBuilder<ChatCubit, ChatState>(
+                builder: (context, state) {
+                  final isSending = state is MessageSending;
+                  final hasText = _messageController.text.trim().isNotEmpty;
+
+                  return Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      gradient: hasText ? const LinearGradient(
+                        colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ) : null,
+                      color: hasText ? null : Colors.grey.shade300,
+                      shape: BoxShape.circle,
+                      boxShadow: hasText ? [
+                        BoxShadow(
+                          color: AppColors.primaryColor.withOpacity(0.3),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ] : null,
+                    ),
+                    child: IconButton(
+                      icon: isSending
+                          ? SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        ),
+                      )
+                          : Icon(
+                        Icons.send_rounded,
+                        color: hasText ? Colors.white : Colors.grey.shade500,
+                        size: 22,
+                      ),
+                      onPressed: (isSending || !hasText) ? null : _sendMessage,
+                      padding: EdgeInsets.zero,
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildScrollToBottomButton() {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.primaryColor, AppColors.secondaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: const Icon(Icons.arrow_downward_rounded, color: Colors.white, size: 20),
+        onPressed: _scrollToBottom,
+        padding: EdgeInsets.zero,
+      ),
+    ).animate().scale(duration: 300.ms);
+  }
+
+  // ... (rest of the methods remain the same: _showEnhancedAttachmentOptions, _buildEnhancedAttachmentOption, _showEnhancedUserProfile, _buildEnhancedSkillSection, utility methods, etc.)
+
+  void _showEnhancedAttachmentOptions() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(30),
+            ),
+          ),
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Handle
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              Text(
+                'Share Content',
+                style: TextStyle(
+                  color: AppColors.darkBlue,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 24),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildEnhancedAttachmentOption(
+                    icon: Icons.photo_library_rounded,
+                    label: 'Gallery',
+                    color: Colors.blue,
+                    onTap: () {
+                      Navigator.pop(context);
+                      // Implement gallery picker
+                    },
+                  ),
+                  _buildEnhancedAttachmentOption(
+                    icon: Icons.camera_alt_rounded,
+                    label: 'Camera',
+                    color: Colors.green,
+                    onTap: () {
+                      Navigator.pop(context);
+                      // Implement camera
+                    },
+                  ),
+                  _buildEnhancedAttachmentOption(
+                    icon: Icons.attach_file_rounded,
+                    label: 'Document',
+                    color: Colors.orange,
+                    onTap: () {
+                      Navigator.pop(context);
+                      // Implement document picker
+                    },
+                  ),
+                  _buildEnhancedAttachmentOption(
+                    icon: Icons.location_on_rounded,
+                    label: 'Location',
+                    color: Colors.red,
+                    onTap: () {
+                      Navigator.pop(context);
+                      // Implement location sharing
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.grey,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    side: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  child: const Text('Cancel', style: TextStyle(fontSize: 16)),
+                ),
+              ),
+            ],
+          ),
+        ).animate().slideY(
+          begin: 1.0,
+          duration: 400.ms,
+          curve: Curves.easeOutCubic,
+        );
+      },
+    );
+  }
+
+  Widget _buildEnhancedAttachmentOption({
+    required IconData icon,
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 70,
+          height: 70,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.1),
+            shape: BoxShape.circle,
+            border: Border.all(color: color.withOpacity(0.2), width: 2),
+          ),
+          child: IconButton(
+            icon: Icon(icon, color: color, size: 28),
+            onPressed: onTap,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          label,
+          style: TextStyle(
+            color: AppColors.darkBlue,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showEnhancedUserProfile(BuildContext context, ChatUser user) {
     showDialog(
       context: context,
       builder: (context) {
         return Dialog(
           backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(20),
           child: Container(
             decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(20),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+              ],
             ),
-            padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // User Avatar
+                // Header with gradient
                 Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.primaryColor,
-                    image: user.photoUrl != null
-                        ? DecorationImage(
-                      image: NetworkImage(user.photoUrl!),
-                      fit: BoxFit.cover,
-                    )
-                        : null,
+                  height: 140,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(30),
+                    ),
                   ),
-                  child: user.photoUrl == null
-                      ? Icon(
-                    Icons.person,
-                    color: AppColors.white,
-                    size: 40,
-                  )
-                      : null,
-                ),
-                const SizedBox(height: 16),
-
-                // User Name
-                Text(
-                  user.name,
-                  style: AppStyles.titleMedium.copyWith(
-                    color: AppColors.darkBlue,
+                  child: Center(
+                    child: Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        border: Border.all(
+                          color: Colors.white,
+                          width: 4,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: user.photoUrl != null
+                            ? Image.network(
+                          user.photoUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 50,
+                              ),
+                            );
+                          },
+                        )
+                            : Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.person,
+                            color: Colors.white,
+                            size: 50,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
 
-                // Status
-                Text(
-                  user.statusText,
-                  style: AppStyles.bodySmall.copyWith(
-                    color: AppColors.grey,
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Skills
-                if (user.skillsToTeach.isNotEmpty || user.skillsToLearn.isNotEmpty)
-                  Column(
+                // User info
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
                     children: [
                       Text(
-                        user.displaySkills,
-                        style: AppStyles.bodyMedium.copyWith(
+                        user.name,
+                        style: const TextStyle(
                           color: AppColors.darkBlue,
+                          fontSize: 26,
+                          fontWeight: FontWeight.bold,
                         ),
-                        textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 16),
-                    ],
-                  ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 10,
+                            height: 10,
+                            decoration: BoxDecoration(
+                              color: user.isOnline ? Colors.green : Colors.grey,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            user.statusText,
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
 
-                // Close button
-                ElevatedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: AppStyles.elevatedButtonStyle(AppColors.primaryColor),
-                  child: Text(
-                    'Close',
-                    style: AppStyles.bodyMedium.copyWith(
-                      color: AppColors.white,
-                    ),
+                      if (user.skillsToTeach.isNotEmpty) ...[
+                        _buildEnhancedSkillSection('Skills to Teach', user.skillsToTeach),
+                        const SizedBox(height: 20),
+                      ],
+
+                      if (user.skillsToLearn.isNotEmpty) ...[
+                        _buildEnhancedSkillSection('Skills to Learn', user.skillsToLearn),
+                        const SizedBox(height: 24),
+                      ],
+
+                      // Action buttons
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton(
+                              onPressed: () => Navigator.pop(context),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primaryColor,
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                side: BorderSide(color: AppColors.primaryColor),
+                              ),
+                              child: const Text('Close', style: TextStyle(fontSize: 16)),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ElevatedButton(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                // Start new chat or other action
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primaryColor,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                elevation: 2,
+                              ),
+                              child: const Text('Message', style: TextStyle(fontSize: 16)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
+        ).animate().scale(
+          duration: 400.ms,
+          curve: Curves.easeOutBack,
         );
       },
     );
+  }
+
+  Widget _buildEnhancedSkillSection(String title, List<String> skills) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: const TextStyle(
+            color: AppColors.darkBlue,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 10,
+          runSpacing: 8,
+          children: skills.take(6).map((skill) {
+            return Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                skill,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  // Utility methods
+  String _formatDate(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    final messageDate = DateTime(date.year, date.month, date.day);
+
+    if (messageDate == today) return 'Today';
+    if (messageDate == yesterday) return 'Yesterday';
+
+    return '${date.day}/${date.month}/${date.year}';
+  }
+
+  bool _isDifferentDay(DateTime date1, DateTime date2) {
+    return date1.year != date2.year ||
+        date1.month != date2.month ||
+        date1.day != date2.day;
+  }
+
+  // Action methods
+  void _startVideoCall(ChatUser user) {
+    // Implement video call
+    print('Starting video call with ${user.name}');
+  }
+
+  void _startVoiceCall(ChatUser user) {
+    // Implement voice call
+    print('Starting voice call with ${user.name}');
   }
 
   @override

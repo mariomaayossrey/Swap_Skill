@@ -19,7 +19,6 @@ class AuthCubit extends Cubit<AuthState> {
         _userService = userService,
         super(AuthInitial());
 
-  // ✅ تسجيل الدخول بالبريد وكلمة المرور
   Future<void> signIn(String email, String password) async {
     try {
       emit(AuthLoading('email'));
@@ -63,7 +62,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ✅ التسجيل بالبريد وكلمة المرور
   Future<void> signUp(String email, String password, String name) async {
     try {
       emit(AuthLoading('register'));
@@ -92,7 +90,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ✅ تسجيل الدخول بجوجل
   Future<void> signInWithGoogle() async {
     try {
       emit(AuthLoading('google'));
@@ -133,7 +130,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ✅ تسجيل الخروج
   Future<void> signOut() async {
     try {
       await _authService.signOut();
@@ -143,7 +139,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ✅ جلب المستخدم الحالي
   Future<void> getCurrentUser() async {
     try {
       final User? user = FirebaseAuth.instance.currentUser;
@@ -162,7 +157,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ✅ اختبار الاتصال بـ Firestore
   Future<void> testFirestoreConnection() async {
     try {
       print('🧪 Testing Firestore connection...');
@@ -177,10 +171,8 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  // ✅ استخراج الاسم من الإيميل
   String _getNameFromEmail(String email) => email.split('@')[0];
 
-  // ✅ رسائل الأخطاء
   String _getErrorMessage(FirebaseAuthException e) {
     switch (e.code) {
       case 'user-not-found':

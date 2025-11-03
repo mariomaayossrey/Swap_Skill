@@ -47,7 +47,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     'Data Analysis', 'Machine Learning', 'Artificial Intelligence',
     'Cloud Computing', 'Cybersecurity', 'Blockchain', 'Game Development',
     '3D Modeling', 'Animation', 'Music Production', 'Language Teaching',
-    'Cooking', 'Fitness Training', 'Yoga', 'Meditation', 'Life Coaching',
+    'Fitness Training', 'Yoga', 'Meditation', 'Life Coaching',
   ];
   List<String> _filteredSkills = [];
 

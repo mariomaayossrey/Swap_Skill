@@ -7,10 +7,11 @@ class UserModel {
   final String? username;
   final String? bio;
   final List<String>? skillsList;
-  final List<String>? skillsWantToLearn; // NEW FIELD
+  final List<String>? skillsWantToLearn;
   final String? profileImageUrl;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final List<String> connections;
 
   UserModel({
     required this.id,
@@ -19,10 +20,11 @@ class UserModel {
     this.username,
     this.bio,
     this.skillsList,
-    this.skillsWantToLearn, // NEW FIELD
+    this.skillsWantToLearn,
     this.profileImageUrl,
     required this.createdAt,
     required this.updatedAt,
+    this.connections = const [],
   });
 
   // For backward compatibility
@@ -37,10 +39,11 @@ class UserModel {
       'username': username,
       'bio': bio,
       'skills': skillsList,
-      'skillsWantToLearn': skillsWantToLearn, // NEW FIELD
+      'skillsWantToLearn': skillsWantToLearn,
       'profileImageUrl': profileImageUrl,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
+      'connections': connections, // Added connections field
     };
   }
 
@@ -48,8 +51,9 @@ class UserModel {
   factory UserModel.fromMap(Map<String, dynamic> map) {
     List<String>? skillsList;
     List<String>? skillsWantToLearn;
+    List<String> connections = [];
 
-    // Handle both string and list formats for skills
+    // Parse skillsList
     if (map['skills'] != null) {
       if (map['skills'] is String) {
         skillsList = (map['skills'] as String).split(',').map((s) => s.trim()).toList();
@@ -58,12 +62,21 @@ class UserModel {
       }
     }
 
-    // Handle skillsWantToLearn field
+    // Parse skillsWantToLearn
     if (map['skillsWantToLearn'] != null) {
       if (map['skillsWantToLearn'] is String) {
         skillsWantToLearn = (map['skillsWantToLearn'] as String).split(',').map((s) => s.trim()).toList();
       } else if (map['skillsWantToLearn'] is List) {
         skillsWantToLearn = List<String>.from(map['skillsWantToLearn']);
+      }
+    }
+
+    // Parse connections
+    if (map['connections'] != null) {
+      if (map['connections'] is List) {
+        connections = List<String>.from(map['connections']);
+      } else if (map['connections'] is String) {
+        connections = (map['connections'] as String).split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
       }
     }
 
@@ -74,11 +87,21 @@ class UserModel {
       username: map['username'],
       bio: map['bio'],
       skillsList: skillsList,
-      skillsWantToLearn: skillsWantToLearn, // NEW FIELD
+      skillsWantToLearn: skillsWantToLearn,
       profileImageUrl: map['profileImageUrl'],
-      createdAt: (map['createdAt'] as Timestamp).toDate(),
-      updatedAt: (map['updatedAt'] as Timestamp).toDate(),
+      createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      connections: connections, // Added connections field
     );
+  }
+
+  // 🟢 Factory constructor for Firestore DocumentSnapshot
+  factory UserModel.fromDocument(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return UserModel.fromMap({
+      'id': doc.id,
+      ...data,
+    });
   }
 
   // Copy with method for updates
@@ -86,9 +109,10 @@ class UserModel {
     String? username,
     String? bio,
     List<String>? skillsList,
-    List<String>? skillsWantToLearn, // NEW FIELD
+    List<String>? skillsWantToLearn,
     String? profileImageUrl,
     DateTime? updatedAt,
+    List<String>? connections,
   }) {
     return UserModel(
       id: id,
@@ -97,14 +121,60 @@ class UserModel {
       username: username ?? this.username,
       bio: bio ?? this.bio,
       skillsList: skillsList ?? this.skillsList,
-      skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn, // NEW FIELD
+      skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      connections: connections ?? this.connections, // Added connections field
     );
   }
 
-  // For JSON serialization (if needed)
+  // JSON serialization
   Map<String, dynamic> toJson() => toMap();
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel.fromMap(json);
+
+  // Helper methods for connections
+  bool isConnectedWith(String userId) {
+    return connections.contains(userId);
+  }
+
+  UserModel addConnection(String userId) {
+    if (connections.contains(userId)) {
+      return this; // Already connected
+    }
+    return copyWith(
+      connections: [...connections, userId],
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  UserModel removeConnection(String userId) {
+    if (!connections.contains(userId)) {
+      return this; // Not connected
+    }
+    return copyWith(
+      connections: connections.where((id) => id != userId).toList(),
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  // Get number of connections
+  int get connectionCount => connections.length;
+
+  // Check if user has any connections
+  bool get hasConnections => connections.isNotEmpty;
+
+  @override
+  String toString() {
+    return 'UserModel(id: $id, name: $name, email: $email, connections: ${connections.length})';
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    return other is UserModel && other.id == id;
+  }
+
+  @override
+  int get hashCode => id.hashCode;
 }

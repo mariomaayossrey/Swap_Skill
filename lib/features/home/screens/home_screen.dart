@@ -3,20 +3,18 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:focus_detector/focus_detector.dart';
 import 'package:swapskill/core/constants/colors.dart';
-import 'package:swapskill/core/constants/styles.dart';
 import 'package:swapskill/features/home/cubit/home_cubit.dart';
 import 'package:swapskill/features/home/cubit/home_state.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/cubit/auth_state.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
-import 'package:swapskill/features/profile/screens/settings_screen.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 
-import '../../../app/routes.dart';
-import '../../explore/screens/explore_screen.dart';
-import '../../profile/screens/profile_screen.dart';
+import 'package:swapskill/features/explore/screens/explore_screen.dart' as explore;
+import 'package:swapskill/features/chat/screens/chat_list_screen.dart' as chat;
+import 'package:swapskill/features/profile/screens/profile_screen.dart' as profile;
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -27,24 +25,89 @@ class HomeScreen extends StatelessWidget {
       builder: (context, authState) {
         if (authState is AuthAuthenticated) {
           return BlocProvider(
-            create: (context) => HomeCubit(
+            create: (context) =>
+            HomeCubit(
               userService: FirebaseUserService(),
               userId: authState.user.id,
-            )..fetchUserData(),
+            )
+              ..fetchUserData(),
             child: const _HomeScreenContent(),
           );
         } else if (authState is AuthUnauthenticated) {
-          // Redirect to login if not authenticated
           WidgetsBinding.instance.addPostFrameCallback((_) {
             Navigator.pushReplacementNamed(context, '/login');
           });
         }
-        return const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
-        );
+        return _buildEnhancedLoadingState();
       },
+    );
+  }
+
+  Widget _buildEnhancedLoadingState() {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Colors.white, Color(0xFFE3F2FD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withOpacity(0.3),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.rocket_launch_rounded,
+                  color: AppColors.primaryColor,
+                  size: 40,
+                ),
+              ).animate(
+                onPlay: (controller) => controller.repeat(reverse: true),
+              ).scale(duration: 1500.ms, curve: Curves.elasticOut),
+              const SizedBox(height: 30),
+              const Text(
+                'Preparing Your Experience',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 15),
+              SizedBox(
+                width: 200,
+                child: LinearProgressIndicator(
+                  backgroundColor: Colors.white.withOpacity(0.2),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                      Colors.white.withOpacity(0.8)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -57,58 +120,1227 @@ class _HomeScreenContent extends StatefulWidget {
 }
 
 class __HomeScreenContentState extends State<_HomeScreenContent> {
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
-  bool _isSearchingByCategory = false;
-  String _currentCategory = '';
-  List<Map<String, dynamic>> _categoryUsers = [];
+  int _currentIndex = 0;
+  final PageController _pageController = PageController();
+  double _bottomNavOpacity = 1.0;
 
   @override
   void initState() {
     super.initState();
-    print('🏠 HomeScreen initialized');
+    _pageController.addListener(_onPageScroll);
+  }
+
+  void _onPageScroll() {
+    final page = _pageController.page ?? 0;
+    final opacity = 1.0 - (page % 1).abs() * 0.3;
+    setState(() {
+      _bottomNavOpacity = opacity;
+    });
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+    _pageController.animateToPage(
+      index,
+      duration: 400.ms,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  // Use prefixed imports to avoid conflicts
+  final List<Widget> _pages = [
+    const _HomeContent(),
+    const explore.ExploreScreen(),
+    const chat.ChatListScreen(),
+
+  ];
+
+  @override
+  void dispose() {
+    _pageController.removeListener(_onPageScroll);
+    _pageController.dispose();
+    super.dispose();
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Set current user for ExploreCubit when home screen loads
-    final authState = context.read<AuthCubit>().state;
+    final authState = context
+        .read<AuthCubit>()
+        .state;
     if (authState is AuthAuthenticated) {
       context.read<ExploreCubit>().setCurrentUser(authState.user.id);
     }
   }
 
-  // Helper method to get profile image - same as profile screen
-  ImageProvider? _getProfileImage(String? profileImageUrl) {
-    if (profileImageUrl != null && profileImageUrl.isNotEmpty) {
-      // Check if it's a local file path (contains /) or a network URL
-      if (profileImageUrl.contains('/') && !profileImageUrl.startsWith('http')) {
-        // It's a local file path
-        try {
-          final file = File(profileImageUrl);
-          if (file.existsSync()) {
-            return FileImage(file);
-          } else {
-            print('Local profile image file not found: $profileImageUrl');
-            // Fallback to a colored container with icon
-            return null;
-          }
-        } catch (e) {
-          print('Error loading local profile image: $e');
-          // Fallback to a colored container with icon
-          return null;
-        }
-      } else {
-        // It's a network URL
-        return NetworkImage(profileImageUrl);
-      }
-    }
-    // Fallback to a colored container with icon
-    return null;
+  Widget _buildEnhancedBottomNav() {
+    return AnimatedOpacity(
+      opacity: _bottomNavOpacity,
+      duration: 300.ms,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isTablet = constraints.maxWidth > 600;
+          final bottomPadding = MediaQuery
+              .of(context)
+              .padding
+              .bottom;
+
+          return Container(
+            margin: EdgeInsets.fromLTRB(20, 8, 20, 20 + bottomPadding),
+            height: isTablet ? 85 : 75,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.95),
+              borderRadius: BorderRadius.circular(25),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.primaryColor.withOpacity(0.2),
+                  blurRadius: 25,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 5),
+                ),
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 10,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+              border: Border.all(
+                color: Colors.white.withOpacity(0.5),
+                width: 1,
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildEnhancedNavItem(
+                  index: 0,
+                  icon: Icons.home_rounded,
+                  label: 'Home',
+                  isActive: _currentIndex == 0,
+                  isTablet: isTablet,
+                ),
+                _buildEnhancedNavItem(
+                  index: 1,
+                  icon: Icons.explore_rounded,
+                  label: 'Explore',
+                  isActive: _currentIndex == 1,
+                  isTablet: isTablet,
+                ),
+                _buildEnhancedNavItem(
+                  index: 2,
+                  icon: Icons.chat_bubble_rounded,
+                  label: 'Chat',
+                  isActive: _currentIndex == 2,
+                  isTablet: isTablet,
+                ),
+
+              ],
+            ),
+          );
+        },
+      ),
+    );
   }
 
-  // Build profile image widget - same as profile screen but smaller
-  Widget _buildProfileImage(String? profileImageUrl, {double size = 20}) {
+  Widget _buildEnhancedNavItem({
+    required int index,
+    required IconData icon,
+    required String label,
+    required bool isActive,
+    required bool isTablet,
+  }) {
+    return GestureDetector(
+      onTap: () => _onItemTapped(index),
+      child: AnimatedContainer(
+        duration: 400.ms,
+        curve: Curves.easeInOutCubic,
+        padding: EdgeInsets.symmetric(
+          horizontal: isTablet ? 22 : 18,
+          vertical: isTablet ? 14 : 10,
+        ),
+        decoration: BoxDecoration(
+          gradient: isActive ? const LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ) : null,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: isActive ? [
+            BoxShadow(
+              color: AppColors.primaryColor.withOpacity(0.4),
+              blurRadius: 15,
+              offset: const Offset(0, 4),
+            ),
+          ] : null,
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              size: isTablet ? 26 : 22,
+              color: isActive ? Colors.white : Colors.grey.shade600,
+            ),
+            if (isActive) ...[
+              SizedBox(width: isTablet ? 8 : 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: isTablet ? 14 : 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ).animate().scale(
+        duration: 300.ms,
+        curve: Curves.elasticOut,
+      ),
+    );
+  }
+
+  Widget _buildEnhancedLoadingState() {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Colors.white, Color(0xFFE3F2FD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withOpacity(0.3),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.rocket_launch_rounded,
+                  color: AppColors.primaryColor,
+                  size: 40,
+                ),
+              ).animate(
+                onPlay: (controller) => controller.repeat(reverse: true),
+              ).scale(duration: 1500.ms, curve: Curves.elasticOut),
+              const SizedBox(height: 30),
+              const Text(
+                'Loading Your Profile...',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 15),
+              SizedBox(
+                width: 200,
+                child: LinearProgressIndicator(
+                  backgroundColor: Colors.white.withOpacity(0.2),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                      Colors.white.withOpacity(0.8)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedErrorState(String message) {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: Colors.white.withOpacity(0.2), width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.error_outline_rounded,
+                    color: Colors.white,
+                    size: 50,
+                  ),
+                ).animate().shake(duration: 600.ms),
+                const SizedBox(height: 30),
+                const Text(
+                  'Oops! Something Went Wrong',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  message,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 16,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 30),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton(
+                      onPressed: () {
+                        context.read<HomeCubit>().fetchUserData();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primaryColor,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 30, vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        elevation: 5,
+                      ),
+                      child: const Text(
+                        'Try Again',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    const SizedBox(width: 15),
+                    TextButton(
+                      onPressed: () {
+                        // Add support or help functionality
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 25, vertical: 15),
+                      ),
+                      child: const Text('Get Help'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<HomeCubit, HomeState>(
+      builder: (context, state) {
+        if (state is HomeLoaded) {
+          return Scaffold(
+            backgroundColor: Colors.white,
+            body: Stack(
+              children: [
+                PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: _pages,
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: _buildEnhancedBottomNav(),
+                ),
+              ],
+            ),
+          );
+        } else if (state is HomeError) {
+          return _buildEnhancedErrorState(state.message);
+        } else {
+          return _buildEnhancedLoadingState();
+        }
+      },
+    );
+  }
+}
+
+class _HomeContent extends StatefulWidget {
+  const _HomeContent();
+
+  @override
+  State<_HomeContent> createState() => __HomeContentState();
+}
+
+class __HomeContentState extends State<_HomeContent> {
+  DateTime? _lastRefreshTime;
+  bool _isRefreshing = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return FocusDetector(
+      onFocusGained: () {
+        _refreshDataIfNeeded();
+      },
+      child: BlocBuilder<HomeCubit, HomeState>(
+        builder: (context, state) {
+          if (state is HomeLoaded) {
+            return _HomeContentBody(
+              user: state.user,
+              onRefresh: _refreshData,
+            );
+          }
+          return const SizedBox.shrink();
+        },
+      ),
+    );
+  }
+
+  void _refreshDataIfNeeded() {
+    final now = DateTime.now();
+
+    // Only refresh if:
+    // 1. We're not already refreshing
+    // 2. It's been more than 10 seconds since last refresh
+    // 3. Or if we don't have a last refresh time (first load)
+    if (!_isRefreshing &&
+        (_lastRefreshTime == null ||
+            now.difference(_lastRefreshTime!) > const Duration(seconds: 10))) {
+      _refreshData();
+    }
+  }
+
+  Future<void> _refreshData() async {
+    if (_isRefreshing) return;
+
+    setState(() {
+      _isRefreshing = true;
+    });
+
+    print('🏠 Home page gained focus - refreshing data...');
+
+    try {
+      await context.read<HomeCubit>().fetchUserData();
+      setState(() {
+        _lastRefreshTime = DateTime.now();
+      });
+      print('✅ Home data refreshed successfully');
+    } catch (e) {
+      print('❌ Error refreshing home data: $e');
+    } finally {
+      setState(() {
+        _isRefreshing = false;
+      });
+    }
+  }
+}
+
+class _HomeContentBody extends StatefulWidget {
+  final dynamic user;
+  final VoidCallback onRefresh;
+
+  const _HomeContentBody({
+    required this.user,
+    required this.onRefresh,
+  });
+
+  @override
+  State<_HomeContentBody> createState() => __HomeContentBodyState();
+}
+
+class __HomeContentBodyState extends State<_HomeContentBody> {
+  final ScrollController _scrollController = ScrollController();
+  double _scrollOffset = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    setState(() {
+      _scrollOffset = _scrollController.offset;
+    });
+  }
+
+  Future<void> _handleRefresh() async {
+    print('🔄 Manual refresh triggered');
+    widget.onRefresh();
+    await Future.delayed(const Duration(milliseconds: 1000));
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery
+        .of(context)
+        .size
+        .width;
+    final isTablet = screenWidth > 600;
+    final isLargeTablet = screenWidth > 900;
+
+    final parallaxOffset = _scrollOffset * 0.5;
+
+    return NotificationListener<ScrollNotification>(
+      onNotification: (scrollNotification) {
+        return false;
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0.0, 0.8],
+          ),
+        ),
+        child: CustomScrollView(
+          controller: _scrollController,
+          slivers: [
+            // Enhanced Header with Parallax - Made smaller
+            SliverAppBar(
+              expandedHeight: isTablet ? 120 : 100,
+              // Reduced height
+              floating: false,
+              pinned: true,
+              flexibleSpace: FlexibleSpaceBar(
+                collapseMode: CollapseMode.pin,
+                background: _buildEnhancedHeader(
+                    parallaxOffset, isTablet, isLargeTablet),
+              ),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+            ),
+
+            // Main Content
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.all(isTablet ? 30 : 20),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: isLargeTablet ? 1200 : double.infinity,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Enhanced Welcome Section
+                      _buildEnhancedWelcomeSection(
+                          widget.user.name, isTablet, isLargeTablet),
+
+                      SizedBox(height: isTablet ? 40 : 30),
+
+                      // Stats Overview with dynamic connections and skills
+                      _buildStatsOverview(isTablet),
+
+                      SizedBox(height: isTablet ? 40 : 30),
+
+                      // Quick Actions
+                      _buildEnhancedQuickActions(isTablet, isLargeTablet),
+
+                      SizedBox(height: isTablet ? 40 : 30),
+
+                      // Featured Skills
+                      _buildFeaturedSkills(isTablet),
+
+                      // Bottom spacing for navigation
+                      SizedBox(height: isTablet ? 120 : 90),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedHeader(double parallaxOffset, bool isTablet,
+      bool isLargeTablet) {
+    return Transform.translate(
+      offset: Offset(0, parallaxOffset * 0.3),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.primaryColor.withOpacity(0.9),
+              AppColors.secondaryColor.withOpacity(0.7)
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isTablet ? 30 : 20,
+              vertical: isTablet ? 12 : 10, // Reduced vertical padding
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Enhanced Logo Section - Made more compact
+                Row(
+                  children: [
+                    Container(
+                      width: isTablet ? 50 : 40, // Smaller logo
+                      height: isTablet ? 50 : 40, // Smaller logo
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          'assets/images/Logo_removeback.png',
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: isTablet ? 8 : 6), // Reduced spacing
+                    Text(
+                      'SwapSkill',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isTablet ? 20 : 16, // Smaller font
+                        fontWeight: FontWeight.bold,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ).animate().fadeIn(duration: 500.ms),
+
+                // Enhanced User Profile with Badges - Made smaller
+                GestureDetector(
+
+                  onTap:(){ Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (context) => const profile.ProfileScreen()),
+                  );},
+                  child:
+                  Stack(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(1.5), // Reduced padding
+                        decoration: BoxDecoration(
+
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.2),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: _buildEnhancedProfileImage(widget.user
+                            .profileImageUrl,
+                            size: isTablet ? 28 : 20), // Smaller profile image
+                      ),
+                      Positioned(
+                        right: 0,
+                        top: 0,
+                        child: Container(
+                          width: isTablet ? 14 : 10, // Smaller badge
+                          height: isTablet ? 14 : 10, // Smaller badge
+
+                        ),
+                      ),
+                    ],
+                  ).animate().scale(duration: 600.ms),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedWelcomeSection(String userName, bool isTablet,
+      bool isLargeTablet) {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(isTablet ? 35 : 25),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF667eea), Color(0xFF764ba2)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(isTablet ? 30 : 25),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.purple.withOpacity(0.4),
+            blurRadius: 25,
+            spreadRadius: 2,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -20,
+            top: -20,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Positioned(
+            left: -30,
+            bottom: -30,
+            child: Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.05),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Welcome Back,',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.9),
+                        fontSize: isTablet ? 18 : 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
+                    SizedBox(height: isTablet ? 8 : 6),
+                    Text(
+                      '$userName! 👋',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: isTablet ? 28 : 22,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
+                    SizedBox(height: isTablet ? 15 : 12),
+                    Text(
+                      'Your learning journey continues. Discover new skills and connect with amazing people today!',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.8),
+                        fontSize: isTablet ? 16 : 14,
+                        height: 1.4,
+                      ),
+                    ).animate().slideX(begin: -0.5, duration: 600.ms).fadeIn(),
+                    SizedBox(height: isTablet ? 20 : 16),
+                  ],
+                ),
+              ),
+              SizedBox(width: isTablet ? 25 : 20),
+              Container(
+                width: isTablet ? 140 : 100,
+                height: isTablet ? 140 : 100,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Colors.white, Color(0xFFE3F2FD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.auto_awesome_rounded,
+                  color: AppColors.primaryColor,
+                  size: 50,
+                ),
+              ).animate().scale(duration: 800.ms).fadeIn(),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatsOverview(bool isTablet) {
+    // Get dynamic connections count from user data
+    final connectionsCount = _getConnectionsCount();
+    // Get skills counts using the same logic as profile page
+    final skillsHaveCount = _countSkills(_getSkillsList(widget.user.skills));
+    final skillsWantCount = _countSkills(
+        _getSkillsList(widget.user.skillsWantToLearn));
+
+    final stats = [
+      {
+        'value': skillsHaveCount.toString(),
+        'label': 'Skills Learned',
+        'icon': Icons.check_circle_outline,
+        'color': Colors.green
+      },
+      {
+        'value': connectionsCount.toString(),
+        'label': 'Connections',
+        'icon': Icons.people_alt_rounded,
+        'color': Colors.blue
+      },
+      {
+        'value': skillsWantCount.toString(),
+        'label': 'Skills Want to Learn',
+        'icon': Icons.school_outlined,
+        'color': Colors.orange
+      },
+      {
+        'value': '95%',
+        'label': 'Profile Complete',
+        'icon': Icons.star_rounded,
+        'color': Colors.purple
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Your Progress',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: isTablet ? 22 : 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        SizedBox(height: isTablet ? 20 : 15),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: isTablet ? 4 : 2,
+            crossAxisSpacing: isTablet ? 20 : 15,
+            mainAxisSpacing: isTablet ? 20 : 15,
+            childAspectRatio: isTablet ? 1.2 : 1.1,
+          ),
+          itemCount: stats.length,
+          itemBuilder: (context, index) {
+            return _buildStatCard(stats[index], index, isTablet);
+          },
+        ),
+      ],
+    );
+  }
+
+  // Method to get dynamic connections count
+  int _getConnectionsCount() {
+    try {
+      // Assuming the user data has a 'connections' or 'friends' field
+      // You might need to adjust this based on your actual data structure
+      if (widget.user.connections != null && widget.user.connections is List) {
+        return (widget.user.connections as List).length;
+      } else if (widget.user.friends != null && widget.user.friends is List) {
+        return (widget.user.friends as List).length;
+      } else
+      if (widget.user.following != null && widget.user.following is List) {
+        return (widget.user.following as List).length;
+      }
+
+      // If no connections data is found, return a default value
+      // You might want to fetch this from your backend service
+      return 0;
+    } catch (e) {
+      print('Error getting connections count: $e');
+      return 0;
+    }
+  }
+
+  // FIXED: Method to handle both String and List<String> for skills
+  List<String> _getSkillsList(dynamic skillsData) {
+    if (skillsData == null) {
+      return [];
+    } else if (skillsData is List<String>) {
+      return skillsData;
+    } else if (skillsData is String) {
+      // If skills is a string, try to parse it as a comma-separated list
+      if (skillsData.isNotEmpty) {
+        return skillsData.split(',').map((skill) => skill.trim()).toList();
+      } else {
+        return [];
+      }
+    } else if (skillsData is List) {
+      // Handle generic list case
+      return skillsData.map((item) => item.toString()).toList().cast<String>();
+    } else {
+      return [];
+    }
+  }
+
+  // Method to count skills - same logic as profile page
+  int _countSkills(List<String> skills) {
+    if (skills.isEmpty) return 0;
+    return skills.length;
+  }
+
+  Widget _buildStatCard(Map<String, dynamic> stat, int index, bool isTablet) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(isTablet ? 20 : 16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: isTablet ? 50 : 40,
+              height: isTablet ? 50 : 40,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    stat['color'].withOpacity(0.2),
+                    stat['color'].withOpacity(0.4)
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                stat['icon'],
+                color: stat['color'],
+                size: isTablet ? 24 : 20,
+              ),
+            ),
+            SizedBox(height: isTablet ? 12 : 8),
+            Text(
+              stat['value'],
+              style: TextStyle(
+                color: AppColors.darkBlue,
+                fontSize: isTablet ? 24 : 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: isTablet ? 6 : 4),
+            Text(
+              stat['label'],
+              style: TextStyle(
+                color: Colors.grey.shade600,
+                fontSize: isTablet ? 14 : 12,
+                fontWeight: FontWeight.w500,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    ).animate().scale(delay: (index * 100).ms).fadeIn();
+  }
+
+  Widget _buildEnhancedQuickActions(bool isTablet, bool isLargeTablet) {
+    final actions = [
+      {
+        'icon': Icons.people_rounded,
+        'title': 'Connect',
+        'subtitle': 'Meet People',
+        'color': Colors.lightBlue,
+        'gradient': [Colors.blue, Colors.lightBlue],
+      },
+      {
+        'icon': Icons.chat_bubble_rounded,
+        'title': 'Messages',
+        'subtitle': 'Chat Now',
+        'color': Colors.green,
+        'gradient': [Colors.green, Colors.lightGreen],
+      },
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Quick Actions',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: isTablet ? 22 : 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: isLargeTablet ? 4 : (isTablet ? 2 : 2),
+            crossAxisSpacing: isTablet ? 20 : 15,
+            mainAxisSpacing: isTablet ? 20 : 15,
+            childAspectRatio: isTablet ? 1.3 : 1.2,
+          ),
+          itemCount: actions.length,
+          itemBuilder: (context, index) {
+            return _buildEnhancedActionCard(actions[index], index, isTablet);
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEnhancedActionCard(Map<String, dynamic> action, int index,
+      bool isTablet) {
+    return GestureDetector(
+      onTap: () {
+        // Handle action tap
+        if (index == 0) {
+          context
+              .findAncestorStateOfType<__HomeScreenContentState>()
+              ?._onItemTapped(1);
+        } else if (index == 1) {
+          context
+              .findAncestorStateOfType<__HomeScreenContentState>()
+              ?._onItemTapped(2);
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: action['gradient'].cast<Color>(),
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(25),
+          boxShadow: [
+            BoxShadow(
+              color: action['color'].withOpacity(0.4),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(isTablet ? 25 : 20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: isTablet ? 50 : 40,
+                height: isTablet ? 50 : 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  action['icon'],
+                  color: Colors.white,
+                  size: isTablet ? 24 : 20,
+                ),
+              ),
+              SizedBox(height: isTablet ? 15 : 12),
+              Text(
+                action['title'],
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: isTablet ? 18 : 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              SizedBox(height: isTablet ? 6 : 4),
+              Text(
+                action['subtitle'],
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.8),
+                  fontSize: isTablet ? 14 : 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ).animate().scale(delay: (index * 150).ms).fadeIn(),
+    );
+  }
+
+  Widget _buildFeaturedSkills(bool isTablet) {
+    final featuredSkills = [
+      {'name': 'Flutter Development', 'progress': 0.75, 'users': 234},
+      {'name': 'UI/UX Design', 'progress': 0.60, 'users': 189},
+      {'name': 'Digital Marketing', 'progress': 0.45, 'users': 156},
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Featured Skills',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: isTablet ? 22 : 18,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        SizedBox(height: isTablet ? 20 : 15),
+        ...featuredSkills
+            .asMap()
+            .entries
+            .map((entry) {
+          final index = entry.key;
+          final skill = entry.value;
+          return _buildFeaturedSkillCard(skill, index, isTablet);
+        }).toList(),
+      ],
+    );
+  }
+
+  Widget _buildFeaturedSkillCard(Map<String, dynamic> skill, int index,
+      bool isTablet) {
+    return Container(
+      margin: EdgeInsets.only(bottom: isTablet ? 16 : 12),
+      padding: EdgeInsets.all(isTablet ? 25 : 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: isTablet ? 60 : 50,
+            height: isTablet ? 60 : 50,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: const Icon(
+              Icons.psychology_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+          SizedBox(width: isTablet ? 20 : 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  skill['name'],
+                  style: TextStyle(
+                    color: AppColors.darkBlue,
+                    fontSize: isTablet ? 18 : 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                SizedBox(height: isTablet ? 8 : 6),
+                LinearProgressIndicator(
+                  value: skill['progress'],
+                  backgroundColor: Colors.grey.shade200,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.primaryColor),
+                  borderRadius: BorderRadius.circular(10),
+                  minHeight: 8,
+                ),
+                SizedBox(height: isTablet ? 8 : 6),
+                Text(
+                  '${(skill['progress'] * 100)
+                      .toInt()}% Complete • ${skill['users']} learners',
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: isTablet ? 14 : 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().slideX(
+      begin: 0.5,
+      delay: (index * 200).ms,
+    ).fadeIn();
+  }
+
+  Widget _buildEnhancedProfileImage(String? profileImageUrl,
+      {double size = 20}) {
     final imageProvider = _getProfileImage(profileImageUrl);
 
     return Container(
@@ -120,10 +1352,9 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 8,
-            spreadRadius: 1,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -139,9 +1370,9 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
             : Container(
           width: (size - 2) * 2,
           height: (size - 2) * 2,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.primaryColor, Colors.blue],
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [AppColors.primaryColor, AppColors.secondaryColor],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -153,1244 +1384,36 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
     );
   }
 
-  // Build drawer/side menu
-  Widget _buildDrawer(String userName, String? profileImageUrl, String userEmail) {
-    return Drawer(
-      backgroundColor: Colors.white,
-      width: MediaQuery.of(context).size.width * 0.8,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header with profile info
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              child: Column(
-                children: [
-                  _buildProfileImage(profileImageUrl, size: 40),
-                  const SizedBox(height: 15),
-                  Text(
-                    userName,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    userEmail,
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Menu items
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                child: Column(
-                  children: [
-                    // Profile Menu Item
-                    _buildDrawerItem(
-                      icon: Icons.person,
-                      title: 'Profile',
-                      onTap: () {
-                        Navigator.pop(context); // Close drawer
-                        _navigateToProfile();
-                      },
-                    ),
-
-                    // Settings Menu Item
-                    _buildDrawerItem(
-                      icon: Icons.settings,
-                      title: 'Settings',
-                      onTap: () {
-                        Navigator.pop(context); // Close drawer
-                        _navigateToSettings();
-                      },
-                    ),
-
-                    const Spacer(),
-
-                    // Logout Menu Item
-                    _buildDrawerItem(
-                      icon: Icons.logout,
-                      title: 'Log Out',
-                      color: Colors.red,
-                      onTap: () {
-                        Navigator.pop(context); // Close drawer
-                        _showLogoutDialog();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Build individual drawer item
-  Widget _buildDrawerItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-    Color color = AppColors.darkBlue,
-  }) {
-    return ListTile(
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.1),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon, color: color, size: 20),
-      ),
-      title: Text(
-        title,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w600,
-          fontSize: 16,
-        ),
-      ),
-      onTap: onTap,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-    );
-  }
-
-  // Show logout confirmation dialog using AwesomeDialog
-  void _showLogoutDialog() {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.warning,
-      animType: AnimType.scale,
-      title: 'Log Out',
-      desc: 'Are you sure you want to log out?',
-      btnCancelText: 'Cancel',
-      btnCancelColor: Colors.grey,
-      btnCancelOnPress: () {
-        print('❌ Logout cancelled');
-      },
-      btnOkText: 'Log Out',
-      btnOkColor: Colors.red,
-      btnOkOnPress: () {
-        print('✅ User confirmed logout');
-        context.read<AuthCubit>().signOut();
-      },
-    ).show();
-  }
-
-  Widget _buildActionCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 10,
-              offset: const Offset(0, 3),
-            ),
-          ],
-          border: Border.all(color: Colors.grey.shade100),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.3),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: AppColors.darkBlue, size: 20),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: AppStyles.bodySmall.copyWith(
-                color: AppColors.darkBlue,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              subtitle,
-              style: TextStyle(
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Color _getLevelColor(String level) {
-    switch (level.toLowerCase()) {
-      case 'expert':
-        return Colors.green;
-      case 'advanced':
-        return Colors.blue;
-      case 'intermediate':
-        return Colors.orange;
-      default:
-        return Colors.grey;
+  ImageProvider? _getProfileImage(String? profileImageUrl) {
+    if (profileImageUrl != null && profileImageUrl.isNotEmpty) {
+      if (profileImageUrl.contains('/') &&
+          !profileImageUrl.startsWith('http')) {
+        try {
+          final file = File(profileImageUrl);
+          if (file.existsSync() && file
+              .statSync()
+              .type == FileSystemEntityType.file) {
+            return FileImage(file);
+          } else {
+            print(
+                'Local profile image file not found or is directory: $profileImageUrl');
+            return null;
+          }
+        } catch (e) {
+          print('Error loading local profile image: $e');
+          return null;
+        }
+      } else if (profileImageUrl.startsWith('http')) {
+        return NetworkImage(profileImageUrl);
+      }
     }
+    return null;
   }
 
-  // Navigation Methods
-  void _navigateToSearch() {
-    print('Navigate to Search');
-    Navigator.pushNamed(context, AppRoutes.explore);
-  }
-
-  void _navigateToChat() {
-    print('Navigate to Chat Hehehehehehee');
-    Navigator.pushNamed(context, AppRoutes.chat);
-  }
-
-  void _navigateToProfile() {
-    print('🔄 Navigating to Profile Screen');
-    // Navigate to profile screen and refresh when returning
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (context) => const ProfileScreen()),
-    ).then((_) {
-      // This callback runs when returning from profile screen
-      print('🔄 Returned from Profile Screen - Refreshing home data...');
-      _refreshHomeData();
-    });
-  }
-
-  void _navigateToSettings() {
-    print('Navigate to Settings');
-    Navigator.push(context, MaterialPageRoute(builder: (context) => const SettingsScreen()));
-  }
-
-  void _navigateToExplore() {
-    print('Navigate to Explore People');
-    Navigator.pushNamed(context, AppRoutes.explore);
-  }
-
-  // Search by category - fetch users with specific skill
-  void _searchByCategory(String category) async {
+  void _searchByCategory(String category) {
     print('🔍 Searching for users with skill: $category');
-
-    setState(() {
-      _isSearchingByCategory = true;
-      _currentCategory = category;
-      _categoryUsers = []; // Clear previous results
-    });
-
-    try {
-      // TODO: Replace with actual Firestore query
-      // Example implementation:
-      // final users = await FirebaseFirestore.instance
-      //     .collection('users')
-      //     .where('skillsList', arrayContains: category.toLowerCase())
-      //     .get();
-      //
-      // final userList = users.docs.map((doc) {
-      //   final data = doc.data();
-      //   return {
-      //     'name': data['name'] ?? 'Unknown',
-      //     'profileImageUrl': data['profileImageUrl'] ?? '',
-      //     'skills': data['skillsList'] ?? [],
-      //     'email': data['email'] ?? '',
-      //   };
-      // }).toList();
-
-      // Mock data for demonstration
-      await Future.delayed(const Duration(seconds: 1)); // Simulate API call
-
-      final mockUsers = [
-        {
-          'name': 'John Developer',
-          'profileImageUrl': '',
-          'skills': ['Development', 'Flutter', 'Dart'],
-          'email': 'john@example.com',
-        },
-        {
-          'name': 'Sarah Coder',
-          'profileImageUrl': '',
-          'skills': ['Development', 'React', 'JavaScript'],
-          'email': 'sarah@example.com',
-        },
-        {
-          'name': 'Mike Programmer',
-          'profileImageUrl': '',
-          'skills': ['Development', 'Python', 'Django'],
-          'email': 'mike@example.com',
-        },
-      ];
-
-      setState(() {
-        _categoryUsers = mockUsers;
-      });
-
-      print('✅ Found ${_categoryUsers.length} users with $category skills');
-
-    } catch (e) {
-      print('❌ Error searching by category: $e');
-      setState(() {
-        _isSearchingByCategory = false;
-      });
-    }
+    // Implement search functionality
   }
-
-  void _connectWithPerson(SkillPerson person) {
-    print('Connect with ${person.name}');
-  }
-
-  // Refresh home data
-  void _refreshHomeData() {
-    print('🔄 Manually refreshing home data...');
-    context.read<HomeCubit>().fetchUserData();
-  }
-
-  // Build user card for category search results
-  Widget _buildCategoryUserCard(Map<String, dynamic> user, int index) {
-    final name = user['name'] ?? 'Unknown';
-    final profileImageUrl = user['profileImageUrl'] ?? '';
-    final skills = (user['skills'] as List<dynamic>?)?.cast<String>() ?? [];
-    final email = user['email'] ?? '';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Profile Image
-          _buildProfileImage(profileImageUrl, size: 30),
-
-          const SizedBox(width: 12),
-
-          // User Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: AppStyles.bodyMedium.copyWith(
-                    color: AppColors.darkBlue,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  email,
-                  style: AppStyles.bodySmall.copyWith(
-                    color: Colors.grey.shade600,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-
-                const SizedBox(height: 4),
-
-                // Skills
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: skills.take(3).map((skill) {
-                    return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppColors.primaryColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        skill,
-                        style: AppStyles.bodySmall.copyWith(
-                          color: AppColors.primaryColor,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ],
-            ),
-          ),
-
-          // Connect Button
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.primaryColor,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: const Text(
-              'Connect',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ).animate().slideX(
-      begin: 0.3,
-      duration: (300 + (index * 100)).ms,
-    ).fadeIn();
-  }
-
-  // Build category search results section
-  Widget _buildCategoryResults() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Back button and title
-        Row(
-          children: [
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _isSearchingByCategory = false;
-                  _currentCategory = '';
-                  _categoryUsers = [];
-                });
-              },
-              child: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'People with $_currentCategory Skills',
-                style: AppStyles.bodyLarge.copyWith(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 20),
-
-        // Results count
-        Text(
-          'Found ${_categoryUsers.length} people',
-          style: AppStyles.bodySmall.copyWith(
-            color: Colors.white.withOpacity(0.8),
-          ),
-        ),
-
-        const SizedBox(height: 15),
-
-        // Users list
-        if (_categoryUsers.isEmpty && !_isSearchingByCategory)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Center(
-              child: Text(
-                'No users found with $_currentCategory skills',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          )
-        else
-          ..._categoryUsers
-              .asMap()
-              .entries
-              .map((entry) => _buildCategoryUserCard(entry.value, entry.key))
-              .toList(),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocBuilder<HomeCubit, HomeState>(
-      builder: (context, state) {
-        // Build loading state
-        Widget _buildLoadingState() {
-          return Scaffold(
-            key: _scaffoldKey,
-            body: Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-              child: const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                    SizedBox(height: 20),
-                    Text(
-                      'Loading your profile...',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-
-        // Build error state
-        Widget _buildErrorState(String message) {
-          return Scaffold(
-            key: _scaffoldKey,
-            body: Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 80,
-                      color: Colors.white.withOpacity(0.8),
-                    ),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Unable to load home data',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      message,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 16,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 30),
-                    ElevatedButton(
-                      onPressed: _refreshHomeData,
-                      child: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-
-        // Build home content
-        Widget _buildHomeContent(String userName, String? profileImageUrl, String userEmail) {
-          return Scaffold(
-            key: _scaffoldKey,
-            backgroundColor: Colors.white,
-            drawer: _buildDrawer(userName, profileImageUrl, userEmail),
-            body: Stack(
-              children: [
-                // Background with same gradient as login page
-                Container(
-                  width: double.infinity,
-                  height: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
-                ),
-
-                SafeArea(
-                  child: Column(
-                    children: [
-                      // Header Section
-                      _buildHeader(profileImageUrl),
-
-                      // Main Content
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.all(20),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Welcome Section
-                              _buildWelcomeSection(userName),
-
-                              const SizedBox(height: 30),
-
-                              // Show either category results or normal content
-                              if (_isSearchingByCategory)
-                                _buildCategoryResults()
-                              else
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // Quick Actions
-                                    _buildQuickActions(),
-
-                                    const SizedBox(height: 30),
-
-                                    // Skill Categories
-                                    _buildSkillCategories(),
-
-                                    const SizedBox(height: 30),
-
-                                    // Explore People Section
-                                    _buildExplorePeople(),
-                                  ],
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-
-        // Main state handling
-        if (state is HomeLoaded) {
-          final userName = state.user.name;
-          final profileImageUrl = state.user.profileImageUrl;
-          final userEmail = state.user.email;
-          print('✅ Building HomeLoaded with user: $userName');
-          print('🖼️ Profile image URL: $profileImageUrl');
-          return _buildHomeContent(userName, profileImageUrl, userEmail);
-
-        } else if (state is HomeError) {
-          print('❌ Building HomeError: ${state.message}');
-          return _buildErrorState(state.message);
-
-        } else if (state is HomeLoading) {
-          print('🔄 Building HomeLoading');
-          return _buildLoadingState();
-        }
-
-        // Default loading state (HomeInitial, etc.)
-        print('🔄 Building default loading state');
-        return _buildLoadingState();
-      },
-    );
-  }
-
-  Widget _buildHeader(String? profileImageUrl) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-      decoration: BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          // App Logo/Name
-          Row(
-            children: [
-              Container(
-                width: 53,
-                height: 53,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [AppColors.primaryColor, Colors.blue],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.asset(
-                    'assets/images/Logo_removeback.png',
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 5),
-              Text(
-                'SwapSkill',
-                style: TextStyle(
-                  color: AppColors.darkBlue,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ).animate().fadeIn(duration: 400.ms),
-
-          // User Profile with Notification Badge and Profile Picture
-          Stack(
-            children: [
-              GestureDetector(
-                onTap: () {
-                  _scaffoldKey.currentState?.openDrawer();
-                },
-                child: _buildProfileImage(profileImageUrl),
-              ),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ).animate().scale(duration: 500.ms),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWelcomeSection(String userName) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryColor, Colors.blue],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withOpacity(0.3),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Hello, $userName! 👋',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ).animate().slideX(begin: -0.3, duration: 400.ms).fadeIn(),
-
-                const SizedBox(height: 8),
-
-                Text(
-                  'Ready to learn new skills and share your expertise?',
-                  style: AppStyles.bodySmall.copyWith(
-                    color: Colors.white.withOpacity(0.9),
-                  ),
-                ).animate().slideX(begin: -0.3, duration: 500.ms).fadeIn(),
-              ],
-            ),
-          ),
-          const SizedBox(width: 10),
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(Icons.rocket_launch, color: Colors.white, size: 35),
-          ).animate().scale(duration: 600.ms),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickActions() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Quick Access',
-          style: AppStyles.bodyLarge.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ).animate().fadeIn(duration: 400.ms),
-
-        const SizedBox(height: 15),
-
-        Row(
-          children: [
-            Expanded(
-              child: _buildActionCard(
-                icon: Icons.search,
-                title: 'Discover',
-                subtitle: 'Find Skills',
-                color: Colors.blue.shade100,
-                onTap: _navigateToSearch,
-              ),
-            ),
-
-            const SizedBox(width: 15),
-
-            Expanded(
-              child: _buildActionCard(
-                icon: Icons.people,
-                title: 'Connect',
-                subtitle: 'Meet People',
-                color: Colors.purple.shade100,
-                onTap: _navigateToExplore,
-              ),
-            ),
-
-            const SizedBox(width: 15),
-
-            Expanded(
-              child: _buildActionCard(
-                icon: Icons.chat,
-                title: 'Messages',
-                subtitle: 'Chat Now',
-                color: Colors.green.shade100,
-                onTap: _navigateToChat,
-              ),
-            ),
-            const SizedBox(width: 15),
-
-          ],
-        ).animate().slideY(begin: 0.3, duration: 600.ms).fadeIn(),
-      ],
-    );
-  }
-
-  Widget _buildSkillCategories() {
-    final List<SkillCategory> _skillCategories = [
-      SkillCategory(name: 'Development', icon: Icons.code, color: Colors.blue),
-      SkillCategory(name: 'Design', icon: Icons.design_services, color: Colors.purple),
-      SkillCategory(name: 'Marketing', icon: Icons.trending_up, color: Colors.green),
-      SkillCategory(name: 'Music', icon: Icons.music_note, color: Colors.orange),
-      SkillCategory(name: 'Language', icon: Icons.language, color: Colors.red),
-      SkillCategory(name: 'Business', icon: Icons.business_center, color: Colors.teal),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Skill Categories',
-          style: AppStyles.bodyLarge.copyWith(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ).animate().fadeIn(duration: 400.ms),
-
-        const SizedBox(height: 15),
-
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.2,
-          ),
-          itemCount: _skillCategories.length,
-          itemBuilder: (context, index) {
-            return _buildSkillCategory(_skillCategories[index], index);
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSkillCategory(SkillCategory category, int index) {
-    return GestureDetector(
-      onTap: () {
-        _searchByCategory(category.name);
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black12,
-              blurRadius: 8,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 35,
-              height: 35,
-              decoration: BoxDecoration(
-                color: category.color.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(category.icon, color: category.color, size: 18),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              category.name,
-              style: TextStyle(
-                color: AppColors.darkBlue,
-                fontWeight: FontWeight.w500,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-            ),
-          ],
-        ),
-      ),
-    ).animate().scale(duration: (500 + (index * 100)).ms).fadeIn();
-  }
-
-  Widget _buildExplorePeople() {
-    final List<SkillPerson> _featuredPeople = [
-      SkillPerson(
-        name: 'Sarah Smith',
-        skill: 'UI/UX Design',
-        level: 'Expert',
-        rating: 4.8,
-        imageUrl: '',
-        isOnline: true,
-      ),
-      SkillPerson(
-        name: 'Mike Johnson',
-        skill: 'Flutter Development',
-        level: 'Advanced',
-        rating: 4.6,
-        imageUrl: '',
-        isOnline: false,
-      ),
-      SkillPerson(
-        name: 'Emily Davis',
-        skill: 'Digital Marketing',
-        level: 'Expert',
-        rating: 4.9,
-        imageUrl: '',
-        isOnline: true,
-      ),
-      SkillPerson(
-        name: 'Alex Wilson',
-        skill: 'Web Development',
-        level: 'Intermediate',
-        rating: 4.3,
-        imageUrl: '',
-        isOnline: true,
-      ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Featured Experts',
-              style: AppStyles.bodyLarge.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            GestureDetector(
-              onTap: _navigateToExplore,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: Text(
-                  'View All',
-                  style: AppStyles.bodySmall.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ).animate().fadeIn(duration: 400.ms),
-
-        const SizedBox(height: 15),
-
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: _featuredPeople
-                .asMap()
-                .entries
-                .map((entry) => _buildPersonCard(entry.value, entry.key))
-                .toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPersonCard(SkillPerson person, int index) {
-    return Container(
-      width: 160,
-      margin: const EdgeInsets.only(right: 15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black12,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Profile Image Section
-          Container(
-            height: 100,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Colors.blue.shade100, Colors.blue.shade50],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(15),
-                topRight: Radius.circular(15),
-              ),
-            ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.primaryColor.withOpacity(0.2),
-                      border: Border.all(color: AppColors.primaryColor, width: 2),
-                    ),
-                    child: const Icon(Icons.person, color: AppColors.primaryColor),
-                  ),
-                ),
-                Positioned(
-                  top: 10,
-                  right: 10,
-                  child: Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: person.isOnline ? Colors.green : Colors.grey,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Info Section
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  person.name,
-                  style: AppStyles.bodyMedium.copyWith(
-                    color: AppColors.darkBlue,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  person.skill,
-                  style: AppStyles.bodySmall.copyWith(
-                    color: Colors.blue.shade600,
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-
-                const SizedBox(height: 4),
-
-                // FIXED: Wrap the rating and level in a Column to prevent overflow
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.star, color: Colors.amber, size: 14),
-                        const SizedBox(width: 4),
-                        Text(
-                          person.rating.toString(),
-                          style: TextStyle(
-                            color: Colors.grey.shade600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: _getLevelColor(person.level).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        person.level,
-                        style: TextStyle(
-                          color: _getLevelColor(person.level),
-                          fontWeight: FontWeight.w500,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 8),
-
-                GestureDetector(
-                  onTap: () => _connectWithPerson(person),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryColor,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Center(
-                      child: Text(
-                        'Connect',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ).animate().slideX(
-      begin: 0.3,
-      duration: (400 + (index * 100)).ms,
-    ).fadeIn();
-  }
-}
-
-class SkillPerson {
-  final String name;
-  final String skill;
-  final String level;
-  final double rating;
-  final String imageUrl;
-  final bool isOnline;
-
-  SkillPerson({
-    required this.name,
-    required this.skill,
-    required this.level,
-    required this.rating,
-    required this.imageUrl,
-    required this.isOnline,
-  });
 }
 
 class SkillCategory {
