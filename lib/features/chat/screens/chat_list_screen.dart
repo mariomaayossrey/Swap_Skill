@@ -3,169 +3,528 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/styles.dart';
+import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
+import '../../auth/cubit/auth_state.dart';
 import '../cubit/chat_cubit.dart';
 import '../models/chat_room.dart';
 import '../models/chat_user.dart';
 import '../repository/chat_repository.dart';
 import 'chat_screen.dart';
 
-class ChatListScreen extends StatelessWidget {
+class ChatListScreen extends StatefulWidget {
   const ChatListScreen({Key? key}) : super(key: key);
+
+  @override
+  State<ChatListScreen> createState() => _ChatListScreenState();
+}
+
+class _ChatListScreenState extends State<ChatListScreen> {
+  String? currentUserId;
+  final ScrollController _scrollController = ScrollController();
+  double _scrollOffset = 0.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+    _initializeUser();
+  }
+
+  void _onScroll() {
+    setState(() {
+      _scrollOffset = _scrollController.offset;
+    });
+  }
+
+  void _initializeUser() {
+    final authState = context.read<AuthCubit>().state;
+    if (authState is AuthAuthenticated) {
+      currentUserId = authState.user.id;
+      context.read<ChatCubit>().loadChatRooms(currentUserId!);
+    }
+  }
+
+  Widget _buildEnhancedLoadingState() {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Colors.white, Color(0xFFE3F2FD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withOpacity(0.3),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.chat_rounded,
+                  color: AppColors.primaryColor,
+                  size: 40,
+                ),
+              ).animate(
+                onPlay: (controller) => controller.repeat(reverse: true),
+              ).scale(duration: 1500.ms, curve: Curves.elasticOut),
+              const SizedBox(height: 30),
+              const Text(
+                'Loading Your Conversations',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 15),
+              SizedBox(
+                width: 200,
+                child: LinearProgressIndicator(
+                  backgroundColor: Colors.white.withOpacity(0.2),
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withOpacity(0.8)),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedErrorState(String message) {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
+                  ),
+                  child: const Icon(
+                    Icons.error_outline_rounded,
+                    color: Colors.white,
+                    size: 50,
+                  ),
+                ).animate().shake(duration: 600.ms),
+                const SizedBox(height: 30),
+                const Text(
+                  'Connection Issue',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  message,
+                  style: const TextStyle(
+                    color: Colors.white70,
+                    fontSize: 16,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 30),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton(
+                      onPressed: () {
+                        if (currentUserId != null) {
+                          context.read<ChatCubit>().loadChatRooms(currentUserId!);
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primaryColor,
+                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        elevation: 5,
+                      ),
+                      child: const Text(
+                        'Try Again',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedHeader() {
+    final parallaxOffset = _scrollOffset * 0.5;
+
+    return Transform.translate(
+      offset: Offset(0, parallaxOffset * 0.3),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [AppColors.primaryColor.withOpacity(0.9), AppColors.secondaryColor.withOpacity(0.7)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(30),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primaryColor.withOpacity(0.3),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Messages',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                    ).animate().fadeIn(duration: 500.ms),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: Colors.white.withOpacity(0.3)),
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.search_rounded, color: Colors.white),
+                        tooltip: 'Search messages',
+                        onPressed: _searchChats,
+                      ),
+                    ).animate().scale(duration: 600.ms),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'Your Conversations',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.9),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
+                const SizedBox(height: 8),
+                Text(
+                  'Connect and collaborate with your network',
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.7),
+                    fontSize: 14,
+                  ),
+                ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedEmptyState() {
+    return Container(
+      width: double.infinity,
+      height: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primaryColor, AppColors.secondaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 150,
+                height: 150,
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
+                ),
+                child: const Icon(
+                  Icons.forum_outlined,
+                  color: Colors.white,
+                  size: 60,
+                ),
+              ).animate().scale(duration: 800.ms),
+              const SizedBox(height: 30),
+              const Text(
+                'No Messages Yet',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 15),
+              const Text(
+                'Start meaningful conversations with people\nyou connect with! Your chat history will appear here.',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 16,
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 30),
+              ElevatedButton(
+                onPressed: _findMatches,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: AppColors.primaryColor,
+                  padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  elevation: 5,
+                ),
+                child: const Text(
+                  'Explore People',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.lightGrey,
-      appBar: AppBar(
-        title: Text(
-          'Messages',
-          style: AppStyles.titleMedium.copyWith(
-            color: AppColors.white,
-          ),
-        ),
-        backgroundColor: AppColors.primaryColor,
-        foregroundColor: AppColors.white,
-        elevation: 0,
-        centerTitle: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(
-            bottom: Radius.circular(20),
-          ),
-        ),
-      ),
+      backgroundColor: Colors.white,
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
+            stops: [0.0, 0.8],
           ),
         ),
-        child: ClipRRect(
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(30),
+        child: BlocConsumer<ChatCubit, ChatState>(
+          listener: (context, state) {
+            if (state is ChatError) {
+              _showEnhancedErrorSnackBar(context, state.message);
+            }
+          },
+          builder: (context, state) {
+            if (state is ChatLoading) {
+              return _buildEnhancedLoadingState();
+            }
+
+            if (state is ChatError) {
+              return _buildEnhancedErrorState(state.message);
+            }
+
+            return CustomScrollView(
+              controller: _scrollController,
+              slivers: [
+                // Enhanced Header with Parallax
+                SliverAppBar(
+                  expandedHeight: 180,
+                  floating: false,
+                  pinned: true,
+                  flexibleSpace: FlexibleSpaceBar(
+                    collapseMode: CollapseMode.pin,
+                    background: _buildEnhancedHeader(),
+                  ),
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                ),
+
+                // Chat List
+                if (state is ChatRoomsLoaded)
+                  _buildEnhancedChatList(state.chatRooms)
+                else
+                  const SliverToBoxAdapter(child: SizedBox.shrink()),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedChatList(List<ChatRoom> chatRooms) {
+    if (chatRooms.isEmpty) {
+      return SliverFillRemaining(
+        child: _buildEnhancedEmptyState(),
+      );
+    }
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
+      sliver: SliverList(
+        delegate: SliverChildBuilderDelegate(
+              (context, index) {
+            final chatRoom = chatRooms[index];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: _buildEnhancedChatListItem(context, chatRoom, currentUserId ?? ''),
+            ).animate().scale(
+              delay: (index * 100).ms,
+              duration: 500.ms,
+            );
+          },
+          childCount: chatRooms.length,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedChatListItem(BuildContext context, ChatRoom chatRoom, String currentUserId) {
+    final otherUser = _getOtherUser(chatRoom, currentUserId);
+    final lastMessage = chatRoom.lastMessage?['text'] ?? 'Start a conversation';
+    final isFromMe = chatRoom.lastMessage?['senderId'] == currentUserId;
+
+    final unreadCount = chatRoom.unreadCount?[currentUserId] ?? 0;
+    final hasUnread = unreadCount > 0;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(25),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
-          child: Container(
-            color: AppColors.lightGrey,
-            child: BlocConsumer<ChatCubit, ChatState>(
-              listener: (context, state) {
-                if (state is ChatError) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        state.message,
-                        style: AppStyles.bodyMedium,
-                      ),
-                      backgroundColor: Colors.red,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                  );
-                }
-              },
-              builder: (context, state) {
-                if (state is ChatLoading) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CircularProgressIndicator(
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                              AppColors.primaryColor),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Loading conversations...',
-                          style: AppStyles.bodyMedium.copyWith(
-                            color: AppColors.darkBlue,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                if (state is ChatRoomsLoaded) {
-                  final chatRooms = state.chatRooms;
-
-                  if (chatRooms.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(25),
+          onTap: () => _navigateToChatScreen(context, chatRoom),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Row(
+              children: [
+                _buildEnhancedUserAvatar(otherUser),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Icon(
-                            Icons.chat_bubble_outline,
-                            size: 80,
-                            color: AppColors.grey.withOpacity(0.5),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'No messages yet',
-                            style: AppStyles.titleMedium.copyWith(
-                              color: AppColors.darkBlue,
+                          Expanded(
+                            child: Text(
+                              otherUser.name,
+                              style: const TextStyle(
+                                color: AppColors.darkBlue,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 40),
-                            child: Text(
-                              'Start a conversation with someone you match with!',
-                              style: AppStyles.bodyMedium.copyWith(
-                                color: AppColors.grey,
-                              ),
-                              textAlign: TextAlign.center,
+                          if (hasUnread) ...[
+                            _buildEnhancedUnreadCounter(unreadCount),
+                            const SizedBox(width: 8),
+                          ],
+                          Text(
+                            _formatTime(chatRoom.updatedAt),
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                              fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                             ),
                           ),
                         ],
                       ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: chatRooms.length,
-                    itemBuilder: (context, index) {
-                      final chatRoom = chatRooms[index];
-                      return _buildChatListItem(context, chatRoom);
-                    },
-                  );
-                }
-
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.chat,
-                        size: 64,
-                        color: AppColors.primaryColor.withOpacity(0.5),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Your conversations will appear here',
-                        style: AppStyles.bodyMedium.copyWith(
-                          color: AppColors.darkBlue,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      ElevatedButton(
-                        onPressed: () {
-                          context.read<ChatCubit>().loadChatRooms();
-                        },
-                        style: AppStyles.elevatedButtonStyle(AppColors.primaryColor),
-                        child: Text(
-                          'Load Conversations',
-                          style: AppStyles.bodyMedium.copyWith(
-                            color: AppColors.white,
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              isFromMe ? 'You: $lastMessage' : lastMessage,
+                              style: TextStyle(
+                                color: hasUnread ? AppColors.darkBlue : Colors.grey.shade600,
+                                fontSize: 14,
+                                fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ],
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
         ),
@@ -173,199 +532,216 @@ class ChatListScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildChatListItem(BuildContext context, ChatRoom chatRoom) {
+  Widget _buildEnhancedUnreadCounter(int count) {
     return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
-      child: Card(
-        elevation: 2,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.primaryColor, AppColors.secondaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(16),
-          leading: _buildUserAvatar(chatRoom),
-          title: _buildUserName(chatRoom),
-          subtitle: _buildLastMessage(chatRoom),
-          trailing: _buildTrailingInfo(chatRoom),
-          onTap: () {
-            _navigateToChatScreen(context, chatRoom);
-          },
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primaryColor.withOpacity(0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Text(
+        count > 99 ? '99+' : count.toString(),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
         ),
       ),
-    ).animate().fadeIn(duration: 200.ms).slideY(begin: 0.1, duration: 300.ms);
+    );
   }
 
-  Widget _buildUserAvatar(ChatRoom chatRoom) {
-    final otherUser = _getOtherUser(chatRoom);
+  Widget _buildEnhancedUserAvatar(ChatUser otherUser) {
     return Stack(
       children: [
         Container(
-          width: 56,
-          height: 56,
+          width: 65,
+          height: 65,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: AppColors.primaryColor,
-            image: otherUser.photoUrl != null
-                ? DecorationImage(
-              image: NetworkImage(otherUser.photoUrl!),
-              fit: BoxFit.cover,
-            )
-                : null,
+            border: Border.all(
+              color: AppColors.primaryColor.withOpacity(0.3),
+              width: 3,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-          child: otherUser.photoUrl == null
-              ? Icon(
-            Icons.person,
-            color: AppColors.white,
-            size: 24,
-          )
-              : null,
+          child: ClipOval(
+            child: otherUser.photoUrl != null
+                ? Image.network(
+              otherUser.photoUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.person,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                );
+              },
+            )
+                : Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.person,
+                color: Colors.white,
+                size: 28,
+              ),
+            ),
+          ),
         ),
         if (otherUser.isOnline)
           Positioned(
-            bottom: 0,
-            right: 0,
+            bottom: 2,
+            right: 2,
             child: Container(
-              width: 14,
-              height: 14,
+              width: 16,
+              height: 16,
               decoration: BoxDecoration(
                 color: Colors.green,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: AppColors.white,
+                  color: Colors.white,
                   width: 2,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.green.withOpacity(0.5),
+                    blurRadius: 4,
+                  ),
+                ],
               ),
             ),
           ),
-      ],
-    );
-  }
-
-  Widget _buildUserName(ChatRoom chatRoom) {
-    final otherUser = _getOtherUser(chatRoom);
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            otherUser.name,
-            style: AppStyles.bodyMedium.copyWith(
-              color: AppColors.darkBlue,
-              fontWeight: FontWeight.bold,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        if (_hasUnreadMessages(chatRoom))
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: AppColors.primaryColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildLastMessage(ChatRoom chatRoom) {
-    final otherUser = _getOtherUser(chatRoom);
-    final lastMessage = _getLastMessageText(chatRoom);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: 4),
-        Text(
-          lastMessage,
-          style: AppStyles.bodySmall.copyWith(
-            color: AppColors.grey,
-          ),
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-        ),
-        if (otherUser.city != null) ...[
-          const SizedBox(height: 2),
-          Text(
-            '📍 ${otherUser.city!}',
-            style: AppStyles.caption.copyWith(
-              color: AppColors.grey,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildTrailingInfo(ChatRoom chatRoom) {
-    final otherUser = _getOtherUser(chatRoom);
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          _formatTime(chatRoom.updatedAt),
-          style: AppStyles.caption.copyWith(
-            color: AppColors.grey,
-          ),
-        ),
-        if (otherUser.skillsToTeach.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: AppColors.primaryColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              otherUser.skillsToTeach.first,
-              style: AppStyles.caption.copyWith(
-                color: AppColors.primaryColor,
-              ),
-            ),
-          ),
-        ],
       ],
     );
   }
 
   void _navigateToChatScreen(BuildContext context, ChatRoom chatRoom) {
+    // Mark messages as read before navigating
+    if (currentUserId != null) {
+      context.read<ChatCubit>().markMessagesAsRead(chatRoom.id, currentUserId!);
+    }
+
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => BlocProvider<ChatCubit>(
-          create: (context) => ChatCubit(ChatRepository()),
-          child: ChatScreen(chatRoom: chatRoom),
-        ),
+      PageRouteBuilder(
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            BlocProvider(
+              create: (context) => ChatCubit(ChatRepository()),
+              child: ChatScreen(chatRoom: chatRoom),
+            ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          const begin = Offset(1.0, 0.0);
+          const end = Offset.zero;
+          const curve = Curves.easeInOutCubic;
+          var tween = Tween(begin: begin, end: end).chain(
+            CurveTween(curve: curve),
+          );
+          return SlideTransition(
+            position: animation.drive(tween),
+            child: child,
+          );
+        },
       ),
     ).then((_) {
-      // Refresh chat list when returning
-      context.read<ChatCubit>().loadChatRooms();
+      // Refresh chat list when returning from chat screen
+      if (currentUserId != null) {
+        context.read<ChatCubit>().loadChatRooms(currentUserId!);
+      }
     });
   }
 
-  // Helper methods
-  ChatUser _getOtherUser(ChatRoom chatRoom) {
-    final otherUserId = chatRoom.getOtherUserId(
-        'current_user_id' // Replace with actual current user ID
+  void _searchChats() {
+    showSearch(
+      context: context,
+      delegate: _ChatSearchDelegate(),
     );
+  }
+
+  void _findMatches() {
+    // Navigate to explore screen or matches screen
+    // This could be implemented based on your app structure
+    print('Navigate to explore people');
+  }
+
+  void _showEnhancedErrorSnackBar(BuildContext context, String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Container(
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.error_outline_rounded,
+                color: Colors.red,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+        ),
+        margin: const EdgeInsets.all(16),
+        elevation: 5,
+      ),
+    );
+  }
+
+  ChatUser _getOtherUser(ChatRoom chatRoom, String currentUserId) {
+    final otherUserId = chatRoom.getOtherUserId(currentUserId);
     final userData = chatRoom.participantData[otherUserId] ?? {};
     return ChatUser.fromFirestore(userData, otherUserId);
-  }
-
-  String _getLastMessageText(ChatRoom chatRoom) {
-    final lastMessage = chatRoom.lastMessage;
-    if (lastMessage == null) return 'Start a conversation';
-
-    final isFromMe = lastMessage['senderId'] == 'current_user_id'; // Replace with actual current user ID
-    final prefix = isFromMe ? 'You: ' : '';
-    return '$prefix${lastMessage['text']}';
-  }
-
-  bool _hasUnreadMessages(ChatRoom chatRoom) {
-    // You can implement unread message logic here
-    // For now, we'll assume no unread messages
-    return false;
   }
 
   String _formatTime(DateTime dateTime) {
@@ -381,5 +757,92 @@ class ChatListScreen extends StatelessWidget {
     } else {
       return 'now';
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+}
+
+class _ChatSearchDelegate extends SearchDelegate<String> {
+  @override
+  List<Widget> buildActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.clear, color: Colors.white),
+        onPressed: () {
+          query = '';
+        },
+      ),
+    ];
+  }
+
+  @override
+  Widget buildLeading(BuildContext context) {
+    return IconButton(
+      icon: const Icon(Icons.arrow_back, color: Colors.white),
+      onPressed: () {
+        close(context, '');
+      },
+    );
+  }
+
+  @override
+  Widget buildResults(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primaryColor, AppColors.secondaryColor],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: const Center(
+        child: Text(
+          'Search results will appear here',
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget buildSuggestions(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primaryColor, AppColors.secondaryColor],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        ),
+      ),
+      child: const Center(
+        child: Text(
+          'Start typing to search messages',
+          style: TextStyle(color: Colors.white),
+        ),
+      ),
+    );
+  }
+
+  @override
+  ThemeData appBarTheme(BuildContext context) {
+    return ThemeData(
+      scaffoldBackgroundColor: AppColors.primaryColor,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: AppColors.primaryColor,
+        elevation: 0,
+      ),
+      inputDecorationTheme: const InputDecorationTheme(
+        hintStyle: TextStyle(color: Colors.white70),
+        border: InputBorder.none,
+      ),
+      textTheme: const TextTheme(
+        titleLarge: TextStyle(color: Colors.white),
+      ),
+    );
   }
 }

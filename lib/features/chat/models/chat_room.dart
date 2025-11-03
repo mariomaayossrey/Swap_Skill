@@ -7,6 +7,7 @@ class ChatRoom {
   final DateTime updatedAt;
   final Map<String, dynamic>? lastMessage;
   final Map<String, dynamic> participantData;
+  final Map<String, int>? unreadCount;
 
   ChatRoom({
     required this.id,
@@ -15,6 +16,7 @@ class ChatRoom {
     required this.updatedAt,
     this.lastMessage,
     this.participantData = const {},
+    this.unreadCount,
   });
 
   String getOtherUserId(String currentUserId) {
@@ -38,6 +40,7 @@ class ChatRoom {
       updatedAt: (data['updatedAt'] as Timestamp).toDate(),
       lastMessage: data['lastMessage'],
       participantData: Map<String, dynamic>.from(data['participantData'] ?? {}),
+      unreadCount: Map<String, int>.from(data['unreadCount'] ?? {}),
     );
   }
 

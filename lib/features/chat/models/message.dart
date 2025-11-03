@@ -5,7 +5,6 @@ class Message {
   final String senderId;
   final String text;
   final DateTime timestamp;
-  final MessageType type;
   final bool isRead;
 
   Message({
@@ -13,7 +12,6 @@ class Message {
     required this.senderId,
     required this.text,
     required this.timestamp,
-    this.type = MessageType.text,
     this.isRead = false,
   });
 
@@ -24,7 +22,6 @@ class Message {
       senderId: data['senderId'] ?? '',
       text: data['text'] ?? '',
       timestamp: (data['timestamp'] as Timestamp).toDate(),
-      type: MessageType.values[data['type'] ?? 0],
       isRead: data['isRead'] ?? false,
     );
   }
@@ -34,14 +31,7 @@ class Message {
       'senderId': senderId,
       'text': text,
       'timestamp': Timestamp.fromDate(timestamp),
-      'type': type.index,
       'isRead': isRead,
     };
   }
-}
-
-enum MessageType {
-  text,
-  image,
-  system,
 }

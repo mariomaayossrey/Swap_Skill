@@ -30,6 +30,17 @@ class MessagesLoaded extends ChatState {
   List<Object> get props => [messages, roomId];
 }
 
+class MessageSending extends ChatState {}
+
+class MessageError extends ChatState {
+  final String message;
+
+  const MessageError(this.message);
+
+  @override
+  List<Object> get props => [message];
+}
+
 class ChatError extends ChatState {
   final String message;
 
@@ -37,17 +48,4 @@ class ChatError extends ChatState {
 
   @override
   List<Object> get props => [message];
-}
-
-class MessageSending extends ChatState {}
-
-class MessageSent extends ChatState {}
-
-class MessageError extends ChatState {
-  final String error;
-
-  const MessageError(this.error);
-
-  @override
-  List<Object> get props => [error];
 }

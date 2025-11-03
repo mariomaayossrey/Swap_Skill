@@ -1,19 +1,17 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:swapskill/app/app.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/features/profile/screens/edit_profile_screen.dart';
 import 'package:swapskill/features/profile/screens/settings_screen.dart';
-
 import '../../../../core/services/firebase_user_service.dart';
 import '../../../../widgets/custom_button.dart';
-
 import '../../auth/cubit/auth_state.dart';
 import '../../auth/models/user_model.dart';
 import '../cubit/profile_state.dart';
@@ -34,15 +32,13 @@ class ProfileScreen extends StatelessWidget {
             child: const _ProfileScreenContent(),
           );
         } else if (authState is AuthUnauthenticated) {
-          // Redirect to login if not authenticated
           WidgetsBinding.instance.addPostFrameCallback((_) {
             Navigator.pushReplacementNamed(context, '/login');
           });
         }
+
         return const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
+          body: Center(child: CircularProgressIndicator()),
         );
       },
     );
@@ -51,6 +47,9 @@ class ProfileScreen extends StatelessWidget {
 
 class _ProfileScreenContent extends StatelessWidget {
   const _ProfileScreenContent();
+
+  bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600 && MediaQuery.of(context).size.width < 1000;
+  bool _isLargeTablet(BuildContext context) => MediaQuery.of(context).size.width >= 1000;
 
   void _showErrorDialog(BuildContext context, String message) {
     AwesomeDialog(
@@ -61,9 +60,7 @@ class _ProfileScreenContent extends StatelessWidget {
       desc: message,
       btnOkText: AppLocalizations.of(context)!.translate('try_again'),
       btnOkColor: Colors.red,
-      btnOkOnPress: () {
-        context.read<ProfileCubit>().loadProfile();
-      },
+      btnOkOnPress: () => context.read<ProfileCubit>().loadProfile(),
     ).show();
   }
 
@@ -76,25 +73,9 @@ class _ProfileScreenContent extends StatelessWidget {
       desc: AppLocalizations.of(context)!.translate('log_out_confirm'),
       btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
       btnCancelColor: Colors.grey,
-      btnCancelOnPress: () {},
       btnOkText: AppLocalizations.of(context)!.translate('yes_log_out'),
       btnOkColor: Colors.red,
-      btnOkOnPress: () {
-        context.read<AuthCubit>().signOut();
-      },
-    ).show();
-  }
-
-  void _showProfileUpdatedDialog(BuildContext context) {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.success,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('profile_updated'),
-      desc: AppLocalizations.of(context)!.translate('profile_updated_success'),
-      btnOkText: AppLocalizations.of(context)!.translate('continue'),
-      btnOkColor: Colors.green,
-      btnOkOnPress: () {},
+      btnOkOnPress: () => context.read<AuthCubit>().signOut(),
     ).show();
   }
 
@@ -105,10 +86,13 @@ class _ProfileScreenContent extends StatelessWidget {
     required String value,
     Color? borderColor,
   }) {
+    final isTablet = _isTablet(context);
+    final fontSize = isTablet ? 17.0 : 14.0;
+
     return Container(
       decoration: BoxDecoration(
         color: AppColors.lightGrey,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(isTablet ? 22 : 18),
         border: Border.all(
           color: borderColor ?? Colors.grey[300]!,
           width: borderColor != null ? 2 : 1,
@@ -120,15 +104,16 @@ class _ProfileScreenContent extends StatelessWidget {
           labelStyle: TextStyle(
             color: borderColor ?? Colors.grey,
             fontWeight: FontWeight.w500,
+            fontSize: fontSize,
             fontFamily: 'Tajawal',
           ),
           prefixIcon: Icon(icon, color: borderColor ?? AppColors.primaryColor),
           filled: true,
           fillColor: Colors.transparent,
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 18,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: isTablet ? 20 : 16,
+            vertical: isTablet ? 22 : 18,
           ),
         ),
         controller: TextEditingController(text: value),
@@ -145,12 +130,19 @@ class _ProfileScreenContent extends StatelessWidget {
     required String count,
     required Color color,
   }) {
+    final isTablet = _isTablet(context);
+    final width = isTablet ? 200.0 : 160.0;
+    final height = isTablet ? 140.0 : 120.0;
+    final iconSize = isTablet ? 30.0 : 26.0;
+    final labelFontSize = isTablet ? 16.0 : 14.0;
+    final countFontSize = isTablet ? 20.0 : 18.0;
+
     return Container(
-      width: 160,
-      height: 120,
+      width: width,
+      height: height,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(isTablet ? 26 : 22),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.12),
@@ -163,21 +155,21 @@ class _ProfileScreenContent extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 50,
-            height: 50,
+            width: isTablet ? 60 : 50,
+            height: isTablet ? 60 : 50,
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: color, size: 26),
+            child: Icon(icon, color: color, size: iconSize),
           ),
           const SizedBox(height: 12),
           Text(
             AppLocalizations.of(context)!.translate(labelKey),
-            style: const TextStyle(
+            style: TextStyle(
               color: Colors.black87,
               fontWeight: FontWeight.w600,
-              fontSize: 14,
+              fontSize: labelFontSize,
               fontFamily: 'Tajawal',
             ),
           ),
@@ -187,7 +179,7 @@ class _ProfileScreenContent extends StatelessWidget {
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w700,
-              fontSize: 18,
+              fontSize: countFontSize,
               fontFamily: 'Tajawal',
             ),
           ),
@@ -196,10 +188,7 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-  int _countSkills(List<String>? skills) {
-    if (skills == null || skills.isEmpty) return 0;
-    return skills.length;
-  }
+  int _countSkills(List<String>? skills) => (skills ?? []).length;
 
   String _formatSkills(BuildContext context, List<String>? skills) {
     if (skills == null || skills.isEmpty) {
@@ -208,41 +197,29 @@ class _ProfileScreenContent extends StatelessWidget {
     return skills.join(', ');
   }
 
-  // Helper method to get profile image
   ImageProvider? _getProfileImage(UserModel user) {
     if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
-      // Check if it's a local file path (contains /) or a network URL
-      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
-        // It's a local file path
+      if (user.profileImageUrl!.contains('/') &&
+          !user.profileImageUrl!.startsWith('http')) {
         try {
           final file = File(user.profileImageUrl!);
-          if (file.existsSync()) {
-            return FileImage(file);
-          } else {
-            print('Local profile image file not found: ${user.profileImageUrl}');
-            return const AssetImage('assets/images/profile.png');
-          }
-        } catch (e) {
-          print('Error loading local profile image: $e');
-          return const AssetImage('assets/images/profile.png');
-        }
+          if (file.existsSync()) return FileImage(file);
+        } catch (_) {}
       } else {
-        // It's a network URL
         return NetworkImage(user.profileImageUrl!);
       }
     }
     return const AssetImage('assets/images/profile.png');
   }
 
-  // Build profile image widget
-  Widget _buildProfileImage(UserModel user) {
+  Widget _buildProfileImage(UserModel user, BuildContext context) {
+    final isTablet = _isTablet(context);
+    final radius = isTablet ? 85.0 : 65.0;
+
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          color: Colors.white.withOpacity(0.8),
-          width: 3,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 3),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
@@ -253,26 +230,26 @@ class _ProfileScreenContent extends StatelessWidget {
         ],
       ),
       child: CircleAvatar(
-        radius: 65,
+        radius: radius,
         backgroundColor: Colors.white,
         child: CircleAvatar(
-          radius: 60,
+          radius: radius - 5,
           backgroundColor: Colors.grey.shade300,
           backgroundImage: _getProfileImage(user),
           child: _getProfileImage(user) == null
-              ? const Icon(
-            Icons.person,
-            size: 50,
-            color: Colors.grey,
-          )
+              ? Icon(Icons.person,
+              size: isTablet ? 70 : 50, color: Colors.grey)
               : null,
         ),
       ),
     );
   }
 
-  // Build settings icon widget
-  Widget _buildSettingsIcon(BuildContext context) {
+  Widget _buildIconCircle({
+    required BuildContext context,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
     return Container(
       width: 50,
       height: 50,
@@ -288,140 +265,30 @@ class _ProfileScreenContent extends StatelessWidget {
         ],
       ),
       child: IconButton(
-        icon: const Icon(
-          Icons.settings,
-          color: Colors.white,
-          size: 24,
-        ),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const SettingsScreen()),
-          );
-        },
+        icon: Icon(icon, color: Colors.white, size: 24),
+        onPressed: onTap,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final isTablet = _isTablet(context);
+    final isLargeTablet = _isLargeTablet(context);
+    final horizontalPadding = isLargeTablet ? 180 : (isTablet ? 80 : 25);
+
     return BlocConsumer<ProfileCubit, ProfileState>(
       listener: (context, state) {
-        print('🔍 ProfileScreen Listener - State: $state');
-
-        if (state is ProfileError) {
-          _showErrorDialog(context, state.message);
-        } else if (state is ProfileUpdated) {
-          print('✅ Profile update completed, showing success dialog');
-          _showProfileUpdatedDialog(context);
-        }
+        if (state is ProfileError) _showErrorDialog(context, state.message);
       },
       builder: (context, state) {
-        print('🔍 ProfileScreen Builder - State: $state');
-
-        // Build loading state
-        Widget _buildLoadingState(String messageKey) {
-          return Scaffold(
-            body: Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      AppLocalizations.of(context)!.translate(messageKey),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontFamily: 'Tajawal',
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-
-        // Build error state
-        Widget _buildErrorState(String message) {
-          return Scaffold(
-            body: Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 80,
-                      color: Colors.white.withOpacity(0.8),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      AppLocalizations.of(context)!.translate('unable_load_profile'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                        fontFamily: 'Tajawal',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      message,
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 16,
-                        fontFamily: 'Tajawal',
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 30),
-                    CustomButton(
-                      text: AppLocalizations.of(context)!.translate('retry'),
-                      onPressed: () {
-                        context.read<ProfileCubit>().loadProfile();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }
-
-        // Build profile content
-        Widget _buildProfileContent(UserModel user) {
+        if (state is ProfileLoaded) {
+          final user = state.user;
           final skillsHave = user.skillsList ?? [];
           final skillsWant = user.skillsWantToLearn ?? [];
-          final formattedSkillsHave = _formatSkills(context, skillsHave);
-          final formattedSkillsWant = _formatSkills(context, skillsWant);
 
           return Scaffold(
             body: Container(
-              width: double.infinity,
-              height: double.infinity,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
                   colors: [AppColors.primaryColor, AppColors.secondaryColor],
@@ -431,51 +298,67 @@ class _ProfileScreenContent extends StatelessWidget {
               ),
               child: SafeArea(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 20),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: horizontalPadding.toDouble(),
+                    vertical: 20,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Settings Icon at the top
+                      // top icons
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _buildSettingsIcon(context).animate().scale(duration: 400.ms).fadeIn(),
+                          _buildIconCircle(
+                            context: context,
+                            icon: Icons.arrow_back,
+                            onTap: () => Navigator.pop(context),
+                          ).animate().fadeIn(),
+                          _buildIconCircle(
+                            context: context,
+                            icon: Icons.settings,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const SettingsScreen(),
+                              ),
+                            ),
+                          ).animate().fadeIn(),
                         ],
                       ),
+                      const SizedBox(height: 20),
 
-                      const SizedBox(height: 10),
-
-                      // Profile Image
-                      _buildProfileImage(user).animate().scale(duration: 600.ms).fadeIn(),
+                      // profile image
+                      _buildProfileImage(user, context)
+                          .animate()
+                          .scale(duration: 500.ms)
+                          .fadeIn(),
 
                       const SizedBox(height: 20),
 
-                      // User Info
+                      // name & email
                       Text(
                         user.name,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w700,
+                        style: TextStyle(
+                          fontSize: isTablet ? 30 : 26,
+                          fontWeight: FontWeight.bold,
                           color: Colors.white,
-                          fontFamily: 'Tajawal',
                         ),
-                      ).animate().fadeIn(duration: 500.ms),
-
+                      ),
                       Text(
                         user.email,
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: isTablet ? 18 : 14,
                           color: Colors.white70,
-                          fontWeight: FontWeight.w500,
-                          fontFamily: 'Tajawal',
                         ),
-                      ).animate().fadeIn(duration: 500.ms),
-
+                      ),
                       const SizedBox(height: 25),
 
-                      // Stats Cards - UPDATED FOR BOTH SKILL TYPES
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      // stats cards
+                      Wrap(
+                        spacing: 20,
+                        runSpacing: 15,
+                        alignment: WrapAlignment.center,
                         children: [
                           _buildMiniCard(
                             context: context,
@@ -483,23 +366,22 @@ class _ProfileScreenContent extends StatelessWidget {
                             labelKey: 'skills_i_have',
                             count: _countSkills(skillsHave).toString(),
                             color: Colors.green,
-                          ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
-
+                          ),
                           _buildMiniCard(
                             context: context,
                             icon: Icons.school_outlined,
                             labelKey: 'skills_i_want_to_learn',
                             count: _countSkills(skillsWant).toString(),
                             color: Colors.blue,
-                          ).animate().slideX(begin: 0.5, duration: 400.ms).fadeIn(),
+                          ),
                         ],
                       ),
 
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 35),
 
-                      // Profile Details Card - UPDATED FOR BOTH SKILL TYPES
+                      // profile details
                       Container(
-                        padding: const EdgeInsets.all(25),
+                        padding: EdgeInsets.all(isTablet ? 35 : 25),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(25),
@@ -507,7 +389,6 @@ class _ProfileScreenContent extends StatelessWidget {
                             BoxShadow(
                               color: Colors.black.withOpacity(0.1),
                               blurRadius: 20,
-                              spreadRadius: 2,
                               offset: const Offset(0, 8),
                             ),
                           ],
@@ -518,83 +399,69 @@ class _ProfileScreenContent extends StatelessWidget {
                               context: context,
                               icon: Icons.person_outline,
                               labelKey: 'username',
-                              value: user.username ?? AppLocalizations.of(context)!.translate('not_set'),
-                            ).animate().slideX(begin: -0.3, duration: 500.ms).fadeIn(),
-
+                              value: user.username ?? 'N/A',
+                            ),
                             const SizedBox(height: 20),
-
                             _buildTextField(
                               context: context,
                               icon: Icons.info_outline,
                               labelKey: 'bio',
-                              value: user.bio ?? AppLocalizations.of(context)!.translate('no_bio_yet'),
-                            ).animate().slideX(begin: -0.3, duration: 600.ms).fadeIn(),
-
+                              value: user.bio ?? '—',
+                            ),
                             const SizedBox(height: 20),
-
-                            // Skills I Have Section
                             _buildTextField(
                               context: context,
                               icon: Icons.check_circle_outline,
                               labelKey: 'skills_i_have',
-                              value: formattedSkillsHave,
-                              borderColor: Colors.green,
-                            ).animate().slideX(begin: -0.3, duration: 700.ms).fadeIn(),
-
+                              value: _formatSkills(context, skillsHave),
+                            ),
                             const SizedBox(height: 20),
-
-                            // Skills I Want to Learn Section
                             _buildTextField(
                               context: context,
                               icon: Icons.school_outlined,
                               labelKey: 'skills_i_want_to_learn',
-                              value: formattedSkillsWant,
-                              borderColor: Colors.blue,
-                            ).animate().slideX(begin: -0.3, duration: 800.ms).fadeIn(),
-
+                              value: _formatSkills(context, skillsWant),
+                            ),
                             const SizedBox(height: 30),
 
+                            // buttons
                             Row(
                               children: [
                                 Expanded(
                                   child: CustomButton(
-                                    text: AppLocalizations.of(context)!.translate('edit_profile'),
+                                    text: AppLocalizations.of(context)!
+                                        .translate('edit_profile'),
                                     onPressed: () {
-                                      // Navigate to EditProfileScreen and reload when returning
-                                      final profileCubit = context.read<ProfileCubit>();
+                                      final cubit =
+                                      context.read<ProfileCubit>();
                                       Navigator.push(
                                         context,
                                         MaterialPageRoute(
-                                          builder: (context) => BlocProvider.value(
-                                            value: profileCubit,
+                                          builder: (_) => BlocProvider.value(
+                                            value: cubit,
                                             child: EditProfileScreen(user: user),
                                           ),
                                         ),
-                                      ).then((_) {
-                                        // Reload profile data when returning from edit screen
-                                        context.read<ProfileCubit>().loadProfile();
-                                      });
+                                      ).then((_) =>
+                                          cubit.loadProfile());
                                     },
                                     backgroundColor: AppColors.primaryColor,
-                                  ).animate().scale(duration: 400.ms).fadeIn(),
+                                  ),
                                 ),
-
                                 const SizedBox(width: 15),
-
                                 Expanded(
                                   child: CustomButton(
-                                    text: AppLocalizations.of(context)!.translate('log_out'),
-                                    onPressed: () {
-                                      _showLogoutDialog(context);
-                                    },
+                                    text: AppLocalizations.of(context)!
+                                        .translate('log_out'),
+                                    onPressed: () => _showLogoutDialog(context),
                                     backgroundColor: Colors.red,
-                                  ).animate().scale(duration: 400.ms).fadeIn(),
+                                  ),
                                 ),
                               ],
                             ),
                           ],
                         ),
-                      ).animate().slideY(begin: 0.3, duration: 600.ms).fadeIn(),
+                      ),
                     ],
                   ),
                 ),
@@ -603,33 +470,14 @@ class _ProfileScreenContent extends StatelessWidget {
           );
         }
 
-        // Main state handling
-        if (state is ProfileLoaded) {
-          final user = state.user;
-          print('✅ Building ProfileLoaded with user: ${user.name}');
-          print('🖼️ Profile image URL: ${user.profileImageUrl}');
-          return _buildProfileContent(user);
-
-        } else if (state is ProfileError) {
-          print('❌ Building ProfileError: ${state.message}');
-          return _buildErrorState(state.message);
-
-        } else if (state is ProfileUpdating) {
-          print('🔄 Building ProfileUpdating');
-          return _buildLoadingState('updating_profile_loading');
-
-        } else if (state is ProfileUpdated) {
-          // This state should be very brief - reload the profile to get latest data
-          print('🔄 Building ProfileUpdated - reloading profile');
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            context.read<ProfileCubit>().loadProfile();
-          });
-          return _buildLoadingState('finalizing_update');
-        }
-
-        // Default loading state (ProfileInitial, ProfileLoading, etc.)
-        print('🔄 Building default loading state');
-        return _buildLoadingState('loading_profile');
+        // default loading
+        return const Scaffold(
+          body: Center(
+            child: CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+            ),
+          ),
+        );
       },
     );
   }

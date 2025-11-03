@@ -9,6 +9,7 @@ class HomeLoading extends HomeState {}
 class HomeLoaded extends HomeState {
   final UserModel user;
 
+
   HomeLoaded(this.user);
 }
 
