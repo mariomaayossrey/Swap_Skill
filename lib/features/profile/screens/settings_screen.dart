@@ -8,6 +8,7 @@ import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/providers/theme_provider.dart';
 import '../../../widgets/custom_button.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -18,8 +19,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _darkModeEnabled = false;
-
   void _showLogoutDialog(BuildContext context) {
     AwesomeDialog(
       context: context,
@@ -38,8 +37,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ).show();
   }
 
-
-
   void _showSuccessDialog(String message) {
     AwesomeDialog(
       context: context,
@@ -54,8 +51,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _showLanguageDialog(BuildContext context) {
-    final currentLanguage = AppLocalizations.of(context)!.translate('english');
-
     AwesomeDialog(
       context: context,
       dialogType: DialogType.question,
@@ -77,18 +72,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ],
         ),
       ),
-
-
     ).show();
   }
 
   Widget _buildLanguageOption(String language, String languageCode) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
+    final appThemeProvider = Provider.of<AppThemeProvider>(context, listen: false); // Updated
     final isSelected = localeProvider.locale.languageCode == languageCode;
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appThemeProvider.isDarkMode ? AppColors.darkCard : Colors.white, // Updated
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
@@ -101,10 +95,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: RadioListTile(
         title: Text(
           language,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w500,
             fontFamily: 'Tajawal',
+            color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
           ),
         ),
         value: languageCode,
@@ -112,30 +107,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onChanged: (value) {
           localeProvider.setLocale(Locale(value.toString()));
           Navigator.of(context, rootNavigator: true).pop();
-
         },
         activeColor: AppColors.primaryColor,
       ),
     );
   }
 
-  void _showLanguageChangeDialog(String language) {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.success,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('language_changed'),
-      desc: AppLocalizations.of(context)!.translateWithParams(
-          'language_changed_desc',
-          {'language': language}
-      ),
-      btnOkText: AppLocalizations.of(context)!.translate('okay'),
-      btnOkColor: AppColors.primaryColor,
-      btnOkOnPress: () {},
-    ).show();
-  }
-
   void _showAboutAppDialog(BuildContext context) {
+    final appThemeProvider = Provider.of<AppThemeProvider>(context, listen: false); // Updated
+
     AwesomeDialog(
       context: context,
       dialogType: DialogType.info,
@@ -149,10 +129,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text(
                 AppLocalizations.of(context)!.translate('app_title'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: Colors.black87,
+                  color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
                   fontFamily: 'Tajawal',
                 ),
               ),
@@ -193,6 +173,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildAboutItem(String emoji, String title, String content) {
+    final appThemeProvider = Provider.of<AppThemeProvider>(context, listen: false); // Updated
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -207,19 +189,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
-                  color: Colors.black87,
+                  color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
                   fontFamily: 'Tajawal',
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 content,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey,
+                  color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey, // Updated
                   height: 1.4,
                   fontFamily: 'Tajawal',
                 ),
@@ -238,10 +220,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     required Widget trailing,
     VoidCallback? onTap,
   }) {
+    final appThemeProvider = Provider.of<AppThemeProvider>(context); // Updated
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: appThemeProvider.isDarkMode ? AppColors.darkCard : Colors.white, // Updated
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -263,18 +247,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         title: Text(
           AppLocalizations.of(context)!.translate(titleKey),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Colors.black87,
+            color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
             fontFamily: 'Tajawal',
           ),
         ),
         subtitle: Text(
           AppLocalizations.of(context)!.translate(subtitleKey),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
-            color: Colors.grey,
+            color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey, // Updated
             fontFamily: 'Tajawal',
           ),
         ),
@@ -286,14 +270,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _buildSectionTitle(String titleKey) {
+    final appThemeProvider = Provider.of<AppThemeProvider>(context); // Updated
+
     return Padding(
       padding: const EdgeInsets.only(top: 24, bottom: 16, left: 8),
       child: Text(
         AppLocalizations.of(context)!.translate(titleKey),
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w700,
-          color: Colors.white,
+          color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.white, // Updated
           fontFamily: 'Tajawal',
         ),
       ),
@@ -309,23 +295,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appThemeProvider = Provider.of<AppThemeProvider>(context); // Updated
+
     return Scaffold(
-      backgroundColor: AppColors.primaryColor,
+      backgroundColor: appThemeProvider.isDarkMode ? AppColors.darkBackground : AppColors.primaryColor, // Updated
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: appThemeProvider.isDarkMode ? AppColors.darkSurface : Colors.transparent, // Updated
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          icon: Icon(Icons.arrow_back, color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.white), // Updated
           onPressed: () {
             Navigator.pop(context);
           },
         ),
         title: Text(
           AppLocalizations.of(context)!.translate('settings'),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.w700,
-            color: Colors.white,
+            color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.white, // Updated
             fontFamily: 'Tajawal',
           ),
         ),
@@ -333,8 +321,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: appThemeProvider.isDarkMode  // Updated
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -347,6 +341,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // App Settings Section
+                _buildSectionTitle('app_settings'),
 
                 // Dark Mode
                 _buildSettingItem(
@@ -354,11 +349,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   titleKey: 'dark_mode',
                   subtitleKey: 'switch_dark_theme',
                   trailing: Switch(
-                    value: _darkModeEnabled,
+                    value: appThemeProvider.isDarkMode, // Updated
                     onChanged: (value) {
-                      setState(() {
-                        _darkModeEnabled = value;
-                      });
+                      appThemeProvider.toggleTheme(); // Updated
                     },
                     activeColor: AppColors.primaryColor,
                   ),
@@ -374,15 +367,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: [
                       Text(
                         _getCurrentLanguageName(),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: Colors.grey,
+                          color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey, // Updated
                           fontWeight: FontWeight.w500,
                           fontFamily: 'Tajawal',
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const Icon(Icons.chevron_right, color: Colors.grey),
+                      Icon(Icons.chevron_right,
+                          color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey), // Updated
                     ],
                   ),
                   onTap: () {
@@ -398,7 +392,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.info,
                   titleKey: 'about_swapskill',
                   subtitleKey: 'learn_more_app',
-                  trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                  trailing: Icon(Icons.chevron_right,
+                      color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey), // Updated
                   onTap: () {
                     _showAboutAppDialog(context);
                   },
@@ -422,7 +417,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // Action Buttons
                 Row(
                   children: [
-
                     const SizedBox(width: 15),
                     Expanded(
                       child: CustomButton(
@@ -443,25 +437,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color: (appThemeProvider.isDarkMode ? AppColors.darkCard : Colors.white).withOpacity(0.1), // Updated
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
                     children: [
                       Text(
                         AppLocalizations.of(context)!.translate('app_title'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.white, // Updated
                           fontFamily: 'Tajawal',
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
+                      Text(
                         'Version 1.0.0',
                         style: TextStyle(
-                          color: Colors.white70,
+                          color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70, // Updated
                           fontSize: 14,
                           fontFamily: 'Tajawal',
                         ),
@@ -470,7 +464,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Text(
                         'Build 2025.11.01',
                         style: TextStyle(
-                          color: Colors.white.withOpacity(0.6),
+                          color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.white.withOpacity(0.6), // Updated
                           fontSize: 12,
                           fontFamily: 'Tajawal',
                         ),

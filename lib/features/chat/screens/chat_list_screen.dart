@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/styles.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
+import '../../../core/providers/theme_provider.dart';
 import '../../auth/cubit/auth_state.dart';
 import '../cubit/chat_cubit.dart';
 import '../models/chat_room.dart';
@@ -45,12 +47,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedLoadingState() {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -64,7 +74,13 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: themeProvider.isDarkMode
+                      ? const LinearGradient(
+                    colors: [AppColors.darkCard, AppColors.darkSurface],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                      : const LinearGradient(
                     colors: [Colors.white, Color(0xFFE3F2FD)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -72,25 +88,25 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.white.withOpacity(0.3),
+                      color: (themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.3)),
                       blurRadius: 15,
                       spreadRadius: 2,
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.chat_rounded,
-                  color: AppColors.primaryColor,
+                  color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
                   size: 40,
                 ),
               ).animate(
                 onPlay: (controller) => controller.repeat(reverse: true),
               ).scale(duration: 1500.ms, curve: Curves.elasticOut),
               const SizedBox(height: 30),
-              const Text(
+              Text(
                 'Loading Your Conversations',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
@@ -99,8 +115,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
               SizedBox(
                 width: 200,
                 child: LinearProgressIndicator(
-                  backgroundColor: Colors.white.withOpacity(0.2),
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withOpacity(0.8)),
+                  backgroundColor: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                      themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : Colors.white.withOpacity(0.8)
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -112,12 +130,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedErrorState(String message) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -133,21 +159,24 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.1) : Colors.white.withOpacity(0.1)),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
+                    border: Border.all(
+                        color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                        width: 2
+                    ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.error_outline_rounded,
-                    color: Colors.white,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                     size: 50,
                   ),
                 ).animate().shake(duration: 600.ms),
                 const SizedBox(height: 30),
-                const Text(
+                Text(
                   'Connection Issue',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                   ),
@@ -156,8 +185,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 const SizedBox(height: 15),
                 Text(
                   message,
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  style: TextStyle(
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70,
                     fontSize: 16,
                   ),
                   textAlign: TextAlign.center,
@@ -173,8 +202,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.primaryColor,
+                        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                        foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
                         padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15),
@@ -197,13 +226,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedHeader() {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
     final parallaxOffset = _scrollOffset * 0.5;
 
     return Transform.translate(
       offset: Offset(0, parallaxOffset * 0.3),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface.withOpacity(0.9), AppColors.darkBackground.withOpacity(0.7)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
+              : LinearGradient(
             colors: [AppColors.primaryColor.withOpacity(0.9), AppColors.secondaryColor.withOpacity(0.7)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -213,7 +249,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primaryColor.withOpacity(0.3),
+              color: (themeProvider.isDarkMode ? AppColors.darkSurface.withOpacity(0.3) : AppColors.primaryColor.withOpacity(0.3)),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -232,7 +268,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     Text(
                       'Messages',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         shadows: [
@@ -246,12 +282,14 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ).animate().fadeIn(duration: 500.ms),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
                         borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        border: Border.all(
+                            color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
+                        ),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.search_rounded, color: Colors.white),
+                        icon: Icon(Icons.search_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
                         tooltip: 'Search messages',
                         onPressed: _searchChats,
                       ),
@@ -262,7 +300,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 Text(
                   'Your Conversations',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.9) : Colors.white.withOpacity(0.9),
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
                   ),
@@ -271,7 +309,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 Text(
                   'Connect and collaborate with your network',
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white.withOpacity(0.7),
                     fontSize: 14,
                   ),
                 ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
@@ -284,11 +322,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedEmptyState() {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Container(
       width: double.infinity,
       height: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      decoration: BoxDecoration(
+        gradient: themeProvider.isDarkMode
+            ? LinearGradient(
+          colors: [AppColors.darkSurface, AppColors.darkBackground],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        )
+            : const LinearGradient(
           colors: [AppColors.primaryColor, AppColors.secondaryColor],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -304,31 +350,34 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 width: 150,
                 height: 150,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
+                  color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.1) : Colors.white.withOpacity(0.1)),
                   shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
+                  border: Border.all(
+                      color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                      width: 2
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.forum_outlined,
-                  color: Colors.white,
+                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                   size: 60,
                 ),
               ).animate().scale(duration: 800.ms),
               const SizedBox(height: 30),
-              const Text(
+              Text(
                 'No Messages Yet',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                 ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 15),
-              const Text(
+              Text(
                 'Start meaningful conversations with people\nyou connect with! Your chat history will appear here.',
                 style: TextStyle(
-                  color: Colors.white70,
+                  color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70,
                   fontSize: 16,
                   height: 1.5,
                 ),
@@ -338,8 +387,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
               ElevatedButton(
                 onPressed: _findMatches,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: AppColors.primaryColor,
+                  backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                  foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
                   padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
@@ -360,11 +409,20 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: themeProvider.isDarkMode ? AppColors.darkBackground : Colors.white,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0.0, 0.8],
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -443,6 +501,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedChatListItem(BuildContext context, ChatRoom chatRoom, String currentUserId) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
     final otherUser = _getOtherUser(chatRoom, currentUserId);
     final lastMessage = chatRoom.lastMessage?['text'] ?? 'Start a conversation';
     final isFromMe = chatRoom.lastMessage?['senderId'] == currentUserId;
@@ -452,7 +511,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
@@ -482,8 +541,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           Expanded(
                             child: Text(
                               otherUser.name,
-                              style: const TextStyle(
-                                color: AppColors.darkBlue,
+                              style: TextStyle(
+                                color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -497,7 +556,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           Text(
                             _formatTime(chatRoom.updatedAt),
                             style: TextStyle(
-                              color: Colors.grey.shade600,
+                              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
                               fontSize: 12,
                               fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                             ),
@@ -511,7 +570,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             child: Text(
                               isFromMe ? 'You: $lastMessage' : lastMessage,
                               style: TextStyle(
-                                color: hasUnread ? AppColors.darkBlue : Colors.grey.shade600,
+                                color: hasUnread
+                                    ? (themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue)
+                                    : (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600),
                                 fontSize: 14,
                                 fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
                               ),
@@ -562,6 +623,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedUserAvatar(ChatUser otherUser) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Stack(
       children: [
         Container(
@@ -596,9 +659,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.person,
-                    color: Colors.white,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                     size: 28,
                   ),
                 );
@@ -613,9 +676,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.person,
-                color: Colors.white,
+                color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                 size: 28,
               ),
             ),
@@ -632,7 +695,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 color: Colors.green,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white,
+                  color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
                   width: 2,
                 ),
                 boxShadow: [
@@ -697,6 +760,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _showEnhancedErrorSnackBar(BuildContext context, String message) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
@@ -705,10 +770,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
               width: 30,
               height: 30,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.error_outline_rounded,
                 color: Colors.red,
                 size: 20,
@@ -718,8 +783,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
                 ),
@@ -770,9 +835,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
 class _ChatSearchDelegate extends SearchDelegate<String> {
   @override
   List<Widget> buildActions(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return [
       IconButton(
-        icon: const Icon(Icons.clear, color: Colors.white),
+        icon: Icon(Icons.clear, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
         onPressed: () {
           query = '';
         },
@@ -782,8 +849,10 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   Widget buildLeading(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return IconButton(
-      icon: const Icon(Icons.arrow_back, color: Colors.white),
+      icon: Icon(Icons.arrow_back, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
       onPressed: () {
         close(context, '');
       },
@@ -792,18 +861,26 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   Widget buildResults(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      decoration: BoxDecoration(
+        gradient: themeProvider.isDarkMode
+            ? LinearGradient(
+          colors: [AppColors.darkSurface, AppColors.darkBackground],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        )
+            : const LinearGradient(
           colors: [AppColors.primaryColor, AppColors.secondaryColor],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
       ),
-      child: const Center(
+      child: Center(
         child: Text(
           'Search results will appear here',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
         ),
       ),
     );
@@ -811,18 +888,26 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   Widget buildSuggestions(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
+      decoration: BoxDecoration(
+        gradient: themeProvider.isDarkMode
+            ? LinearGradient(
+          colors: [AppColors.darkSurface, AppColors.darkBackground],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+        )
+            : const LinearGradient(
           colors: [AppColors.primaryColor, AppColors.secondaryColor],
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
         ),
       ),
-      child: const Center(
+      child: Center(
         child: Text(
           'Start typing to search messages',
-          style: TextStyle(color: Colors.white),
+          style: TextStyle(color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
         ),
       ),
     );
@@ -830,18 +915,20 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   ThemeData appBarTheme(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return ThemeData(
-      scaffoldBackgroundColor: AppColors.primaryColor,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.primaryColor,
+      scaffoldBackgroundColor: themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.primaryColor,
+      appBarTheme: AppBarTheme(
+        backgroundColor: themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.primaryColor,
         elevation: 0,
       ),
-      inputDecorationTheme: const InputDecorationTheme(
-        hintStyle: TextStyle(color: Colors.white70),
+      inputDecorationTheme: InputDecorationTheme(
+        hintStyle: TextStyle(color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70),
         border: InputBorder.none,
       ),
-      textTheme: const TextTheme(
-        titleLarge: TextStyle(color: Colors.white),
+      textTheme: TextTheme(
+        titleLarge: TextStyle(color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
       ),
     );
   }

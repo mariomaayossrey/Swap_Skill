@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/strings.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/screens/login_screen.dart';
+
+import '../../../core/providers/theme_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -30,12 +33,20 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -61,10 +72,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 // Text Animation - Using localized text
                 Text(
                   AppLocalizations.of(context)!.translate('slogan'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.darkBlue,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                     fontFamily: 'Cursive',
                   ),
                   textAlign: TextAlign.center,
@@ -78,9 +89,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 // Tagline Animation - Using localized text
                 Text(
                   AppLocalizations.of(context)!.translate('tagline'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
-                    color: AppColors.white,
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : AppColors.white,
                     fontWeight: FontWeight.w500,
                     fontFamily: 'Cursive',
                   ),
@@ -95,17 +106,19 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 // Loading Indicator with localized text
                 Column(
                   children: [
-                    const CircularProgressIndicator(color: AppColors.white)
+                    CircularProgressIndicator(
+                      color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.white,
+                    )
                         .animate()
                         .fadeIn(duration: 400.ms),
                     const SizedBox(height: 20),
                     Text(
                       AppLocalizations.of(context)!.translate('loading'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppColors.white,
-                        fontFamily: 'Cursive',
-                        fontWeight: FontWeight.bold
+                      style: TextStyle(
+                          fontSize: 14,
+                          color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.white,
+                          fontFamily: 'Cursive',
+                          fontWeight: FontWeight.bold
                       ),
                     )
                         .animate()

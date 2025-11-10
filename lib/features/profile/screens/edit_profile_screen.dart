@@ -5,11 +5,13 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/features/profile/screens/profile_screen.dart';
+import 'package:swapskill/core/providers/theme_provider.dart';
 
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -28,6 +30,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late TextEditingController _usernameController;
   late TextEditingController _bioController;
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  AwesomeDialog? _currentDialog;
 
   // Image picker
   final ImagePicker _imagePicker = ImagePicker();
@@ -190,22 +193,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     ).show();
   }
 
-  void _showSuccessDialog() {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.success,
-      animType: AnimType.bottomSlide,
-      title: AppLocalizations.of(context)!.translate('profile_updated'),
-      desc: AppLocalizations.of(context)!.translate('profile_updated_success'),
-      btnOkText: AppLocalizations.of(context)!.translate('done'),
-      btnOkColor: Colors.green,
-      btnOkOnPress: () {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const ProfileScreen()),
-        );
-      },
-    ).show();
+  void _dismissCurrentDialog() {
+    if (_currentDialog != null) {
+      Navigator.of(context, rootNavigator: true).pop();
+      _currentDialog = null;
+    }
   }
 
   void _showErrorDialog(String message) {
@@ -354,10 +346,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required IconData icon,
     required Color color,
   }) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.05),
+        color: isDarkMode ? AppColors.darkCard : color.withOpacity(0.05),
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: color.withOpacity(0.2)),
       ),
@@ -390,8 +385,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     Text(
                       AppLocalizations.of(context)!.translate(subtitleKey),
-                      style: const TextStyle(
-                        color: Colors.grey,
+                      style: TextStyle(
+                        color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
                         fontSize: 12,
                         fontFamily: 'Tajawal',
                       ),
@@ -417,7 +412,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           // Skills search input
           Container(
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDarkMode ? AppColors.darkSurface : Colors.white,
               borderRadius: BorderRadius.circular(12),
               boxShadow: [
                 BoxShadow(
@@ -433,8 +428,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   controller: skillController,
                   decoration: InputDecoration(
                     hintText: AppLocalizations.of(context)!.translate('search_or_type_skill'),
-                    hintStyle: const TextStyle(
-                      color: Colors.grey,
+                    hintStyle: TextStyle(
+                      color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
                       fontFamily: 'Tajawal',
                     ),
                     border: InputBorder.none,
@@ -442,7 +437,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     suffixIcon: Icon(Icons.arrow_drop_down, color: color),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   ),
-                  style: const TextStyle(fontFamily: 'Tajawal'),
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    color: isDarkMode ? AppColors.darkText : Colors.black87,
+                  ),
                 ),
 
                 // Dropdown list
@@ -450,7 +448,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   Container(
                     height: 150,
                     decoration: BoxDecoration(
-                      border: Border(top: BorderSide(color: Colors.grey[300]!)),
+                      color: isDarkMode ? AppColors.darkCard : Colors.white,
+                      border: Border(top: BorderSide(color: isDarkMode ? AppColors.darkSurface : Colors.grey[300]!)),
                       borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(12),
                         bottomRight: Radius.circular(12),
@@ -472,9 +471,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           ),
                           title: Text(
                             skill,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontFamily: 'Tajawal',
+                              color: isDarkMode ? AppColors.darkText : Colors.black87,
                             ),
                           ),
                           onTap: () => _addSkill(skill, selectedSkills),
@@ -561,7 +561,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         ),
 
-        // Edit Button
         Positioned(
           bottom: 0,
           right: 0,
@@ -625,14 +624,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
     return Scaffold(
-      backgroundColor: AppColors.primaryColor,
+      backgroundColor: isDarkMode ? AppColors.darkBackground : AppColors.primaryColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
           AppLocalizations.of(context)!.translate('edit_profile'),
-          style: const TextStyle(
+          style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
             fontSize: 20,
@@ -655,7 +657,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         listener: (context, state) {
           if (state is ProfileUpdated) {
             Navigator.of(context, rootNavigator: true).pop();
-            _showSuccessDialog();
+
           } else if (state is ProfileError) {
             Navigator.of(context, rootNavigator: true).pop();
             _showErrorDialog(state.message);
@@ -664,8 +666,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         child: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
+          decoration: BoxDecoration(
+            gradient: isDarkMode
+                ? LinearGradient(
+              colors: [AppColors.darkBackground, AppColors.darkSurface],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            )
+                : const LinearGradient(
               colors: [AppColors.primaryColor, AppColors.secondaryColor],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -687,7 +695,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: isDarkMode ? AppColors.darkCard : Colors.white,
                         borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
@@ -700,7 +708,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       child: Column(
                         children: [
-                          // Username Field
+                          // Username Field - Fixed: Removed isDarkMode parameter
                           CustomTextField(
                             label: AppLocalizations.of(context)!.translate('username'),
                             prefixIcon: Icons.person_outline,
@@ -718,7 +726,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                           const SizedBox(height: 20),
 
-                          // Bio Field
+                          // Bio Field - Fixed: Removed isDarkMode parameter
                           CustomTextField(
                             label: AppLocalizations.of(context)!.translate('bio'),
                             prefixIcon: Icons.info_outline,
@@ -740,10 +748,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             children: [
                               Text(
                                 AppLocalizations.of(context)!.translate('skills'),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: Colors.black87,
+                                  color: isDarkMode ? AppColors.darkText : Colors.black87,
                                   fontFamily: 'Tajawal',
                                 ),
                               ),
@@ -790,7 +798,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       }
                                     },
                                     isOutlined: true,
-                                    backgroundColor: Colors.grey.shade400,
+                                    backgroundColor: isDarkMode ? AppColors.darkSurface : Colors.grey.shade400,
+                                    textColor: isDarkMode ? AppColors.darkText : Colors.black87,
                                   ).animate().scale(duration: 400.ms).fadeIn(),
                                 ],
                               );

@@ -10,6 +10,7 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/screens/register_screen.dart';
+import '../../../core/providers/theme_provider.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../home/screens/home_screen.dart';
@@ -55,13 +56,14 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildLanguageToggleIcon(BuildContext context) {
     final localeProvider = Provider.of<LocaleProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context);
     final isArabic = localeProvider.locale.languageCode == 'ar';
 
     return Container(
       width: 45,
       height: 45,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.2),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -74,8 +76,8 @@ class _LoginScreenState extends State<LoginScreen> {
       child: IconButton(
         icon: Text(
           isArabic ? 'EN' : 'AR',
-          style: const TextStyle(
-            color: Colors.white,
+          style: TextStyle(
+            color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
             fontSize: 12,
             fontWeight: FontWeight.bold,
             fontFamily: 'Tajawal',
@@ -105,6 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final height = media.size.height;
     final width = media.size.width;
     final isTablet = width > 600;
+    final themeProvider = Provider.of<AppThemeProvider>(context);
 
     double basePadding = isTablet ? 40 : 20;
     double textFieldSpacing = isTablet ? 30 : 20;
@@ -132,8 +135,14 @@ class _LoginScreenState extends State<LoginScreen> {
         body: Container(
           width: double.infinity,
           height: double.infinity,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
+          decoration: BoxDecoration(
+            gradient: themeProvider.isDarkMode
+                ? LinearGradient(
+              colors: [AppColors.darkSurface, AppColors.darkBackground],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            )
+                : const LinearGradient(
               colors: [AppColors.primaryColor, AppColors.secondaryColor],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -171,7 +180,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Text(
                             AppLocalizations.of(context)!.translate('tagline'),
                             style: AppStyles.bodySmall.copyWith(
-                              color: AppColors.darkBlue,
+                              color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                               fontSize: isTablet ? 18 : 14,
                               fontFamily: 'Tajawal',
                             ),
@@ -182,7 +191,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           // Card
                           Container(
                             padding: EdgeInsets.all(basePadding),
-                            decoration: AppStyles.cardDecoration,
+                            decoration: BoxDecoration(
+                              color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 15,
+                                  offset: const Offset(0, 5),
+                                ),
+                              ],
+                            ),
                             constraints: BoxConstraints(
                               maxWidth: isTablet ? 500 : double.infinity,
                             ),
@@ -237,27 +256,27 @@ class _LoginScreenState extends State<LoginScreen> {
                                   builder: (context, state) {
                                     final isLoading = _isEmailLoading(state);
                                     return CustomButton(
-                                          text: AppLocalizations.of(
-                                            context,
-                                          )!.translate('login'),
-                                          onPressed: isLoading
-                                              ? () {}
-                                              : () {
-                                                  if (formKey.currentState!
-                                                      .validate()) {
-                                                    context
-                                                        .read<AuthCubit>()
-                                                        .signIn(
-                                                          emailController.text
-                                                              .trim(),
-                                                          passwordController
-                                                              .text
-                                                              .trim(),
-                                                        );
-                                                  }
-                                                },
-                                          isLoading: isLoading,
-                                        )
+                                      text: AppLocalizations.of(
+                                        context,
+                                      )!.translate('login'),
+                                      onPressed: isLoading
+                                          ? () {}
+                                          : () {
+                                        if (formKey.currentState!
+                                            .validate()) {
+                                          context
+                                              .read<AuthCubit>()
+                                              .signIn(
+                                            emailController.text
+                                                .trim(),
+                                            passwordController
+                                                .text
+                                                .trim(),
+                                          );
+                                        }
+                                      },
+                                      isLoading: isLoading,
+                                    )
                                         .animate()
                                         .scale(duration: 400.ms)
                                         .fadeIn();
@@ -271,9 +290,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                   ),
                                   child: Row(
                                     mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                    MainAxisAlignment.spaceBetween,
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.center,
+                                    CrossAxisAlignment.center,
                                     children: [
                                       InkWell(
                                         borderRadius: BorderRadius.circular(6),
@@ -292,10 +311,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 });
                                               },
                                               activeColor:
-                                                  AppColors.primaryColor,
+                                              AppColors.primaryColor,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
-                                                    BorderRadius.circular(4),
+                                                BorderRadius.circular(4),
                                               ),
                                               side: BorderSide(
                                                 color: AppColors.accentColor
@@ -308,12 +327,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                               )!.translate('remember_me'),
                                               style: AppStyles.bodySmall
                                                   .copyWith(
-                                                    color:
-                                                        AppColors.accentColor,
-                                                    fontWeight: FontWeight.w600,
-                                                    fontFamily: 'Tajawal',
-                                                    letterSpacing: 0.3,
-                                                  ),
+                                                color: themeProvider.isDarkMode
+                                                    ? AppColors.darkText
+                                                    : AppColors.accentColor,
+                                                fontWeight: FontWeight.w600,
+                                                fontFamily: 'Tajawal',
+                                                letterSpacing: 0.3,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -353,7 +373,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                       AppLocalizations.of(
                                         context,
                                       )!.translate('dont_have_account'),
-                                      style: const TextStyle(fontSize: 14),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: themeProvider.isDarkMode
+                                            ? AppColors.darkText
+                                            : AppColors.darkBlue,
+                                      ),
                                     ),
                                     const SizedBox(width: 6),
                                     GestureDetector(
@@ -362,7 +387,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                           context,
                                           MaterialPageRoute(
                                             builder: (context) =>
-                                                const RegisterScreen(),
+                                            const RegisterScreen(),
                                           ),
                                         );
                                       },
@@ -370,7 +395,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         AppLocalizations.of(
                                           context,
                                         )!.translate('sign_up'),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.primaryColor,
                                           fontWeight: FontWeight.bold,
                                           fontSize: 14,
@@ -386,17 +411,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                   builder: (context, state) {
                                     final isLoading = _isGoogleLoading(state);
                                     return GestureDetector(
-                                          onTap: isLoading
-                                              ? null
-                                              : () => context
-                                                    .read<AuthCubit>()
-                                                    .signInWithGoogle(),
-                                          child: Image.asset(
-                                            "assets/images/google.png",
-                                            width: 50,
-                                            height: 50,
-                                          ),
-                                        )
+                                      onTap: isLoading
+                                          ? null
+                                          : () => context
+                                          .read<AuthCubit>()
+                                          .signInWithGoogle(),
+                                      child: Image.asset(
+                                        "assets/images/google.png",
+                                        width: 50,
+                                        height: 50,
+                                      ),
+                                    )
                                         .animate()
                                         .scale(duration: 400.ms)
                                         .fadeIn();
@@ -445,7 +470,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
     Future.delayed(const Duration(seconds: 2), () {
       _currentDialog?.dismiss();
-
 
       Navigator.pushReplacement(
         context,

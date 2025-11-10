@@ -79,7 +79,6 @@ flutter:
   assets:
      - assets/images/Logo_removeback.png
      - assets/lang/
-     - assets/fonts/
      - assets/images/google.png
   #   - images/a_dot_ham.jpeg
 

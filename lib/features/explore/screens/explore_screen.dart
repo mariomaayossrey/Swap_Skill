@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/widgets/user_card.dart';
 import 'package:swapskill/features/explore/widgets/search_filter_section.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/styles.dart';
+import 'package:swapskill/core/localization/app_localizations.dart';
+import '../../../core/providers/theme_provider.dart';
 import 'friendrequestsscreen.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -49,13 +52,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
     });
   }
 
-  Widget _buildEnhancedLoadingState() {
+  Widget _buildEnhancedLoadingState(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -69,7 +80,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 width: 80,
                 height: 80,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  gradient: themeProvider.isDarkMode
+                      ? const LinearGradient(
+                    colors: [AppColors.darkCard, AppColors.darkSurface],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                      : const LinearGradient(
                     colors: [Colors.white, Color(0xFFE3F2FD)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -77,25 +94,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.white.withOpacity(0.3),
+                      color: (themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.3)),
                       blurRadius: 15,
                       spreadRadius: 2,
                     ),
                   ],
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.search_rounded,
-                  color: AppColors.primaryColor,
+                  color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
                   size: 40,
                 ),
               ).animate(
                 onPlay: (controller) => controller.repeat(reverse: true),
               ).scale(duration: 1500.ms, curve: Curves.elasticOut),
               const SizedBox(height: 30),
-              const Text(
-                'Discovering Amazing People',
+              Text(
+                AppLocalizations.of(context)!.translate('discovering_people'),
                 style: TextStyle(
-                  color: Colors.white,
+                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
                 ),
@@ -104,8 +121,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
               SizedBox(
                 width: 200,
                 child: LinearProgressIndicator(
-                  backgroundColor: Colors.white.withOpacity(0.2),
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white.withOpacity(0.8)),
+                  backgroundColor: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                      themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : Colors.white.withOpacity(0.8)
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -116,13 +135,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _buildEnhancedErrorState(String message) {
+  Widget _buildEnhancedErrorState(BuildContext context, String message) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -138,21 +165,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   width: 120,
                   height: 120,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.1) : Colors.white.withOpacity(0.1),
                     shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
+                    border: Border.all(
+                        color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
+                        width: 2
+                    ),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.error_outline_rounded,
-                    color: Colors.white,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                     size: 50,
                   ),
                 ).animate().shake(duration: 600.ms),
                 const SizedBox(height: 30),
-                const Text(
-                  'Connection Issue',
+                Text(
+                  AppLocalizations.of(context)!.translate('connection_issue'),
                   style: TextStyle(
-                    color: Colors.white,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                     fontSize: 24,
                     fontWeight: FontWeight.w700,
                   ),
@@ -161,8 +191,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 const SizedBox(height: 15),
                 Text(
                   message,
-                  style: const TextStyle(
-                    color: Colors.white70,
+                  style: TextStyle(
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70,
                     fontSize: 16,
                   ),
                   textAlign: TextAlign.center,
@@ -176,17 +206,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         context.read<ExploreCubit>().loadUsers();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.primaryColor,
+                        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                        foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
                         padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15),
                         ),
                         elevation: 5,
                       ),
-                      child: const Text(
-                        'Try Again',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      child: Text(
+                        AppLocalizations.of(context)!.translate('try_again'),
+                        style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -199,7 +229,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _buildEnhancedEmptyState() {
+  Widget _buildEnhancedEmptyState(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -208,30 +240,33 @@ class _ExploreScreenState extends State<ExploreScreen> {
             width: 150,
             height: 150,
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.1),
+              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.1) : Colors.white.withOpacity(0.1),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(0.2), width: 2),
+              border: Border.all(
+                  color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
+                  width: 2
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.people_outline_rounded,
-              color: Colors.white,
+              color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
               size: 60,
             ),
           ).animate().scale(duration: 800.ms),
           const SizedBox(height: 30),
-          const Text(
-            'No Users Found',
+          Text(
+            AppLocalizations.of(context)!.translate('no_users_found'),
             style: TextStyle(
-              color: Colors.white,
+              color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
               fontSize: 24,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 15),
-          const Text(
-            'Try adjusting your search or filters\nto discover amazing people',
+          Text(
+            AppLocalizations.of(context)!.translate('adjust_search_message'),
             style: TextStyle(
-              color: Colors.white70,
+              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70,
               fontSize: 16,
               height: 1.5,
             ),
@@ -244,17 +279,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
               context.read<ExploreCubit>().clearFilters();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.white,
-              foregroundColor: AppColors.primaryColor,
+              backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+              foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
               padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(15),
               ),
               elevation: 5,
             ),
-            child: const Text(
-              'Clear Filters',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            child: Text(
+              AppLocalizations.of(context)!.translate('clear_filters'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],
@@ -262,14 +297,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _buildEnhancedHeader() {
+  Widget _buildEnhancedHeader(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
     final parallaxOffset = _scrollOffset * 0.5;
 
     return Transform.translate(
       offset: Offset(0, parallaxOffset * 0.3),
       child: Container(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface.withOpacity(0.9), AppColors.darkBackground.withOpacity(0.7)],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
+              : LinearGradient(
             colors: [AppColors.primaryColor.withOpacity(0.9), AppColors.secondaryColor.withOpacity(0.7)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -279,7 +321,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: AppColors.primaryColor.withOpacity(0.3),
+              color: (themeProvider.isDarkMode ? AppColors.darkSurface.withOpacity(0.3) : AppColors.primaryColor.withOpacity(0.3)),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -296,9 +338,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'Explore',
+                      AppLocalizations.of(context)!.translate('explore'),
                       style: TextStyle(
-                        color: Colors.white,
+                        color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
                         shadows: [
@@ -312,13 +354,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ).animate().fadeIn(duration: 500.ms),
                     Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.2),
+                        color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
                         borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: Colors.white.withOpacity(0.3)),
+                        border: Border.all(
+                            color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3)
+                        ),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
-                        tooltip: 'Friend Requests',
+                        icon: Icon(Icons.person_add_alt_1, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
+                        tooltip: AppLocalizations.of(context)!.translate('friend_requests'),
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -333,18 +377,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Discover Amazing People',
+                  AppLocalizations.of(context)!.translate('discover_amazing_people'),
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.9),
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.9) : Colors.white.withOpacity(0.9),
                     fontSize: 18,
                     fontWeight: FontWeight.w500,
                   ),
                 ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
                 const SizedBox(height: 8),
                 Text(
-                  'Connect with skilled individuals and expand your network',
+                  AppLocalizations.of(context)!.translate('connect_with_skilled'),
                   style: TextStyle(
-                    color: Colors.white.withOpacity(0.7),
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white.withOpacity(0.7),
                     fontSize: 14,
                   ),
                 ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
@@ -358,11 +402,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: themeProvider.isDarkMode ? AppColors.darkBackground : Colors.white,
       body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0.0, 0.8],
+          )
+              : const LinearGradient(
             colors: [AppColors.primaryColor, AppColors.secondaryColor],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
@@ -372,11 +425,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: BlocBuilder<ExploreCubit, ExploreState>(
           builder: (context, state) {
             if (state is ExploreLoading && !_isRefreshing) {
-              return _buildEnhancedLoadingState();
+              return _buildEnhancedLoadingState(context);
             }
 
             if (state is ExploreError) {
-              return _buildEnhancedErrorState(state.message);
+              return _buildEnhancedErrorState(context, state.message);
             }
 
             return CustomScrollView(
@@ -389,7 +442,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   pinned: true,
                   flexibleSpace: FlexibleSpaceBar(
                     collapseMode: CollapseMode.pin,
-                    background: _buildEnhancedHeader(),
+                    background: _buildEnhancedHeader(context),
                   ),
                   backgroundColor: Colors.transparent,
                   elevation: 0,
@@ -401,7 +454,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     padding: const EdgeInsets.all(20),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.95),
+                        color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white.withOpacity(0.95),
                         borderRadius: BorderRadius.circular(25),
                         boxShadow: [
                           BoxShadow(
@@ -436,7 +489,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
                 // Users List
                 if (state is ExploreLoaded)
-                  _buildUsersList(state)
+                  _buildUsersList(context, state)
                 else
                   const SliverToBoxAdapter(child: SizedBox.shrink()),
               ],
@@ -447,7 +500,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
-  Widget _buildUsersList(ExploreLoaded state) {
+  Widget _buildUsersList(BuildContext context, ExploreLoaded state) {
     final exploreCubit = context.read<ExploreCubit>();
     final users = exploreCubit.filteredUsers;
 
@@ -455,7 +508,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       return SliverFillRemaining(
         child: Padding(
           padding: const EdgeInsets.only(bottom: 100),
-          child: _buildEnhancedEmptyState(),
+          child: _buildEnhancedEmptyState(context),
         ),
       );
     }
@@ -529,9 +582,11 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(25),
         boxShadow: [
           BoxShadow(
@@ -557,8 +612,8 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
                     children: [
                       Text(
                         widget.user.name,
-                        style: const TextStyle(
-                          color: AppColors.darkBlue,
+                        style: TextStyle(
+                          color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -569,9 +624,9 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
                           Icon(Icons.location_on, size: 16, color: AppColors.accentColor),
                           const SizedBox(width: 4),
                           Text(
-                            widget.user.city ?? 'Unknown Location',
-                            style: const TextStyle(
-                              color: Colors.grey,
+                            widget.user.city ?? AppLocalizations.of(context)!.translate('unknown_location'),
+                            style: TextStyle(
+                              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
                               fontSize: 14,
                             ),
                           ),
@@ -585,9 +640,17 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
             const SizedBox(height: 20),
 
             // Skills Section
-            _buildEnhancedSkillsSection('Skills I Have', _getSkillsList(widget.user.skills)),
+            _buildEnhancedSkillsSection(
+                context,
+                AppLocalizations.of(context)!.translate('skills_i_have'),
+                _getSkillsList(widget.user.skills)
+            ),
             const SizedBox(height: 16),
-            _buildEnhancedSkillsSection('Skills I Want', _getSkillsList(widget.user.desiredSkills ?? widget.user.skillsWantToLearn)),
+            _buildEnhancedSkillsSection(
+                context,
+                AppLocalizations.of(context)!.translate('skills_i_want'),
+                _getSkillsList(widget.user.desiredSkills ?? widget.user.skillsWantToLearn)
+            ),
             const SizedBox(height: 20),
 
             // Action Button with pre-loaded data
@@ -599,7 +662,11 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
                 }
 
                 if (snapshot.hasError) {
-                  return _buildStatusButton('Error', Colors.red);
+                  return _buildStatusButton(
+                      context,
+                      AppLocalizations.of(context)!.translate('error'),
+                      Colors.red
+                  );
                 }
 
                 final data = snapshot.data!;
@@ -607,11 +674,19 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
                 final isPending = data['isPending']!;
 
                 if (isConnected) {
-                  return _buildStatusButton('Friends', Colors.green);
+                  return _buildStatusButton(
+                      context,
+                      AppLocalizations.of(context)!.translate('friends'),
+                      Colors.green
+                  );
                 }
 
                 if (isPending) {
-                  return _buildStatusButton('Pending', Colors.orange);
+                  return _buildStatusButton(
+                      context,
+                      AppLocalizations.of(context)!.translate('pending'),
+                      Colors.orange
+                  );
                 }
 
                 return ElevatedButton(
@@ -619,7 +694,7 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
                     context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: const Text('Friend request sent!'),
+                        content: Text(AppLocalizations.of(context)!.translate('friend_request_sent')),
                         backgroundColor: AppColors.primaryColor,
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(
@@ -641,14 +716,14 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
                     elevation: 5,
                     shadowColor: AppColors.primaryColor.withOpacity(0.4),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.person_add_alt_1, size: 20),
-                      SizedBox(width: 8),
+                      const Icon(Icons.person_add_alt_1, size: 20),
+                      const SizedBox(width: 8),
                       Text(
-                        'Connect',
-                        style: TextStyle(
+                        AppLocalizations.of(context)!.translate('connect'),
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -665,6 +740,7 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
   }
 
   Widget _buildEnhancedProfileImage(String? profileImageUrl, {double size = 50}) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
     final imageProvider = _getProfileImage(profileImageUrl);
 
     return Container(
@@ -684,11 +760,11 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
       ),
       child: CircleAvatar(
         radius: size,
-        backgroundColor: Colors.white,
+        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
         child: imageProvider != null
             ? CircleAvatar(
           radius: size - 2,
-          backgroundColor: Colors.grey.shade300,
+          backgroundColor: themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade300,
           backgroundImage: imageProvider,
         )
             : Container(
@@ -717,7 +793,9 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
     return null;
   }
 
-  Widget _buildEnhancedSkillsSection(String title, List<String> skills) {
+  Widget _buildEnhancedSkillsSection(BuildContext context, String title, List<String> skills) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     if (skills.isEmpty) return const SizedBox.shrink();
 
     return Column(
@@ -725,8 +803,8 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
       children: [
         Text(
           title,
-          style: const TextStyle(
-            color: AppColors.darkBlue,
+          style: TextStyle(
+            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
             fontSize: 16,
             fontWeight: FontWeight.w600,
           ),
@@ -773,12 +851,11 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              '+${skills.length - 4} more',
-              style: const TextStyle(
-                color: Colors.grey,
-                fontSize: 12,
-                fontStyle: FontStyle.italic,
-              ),
+              '${AppLocalizations.of(context)!.translate('more_skills').replaceAll('{count}', (skills.length - 4).toString())}',              style: TextStyle(
+              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
+              fontSize: 12,
+              fontStyle: FontStyle.italic,
+            ),
             ),
           ),
       ],
@@ -786,10 +863,12 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
   }
 
   Widget _buildLoadingButton() {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Container(
       height: 50,
       decoration: BoxDecoration(
-        color: Colors.grey.shade200,
+        color: themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade200,
         borderRadius: BorderRadius.circular(15),
       ),
       child: const Center(
@@ -802,7 +881,9 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
     );
   }
 
-  Widget _buildStatusButton(String text, Color color) {
+  Widget _buildStatusButton(BuildContext context, String text, Color color) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Container(
       height: 50,
       decoration: BoxDecoration(

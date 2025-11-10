@@ -13,6 +13,7 @@ import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/screens/splash_screen.dart';
 import 'package:swapskill/features/home/screens/home_screen.dart';
 
+import '../../../core/providers/theme_provider.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../profile/screens/profile_screen.dart';
@@ -33,19 +34,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   AwesomeDialog? _currentDialog;
 
-  // Language toggle method
-
-
   // Build language toggle icon
   Widget _buildLanguageToggleIcon(BuildContext context) {
     final localeProvider = Provider.of<LocaleProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context);
     final isArabic = localeProvider.locale.languageCode == 'ar';
 
     return Container(
       width: 45,
       height: 45,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.2),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -56,21 +55,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ],
       ),
       child: IconButton(
-        icon: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              isArabic ? 'EN' : 'AR',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                fontFamily: 'Tajawal',
+          icon: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                isArabic ? 'EN' : 'AR',
+                style: TextStyle(
+                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Tajawal',
+                ),
               ),
-            ),
-          ],
-        ),
-        onPressed: () => localeProvider.toggleLanguage()
+            ],
+          ),
+          onPressed: () => localeProvider.toggleLanguage()
       ),
     );
   }
@@ -244,6 +243,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
         print('Auth State Changed: $state');
@@ -270,8 +271,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       },
       child: Scaffold(
         body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
+          decoration: BoxDecoration(
+            gradient: themeProvider.isDarkMode
+                ? LinearGradient(
+              colors: [AppColors.darkSurface, AppColors.darkBackground],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            )
+                : const LinearGradient(
               colors: [AppColors.primaryColor, AppColors.secondaryColor],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -308,7 +315,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Text(
                         AppLocalizations.of(context)!.translate('tagline'),
                         style: AppStyles.bodySmall.copyWith(
-                          color: AppColors.darkBlue,
+                          color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                           fontFamily: 'Tajawal',
                         ),
                         textAlign: TextAlign.center,
@@ -319,7 +326,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       // Register Card
                       Container(
                         padding: const EdgeInsets.all(25),
-                        decoration: AppStyles.cardDecoration,
+                        decoration: BoxDecoration(
+                          color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 15,
+                              offset: const Offset(0, 5),
+                            ),
+                          ],
+                        ),
                         child: Column(
                           children: [
                             CustomTextField(
@@ -415,13 +432,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                 Text(
-                                    AppLocalizations.of(context)!.translate('already_have_account'),
-                                    style: AppStyles.bodySmall.copyWith(
-                                      color: AppColors.darkBlue,
-                                      fontFamily: 'Tajawal',
-                                    ),
+                                Text(
+                                  AppLocalizations.of(context)!.translate('already_have_account'),
+                                  style: AppStyles.bodySmall.copyWith(
+                                    color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                                    fontFamily: 'Tajawal',
                                   ),
+                                ),
 
                                 const SizedBox(width: 5),
                                 GestureDetector(

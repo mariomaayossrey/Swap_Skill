@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/app/app.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -10,6 +11,7 @@ import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/features/profile/screens/edit_profile_screen.dart';
 import 'package:swapskill/features/profile/screens/settings_screen.dart';
+import 'package:swapskill/core/providers/theme_provider.dart';
 import '../../../../core/services/firebase_user_service.dart';
 import '../../../../widgets/custom_button.dart';
 import '../../auth/cubit/auth_state.dart';
@@ -86,15 +88,17 @@ class _ProfileScreenContent extends StatelessWidget {
     required String value,
     Color? borderColor,
   }) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
     final isTablet = _isTablet(context);
     final fontSize = isTablet ? 17.0 : 14.0;
 
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.lightGrey,
+        color: isDarkMode ? AppColors.darkSurface : AppColors.lightGrey,
         borderRadius: BorderRadius.circular(isTablet ? 22 : 18),
         border: Border.all(
-          color: borderColor ?? Colors.grey[300]!,
+          color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.grey[300]!),
           width: borderColor != null ? 2 : 1,
         ),
       ),
@@ -102,7 +106,7 @@ class _ProfileScreenContent extends StatelessWidget {
         decoration: InputDecoration(
           labelText: AppLocalizations.of(context)!.translate(labelKey),
           labelStyle: TextStyle(
-            color: borderColor ?? Colors.grey,
+            color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey),
             fontWeight: FontWeight.w500,
             fontSize: fontSize,
             fontFamily: 'Tajawal',
@@ -118,7 +122,10 @@ class _ProfileScreenContent extends StatelessWidget {
         ),
         controller: TextEditingController(text: value),
         readOnly: true,
-        style: const TextStyle(fontFamily: 'Tajawal'),
+        style: TextStyle(
+          fontFamily: 'Tajawal',
+          color: isDarkMode ? AppColors.darkText : Colors.black87,
+        ),
       ),
     );
   }
@@ -130,6 +137,8 @@ class _ProfileScreenContent extends StatelessWidget {
     required String count,
     required Color color,
   }) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
     final isTablet = _isTablet(context);
     final width = isTablet ? 200.0 : 160.0;
     final height = isTablet ? 140.0 : 120.0;
@@ -141,7 +150,7 @@ class _ProfileScreenContent extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDarkMode ? AppColors.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(isTablet ? 26 : 22),
         boxShadow: [
           BoxShadow(
@@ -167,7 +176,7 @@ class _ProfileScreenContent extends StatelessWidget {
           Text(
             AppLocalizations.of(context)!.translate(labelKey),
             style: TextStyle(
-              color: Colors.black87,
+              color: isDarkMode ? AppColors.darkText : Colors.black87,
               fontWeight: FontWeight.w600,
               fontSize: labelFontSize,
               fontFamily: 'Tajawal',
@@ -273,6 +282,8 @@ class _ProfileScreenContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
     final isTablet = _isTablet(context);
     final isLargeTablet = _isLargeTablet(context);
     final horizontalPadding = isLargeTablet ? 180 : (isTablet ? 80 : 25);
@@ -289,8 +300,14 @@ class _ProfileScreenContent extends StatelessWidget {
 
           return Scaffold(
             body: Container(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(
+              decoration: BoxDecoration(
+                gradient: isDarkMode
+                    ? LinearGradient(
+                  colors: [AppColors.darkBackground, AppColors.darkSurface],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+                    : const LinearGradient(
                   colors: [AppColors.primaryColor, AppColors.secondaryColor],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -383,7 +400,7 @@ class _ProfileScreenContent extends StatelessWidget {
                       Container(
                         padding: EdgeInsets.all(isTablet ? 35 : 25),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: isDarkMode ? AppColors.darkCard : Colors.white,
                           borderRadius: BorderRadius.circular(25),
                           boxShadow: [
                             BoxShadow(
@@ -471,10 +488,25 @@ class _ProfileScreenContent extends StatelessWidget {
         }
 
         // default loading
-        return const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+        return Scaffold(
+          body: Container(
+            decoration: BoxDecoration(
+              gradient: isDarkMode
+                  ? LinearGradient(
+                colors: [AppColors.darkBackground, AppColors.darkSurface],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              )
+                  : const LinearGradient(
+                colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
             ),
           ),
         );

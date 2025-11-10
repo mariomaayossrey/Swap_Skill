@@ -17,6 +17,7 @@ import 'package:swapskill/features/chat/screens/chat_list_screen.dart';
 import 'package:swapskill/features/chat/screens/chat_screen.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
+import 'core/providers/theme_provider.dart';
 import 'features/chat/models/chat_room.dart';
 import 'features/explore/screens/explore_screen.dart';
 import 'features/explore/screens/friendrequestsscreen.dart';
@@ -35,10 +36,13 @@ class MyApp extends StatelessWidget {
     final FirebaseUserService userService = FirebaseUserService();
     final FriendRequestRepository friendRequestRepository = FriendRequestRepository();
 
-    return ChangeNotifierProvider(
-      create: (context) => LocaleProvider(),
-      child: Consumer<LocaleProvider>(
-        builder: (context, localeProvider, child) {
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => LocaleProvider()),
+        ChangeNotifierProvider(create: (context) => AppThemeProvider()), // Updated
+      ],
+      child: Consumer2<LocaleProvider, AppThemeProvider>( // Updated
+        builder: (context, localeProvider, appThemeProvider, child) {
           return MultiBlocProvider(
             providers: [
               BlocProvider<AuthCubit>(
@@ -60,117 +64,9 @@ class MyApp extends StatelessWidget {
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
               title: 'SwapSkill',
-              theme: ThemeData(
-                primaryColor: AppColors.primaryColor,
-                scaffoldBackgroundColor: AppColors.lightGrey,
-                fontFamily: localeProvider.locale.languageCode == 'ar' ? 'Tajawal' : null,
-                appBarTheme: AppBarTheme(
-                  backgroundColor: AppColors.primaryColor,
-                  foregroundColor: AppColors.white,
-                  elevation: 0,
-                  centerTitle: true,
-                  shape: const RoundedRectangleBorder(
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(20),
-                    ),
-                  ),
-                  titleTextStyle: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.white,
-                  ),
-                ),
-                elevatedButtonTheme: ElevatedButtonThemeData(
-                  style: ButtonStyle(
-                    backgroundColor: MaterialStateProperty.all<Color>(AppColors.primaryColor),
-                    foregroundColor: MaterialStateProperty.all<Color>(AppColors.white),
-                    shape: MaterialStateProperty.all<RoundedRectangleBorder>(
-                      RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                    ),
-                    padding: MaterialStateProperty.all<EdgeInsetsGeometry>(
-                      const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
-                    ),
-                    textStyle: MaterialStateProperty.all<TextStyle>(
-                      const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-                inputDecorationTheme: InputDecorationTheme(
-                  filled: true,
-                  fillColor: AppColors.white,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide.none,
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: AppColors.primaryColor,
-                      width: 2,
-                    ),
-                  ),
-                  errorBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: Colors.red,
-                      width: 1,
-                    ),
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                ),
-                textTheme: const TextTheme(
-                  displayLarge: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
-                    color: AppColors.darkBlue,
-                  ),
-                  displayMedium: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: AppColors.darkBlue,
-                  ),
-                  bodyLarge: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.darkBlue,
-                  ),
-                  bodyMedium: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.darkBlue,
-                  ),
-                  bodySmall: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w400,
-                    color: AppColors.darkBlue,
-                  ),
-                  labelSmall: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.grey,
-                  ),
-                ),
-                colorScheme: const ColorScheme.light(
-                  primary: AppColors.primaryColor,
-                  secondary: AppColors.secondaryColor,
-                  background: AppColors.lightGrey,
-                  surface: AppColors.white,
-                ),
-              ),
+              theme: AppTheme.lightTheme,
+              darkTheme: AppTheme.darkTheme,
+              themeMode: appThemeProvider.themeMode, // Fixed
               locale: localeProvider.locale,
               supportedLocales: const [
                 Locale('en', ''), // English

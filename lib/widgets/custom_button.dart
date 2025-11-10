@@ -55,7 +55,14 @@ class CustomButton extends StatelessWidget {
       )
           : ElevatedButton(
         onPressed: onPressed,
-        style: AppStyles.elevatedButtonStyle(backgroundColor),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: backgroundColor,
+          foregroundColor: textColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
+        ),
         child: isLoading
             ? const CircularProgressIndicator(color: AppColors.white)
             : Row(
