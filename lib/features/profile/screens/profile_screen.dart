@@ -199,11 +199,119 @@ class _ProfileScreenContent extends StatelessWidget {
 
   int _countSkills(List<String>? skills) => (skills ?? []).length;
 
-  String _formatSkills(BuildContext context, List<String>? skills) {
-    if (skills == null || skills.isEmpty) {
-      return AppLocalizations.of(context)!.translate('no_skills_added');
-    }
-    return skills.join(', ');
+  Widget _buildSkillsChipsSection({
+    required BuildContext context,
+    required String titleKey,
+    required List<String> skills,
+    required Color color,
+    required IconData icon,
+  }) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final isTablet = _isTablet(context);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDarkMode ? AppColors.darkCard : color.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: color.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, color: color, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context)!.translate(titleKey),
+                      style: TextStyle(
+                        fontSize: isTablet ? 18 : 16,
+                        fontWeight: FontWeight.w600,
+                        color: color,
+                        fontFamily: 'Tajawal',
+                      ),
+                    ),
+                    Text(
+                      '${skills.length} ${AppLocalizations.of(context)!.translate('skills')}',
+                      style: TextStyle(
+                        color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
+                        fontSize: isTablet ? 14 : 12,
+                        fontFamily: 'Tajawal',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Skills chips
+          if (skills.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: skills.map((skill) => _buildSkillChip(skill, color)).toList(),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: isDarkMode ? AppColors.darkSurface : Colors.white,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.info_outline, color: color.withOpacity(0.7), size: 16),
+                  const SizedBox(width: 8),
+                  Text(
+                    AppLocalizations.of(context)!.translate('no_skills_added'),
+                    style: TextStyle(
+                      color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
+                      fontSize: isTablet ? 14 : 12,
+                      fontFamily: 'Tajawal',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSkillChip(String skill, Color color) {
+    return Chip(
+      label: Text(
+        skill,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w500,
+          fontSize: 12,
+          fontFamily: 'Tajawal',
+        ),
+      ),
+      backgroundColor: color.withOpacity(0.1),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: color.withOpacity(0.3)),
+      ),
+    );
   }
 
   ImageProvider? _getProfileImage(UserModel user) {
@@ -425,20 +533,28 @@ class _ProfileScreenContent extends StatelessWidget {
                               labelKey: 'bio',
                               value: user.bio ?? '—',
                             ),
-                            const SizedBox(height: 20),
-                            _buildTextField(
+                            const SizedBox(height: 25),
+
+                            // Skills I Have Section with Chips
+                            _buildSkillsChipsSection(
                               context: context,
+                              titleKey: 'skills_i_have',
+                              skills: skillsHave,
+                              color: Colors.green,
                               icon: Icons.check_circle_outline,
-                              labelKey: 'skills_i_have',
-                              value: _formatSkills(context, skillsHave),
                             ),
+
                             const SizedBox(height: 20),
-                            _buildTextField(
+
+                            // Skills I Want to Learn Section with Chips
+                            _buildSkillsChipsSection(
                               context: context,
+                              titleKey: 'skills_i_want_to_learn',
+                              skills: skillsWant,
+                              color: Colors.blue,
                               icon: Icons.school_outlined,
-                              labelKey: 'skills_i_want_to_learn',
-                              value: _formatSkills(context, skillsWant),
                             ),
+
                             const SizedBox(height: 30),
 
                             // buttons
