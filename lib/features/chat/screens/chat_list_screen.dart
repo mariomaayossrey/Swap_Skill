@@ -280,20 +280,41 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         ],
                       ),
                     ).animate().fadeIn(duration: 500.ms),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                            color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
-                        ),
-                      ),
-                      child: IconButton(
-                        icon: Icon(Icons.search_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
-                        tooltip: 'Search messages',
-                        onPressed: _searchChats,
-                      ),
-                    ).animate().scale(duration: 600.ms),
+                    Row(
+                      children: [
+                        // New Icon: All Chats/People
+                        Container(
+                          decoration: BoxDecoration(
+                            color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                                color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
+                            ),
+                          ),
+                          child: IconButton(
+                            icon: Icon(Icons.people_alt_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
+                            tooltip: 'All people you chatted with',
+                            onPressed: _showAllChattedPeople,
+                          ),
+                        ).animate().scale(duration: 600.ms),
+                        const SizedBox(width: 8),
+                        // Search Icon
+                        Container(
+                          decoration: BoxDecoration(
+                            color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(
+                                color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
+                            ),
+                          ),
+                          child: IconButton(
+                            icon: Icon(Icons.search_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
+                            tooltip: 'Search messages',
+                            onPressed: _searchChats,
+                          ),
+                        ).animate().scale(duration: 600.ms),
+                      ],
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -753,6 +774,353 @@ class _ChatListScreenState extends State<ChatListScreen> {
     );
   }
 
+  void _showAllChattedPeople() {
+    final state = context.read<ChatCubit>().state;
+    if (state is ChatRoomsLoaded) {
+      _showAllPeopleDialog(state.chatRooms);
+    } else {
+      // If chat rooms are not loaded yet, try to load them first
+      if (currentUserId != null) {
+        context.read<ChatCubit>().loadChatRooms(currentUserId!);
+      }
+    }
+  }
+
+  void _showAllPeopleDialog(List<ChatRoom> chatRooms) {
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    final uniquePeople = _getUniqueChattedPeople(chatRooms);
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(20),
+          child: Container(
+            decoration: BoxDecoration(
+              color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.3),
+                  blurRadius: 30,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Header
+                Container(
+                  height: 80,
+                  decoration: BoxDecoration(
+                    gradient: themeProvider.isDarkMode
+                        ? LinearGradient(
+                      colors: [AppColors.darkSurface, AppColors.darkBackground],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                        : const LinearGradient(
+                      colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(30),
+                    ),
+                  ),
+                  child: Center(
+                    child: Text(
+                      'All People You Chatted With',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Content
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${uniquePeople.length} people',
+                        style: TextStyle(
+                          color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey.shade600,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // People List
+                      Container(
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(context).size.height * 0.5,
+                        ),
+                        child: uniquePeople.isEmpty
+                            ? _buildNoPeopleState(themeProvider)
+                            : ListView.builder(
+                          shrinkWrap: true,
+                          itemCount: uniquePeople.length,
+                          itemBuilder: (context, index) {
+                            final person = uniquePeople[index];
+                            return _buildPersonListItem(context, person, themeProvider);
+                          },
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // Close Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () => Navigator.pop(context),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primaryColor,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            elevation: 2,
+                          ),
+                          child: const Text('Close', style: TextStyle(fontSize: 16)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ).animate().scale(
+          duration: 400.ms,
+          curve: Curves.easeOutBack,
+        );
+      },
+    );
+  }
+
+  Widget _buildNoPeopleState(AppThemeProvider themeProvider) {
+    return Container(
+      padding: const EdgeInsets.all(40),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.people_outline_rounded,
+            size: 60,
+            color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.grey.shade400,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No conversations yet',
+            style: TextStyle(
+              color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Start chatting with people to see them here',
+            style: TextStyle(
+              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
+              fontSize: 14,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<ChatUser> _getUniqueChattedPeople(List<ChatRoom> chatRooms) {
+    final uniqueUsers = <String, ChatUser>{};
+
+    for (final chatRoom in chatRooms) {
+      final otherUser = _getOtherUser(chatRoom, currentUserId ?? '');
+      if (!uniqueUsers.containsKey(otherUser.id)) {
+        uniqueUsers[otherUser.id] = otherUser;
+      }
+    }
+
+    return uniqueUsers.values.toList();
+  }
+
+  Widget _buildPersonListItem(BuildContext context, ChatUser person, AppThemeProvider themeProvider) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade50,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: ListTile(
+        leading: Container(
+          width: 50,
+          height: 50,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: AppColors.primaryColor.withOpacity(0.3),
+              width: 2,
+            ),
+          ),
+          child: ClipOval(
+            child: person.photoUrl != null
+                ? Image.network(
+              person.photoUrl!,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.person,
+                    color: Colors.white,
+                    size: 24,
+                  ),
+                );
+              },
+            )
+                : Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.person,
+                color: Colors.white,
+                size: 24,
+              ),
+            ),
+          ),
+        ),
+        title: Text(
+          person.name,
+          style: TextStyle(
+            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        subtitle: Text(
+          person.isOnline ? 'Online' : 'Last seen ${_formatLastSeen(person.lastSeen)}',
+          style: TextStyle(
+            color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
+          ),
+        ),
+        trailing: Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            color: person.isOnline ? Colors.green : Colors.grey,
+            shape: BoxShape.circle,
+          ),
+        ),
+        onTap: () {
+          Navigator.pop(context); // Close the dialog first
+          _findAndNavigateToChatRoom(person);
+        },
+      ),
+    );
+  }
+
+  void _findAndNavigateToChatRoom(ChatUser person) {
+    final state = context.read<ChatCubit>().state;
+    if (state is ChatRoomsLoaded) {
+      // Find the chat room for this person - use try-catch to handle any errors
+      try {
+        final chatRoom = state.chatRooms.firstWhere(
+              (room) {
+            final otherUser = _getOtherUser(room, currentUserId ?? '');
+            return otherUser.id == person.id;
+          },
+        );
+
+        // Navigate to the chat screen
+        _navigateToChatScreen(context, chatRoom);
+      } catch (e) {
+        // If no chat room is found, show error message
+        _showNoChatRoomSnackBar(context, person.name);
+        print('Error finding chat room: $e');
+      }
+    } else {
+      // If chat rooms are not loaded, show error and try to load them
+      _showNoChatRoomSnackBar(context, person.name);
+      if (currentUserId != null) {
+        context.read<ChatCubit>().loadChatRooms(currentUserId!);
+      }
+    }
+  }
+
+  void _showNoChatRoomSnackBar(BuildContext context, String personName) {
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.info_outline_rounded, color: Colors.blue, size: 20),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'No active chat found with $personName',
+                style: TextStyle(
+                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.blue.shade100,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+        ),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 3),
+      ),
+    );
+  }
+
+  String _formatLastSeen(DateTime? lastSeen) {
+    if (lastSeen == null) return 'recently';
+
+    final now = DateTime.now();
+    final difference = now.difference(lastSeen);
+
+    if (difference.inMinutes < 1) return 'just now';
+    if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
+    if (difference.inHours < 24) return '${difference.inHours}h ago';
+    if (difference.inDays < 7) return '${difference.inDays}d ago';
+
+    return '${lastSeen.day}/${lastSeen.month}/${lastSeen.year}';
+  }
+
   void _findMatches() {
     // Navigate to explore screen or matches screen
     // This could be implemented based on your app structure
@@ -760,7 +1128,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _showEnhancedErrorSnackBar(BuildContext context, String message) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -804,9 +1172,24 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   ChatUser _getOtherUser(ChatRoom chatRoom, String currentUserId) {
-    final otherUserId = chatRoom.getOtherUserId(currentUserId);
-    final userData = chatRoom.participantData[otherUserId] ?? {};
-    return ChatUser.fromFirestore(userData, otherUserId);
+    try {
+      final otherUserId = chatRoom.getOtherUserId(currentUserId);
+      final userData = chatRoom.participantData[otherUserId] ?? {};
+      return ChatUser.fromFirestore(userData, otherUserId);
+    } catch (e) {
+      // Return a default user if there's an error
+      return ChatUser(
+        id: 'unknown',
+        name: 'Unknown User',
+        email: '',
+        photoUrl: null,
+        skillsToTeach: [],
+        skillsToLearn: [],
+        city: null,
+        lastSeen: null,
+        isOnline: false,
+      );
+    }
   }
 
   String _formatTime(DateTime dateTime) {
@@ -835,7 +1218,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
 class _ChatSearchDelegate extends SearchDelegate<String> {
   @override
   List<Widget> buildActions(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return [
       IconButton(
@@ -849,7 +1232,7 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   Widget buildLeading(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return IconButton(
       icon: Icon(Icons.arrow_back, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
@@ -861,7 +1244,7 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   Widget buildResults(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return Container(
       decoration: BoxDecoration(
@@ -888,7 +1271,7 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   Widget buildSuggestions(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return Container(
       decoration: BoxDecoration(
@@ -915,7 +1298,7 @@ class _ChatSearchDelegate extends SearchDelegate<String> {
 
   @override
   ThemeData appBarTheme(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return ThemeData(
       scaffoldBackgroundColor: themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.primaryColor,

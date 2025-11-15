@@ -88,6 +88,34 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Widget _buildThemeToggleIcon(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
+    return Container(
+      width: 45,
+      height: 45,
+      decoration: BoxDecoration(
+        color: themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.2),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: Icon(
+          themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+          color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+          size: 20,
+        ),
+        onPressed: () => themeProvider.toggleTheme(),
+      ),
+    );
+  }
+
   void _dismissCurrentDialog() {
     if (_currentDialog != null) {
       Navigator.of(context, rootNavigator: true).pop();
@@ -163,11 +191,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              _buildLanguageToggleIcon(
-                                context,
-                              ).animate().scale(duration: 400.ms).fadeIn(),
+                              _buildThemeToggleIcon(context)
+                                  .animate()
+                                  .scale(duration: 400.ms)
+                                  .fadeIn(),
+                              _buildLanguageToggleIcon(context)
+                                  .animate()
+                                  .scale(duration: 400.ms)
+                                  .fadeIn(),
                             ],
                           ),
                           SizedBox(height: height * 0.02),
