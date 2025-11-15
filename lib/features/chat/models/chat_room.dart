@@ -51,6 +51,7 @@ class ChatRoom {
       'updatedAt': Timestamp.fromDate(updatedAt),
       'lastMessage': lastMessage,
       'participantData': participantData,
+      'unreadCount': unreadCount,
     };
   }
 }

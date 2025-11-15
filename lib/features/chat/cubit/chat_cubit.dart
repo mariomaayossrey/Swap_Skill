@@ -4,6 +4,7 @@ import 'package:equatable/equatable.dart';
 import '../repository/chat_repository.dart';
 import '../models/chat_room.dart';
 import '../models/message.dart';
+import '../models/chat_user.dart';
 
 part 'chat_state.dart';
 
@@ -83,12 +84,37 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
+  // Get or create chat room with a person
+  Future<ChatRoom?> getOrCreateChatRoom(String otherUserId) async {
+    try {
+      final roomId = await _chatRepository.getOrCreateChatRoom(otherUserId);
+      final roomDoc = await _chatRepository.getChatRoom(roomId);
+      return roomDoc;
+    } catch (e) {
+      emit(ChatError('Failed to get or create chat room: $e'));
+      return null;
+    }
+  }
+
+  // Get all connected people (friends)
+  Future<List<ChatUser>> getConnectedPeople() async {
+    try {
+      return await _chatRepository.getConnectedPeople();
+    } catch (e) {
+      emit(ChatError('Failed to load connected people: $e'));
+      return [];
+    }
+  }
+
   // Mark messages as read for a specific user
   void markMessagesAsRead(String chatRoomId, String userId) {
     try {
       _chatRepository.markMessagesAsRead(chatRoomId, userId);
       // Refresh chat rooms to update unread counts
-      loadChatRooms(userId);
+      final currentUserId = _chatRepository.getCurrentUserId();
+      if (currentUserId != null) {
+        loadChatRooms(currentUserId);
+      }
     } catch (e) {
       print('Error marking messages as read: $e');
     }

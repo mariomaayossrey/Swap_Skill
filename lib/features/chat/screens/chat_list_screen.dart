@@ -282,7 +282,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ).animate().fadeIn(duration: 500.ms),
                     Row(
                       children: [
-                        // New Icon: All Chats/People
+                        // New Icon: All Connected People
                         Container(
                           decoration: BoxDecoration(
                             color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
@@ -293,8 +293,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                           ),
                           child: IconButton(
                             icon: Icon(Icons.people_alt_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
-                            tooltip: 'All people you chatted with',
-                            onPressed: _showAllChattedPeople,
+                            tooltip: 'All connected people',
+                            onPressed: _showAllConnectedPeople,
                           ),
                         ).animate().scale(duration: 600.ms),
                         const SizedBox(width: 8),
@@ -774,21 +774,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
     );
   }
 
-  void _showAllChattedPeople() {
-    final state = context.read<ChatCubit>().state;
-    if (state is ChatRoomsLoaded) {
-      _showAllPeopleDialog(state.chatRooms);
-    } else {
-      // If chat rooms are not loaded yet, try to load them first
-      if (currentUserId != null) {
-        context.read<ChatCubit>().loadChatRooms(currentUserId!);
-      }
-    }
+  void _showAllConnectedPeople() {
+    _showAllPeopleDialog();
   }
 
-  void _showAllPeopleDialog(List<ChatRoom> chatRooms) {
+  void _showAllPeopleDialog() {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final uniquePeople = _getUniqueChattedPeople(chatRooms);
 
     showDialog(
       context: context,
@@ -832,7 +823,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      'All People You Chatted With',
+                      'All Connected People',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -843,57 +834,28 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ),
 
                 // Content
+                Expanded(
+                  child: _buildConnectedPeopleList(),
+                ),
+
+                // Close Button
                 Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${uniquePeople.length} people',
-                        style: TextStyle(
-                          color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey.shade600,
-                          fontSize: 16,
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primaryColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
                         ),
+                        elevation: 2,
                       ),
-                      const SizedBox(height: 20),
-
-                      // People List
-                      Container(
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.of(context).size.height * 0.5,
-                        ),
-                        child: uniquePeople.isEmpty
-                            ? _buildNoPeopleState(themeProvider)
-                            : ListView.builder(
-                          shrinkWrap: true,
-                          itemCount: uniquePeople.length,
-                          itemBuilder: (context, index) {
-                            final person = uniquePeople[index];
-                            return _buildPersonListItem(context, person, themeProvider);
-                          },
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // Close Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () => Navigator.pop(context),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primaryColor,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            elevation: 2,
-                          ),
-                          child: const Text('Close', style: TextStyle(fontSize: 16)),
-                        ),
-                      ),
-                    ],
+                      child: const Text('Close', style: TextStyle(fontSize: 16)),
+                    ),
                   ),
                 ),
               ],
@@ -907,55 +869,145 @@ class _ChatListScreenState extends State<ChatListScreen> {
     );
   }
 
-  Widget _buildNoPeopleState(AppThemeProvider themeProvider) {
-    return Container(
-      padding: const EdgeInsets.all(40),
+  Widget _buildConnectedPeopleList() {
+    return FutureBuilder<List<ChatUser>>(
+      future: _loadConnectedPeople(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _buildLoadingState();
+        }
+
+        if (snapshot.hasError) {
+          print('❌ Error in FutureBuilder: ${snapshot.error}');
+          return _buildErrorState(snapshot.error.toString());
+        }
+
+        final connectedPeople = snapshot.data ?? [];
+
+        print('📊 Displaying ${connectedPeople.length} connected people');
+
+        if (connectedPeople.isEmpty) {
+          return _buildNoConnectedPeopleState();
+        }
+
+        return ListView.builder(
+          padding: const EdgeInsets.all(20),
+          itemCount: connectedPeople.length,
+          itemBuilder: (context, index) {
+            final person = connectedPeople[index];
+            return _buildConnectedPersonListItem(context, person);
+          },
+        );
+      },
+    );
+  }
+
+  Future<List<ChatUser>> _loadConnectedPeople() async {
+    try {
+      final chatCubit = context.read<ChatCubit>();
+      final connectedPeople = await chatCubit.getConnectedPeople();
+      print('🎯 Loaded ${connectedPeople.length} connected people');
+      return connectedPeople;
+    } catch (e) {
+      print('❌ Error loading connected people: $e');
+      // Fallback: Extract from existing chat rooms
+      final state = context.read<ChatCubit>().state;
+      if (state is ChatRoomsLoaded) {
+        final connectedPeople = <String, ChatUser>{};
+        for (final chatRoom in state.chatRooms) {
+          final otherUser = _getOtherUser(chatRoom, currentUserId ?? '');
+          if (!connectedPeople.containsKey(otherUser.id) && otherUser.id != 'unknown') {
+            connectedPeople[otherUser.id] = otherUser;
+          }
+        }
+        print('🔄 Fallback: Found ${connectedPeople.length} people from chat rooms');
+        return connectedPeople.values.toList();
+      }
+
+      return [];
+    }
+  }
+
+  Widget _buildLoadingState() {
+    return Center(
       child: Column(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.people_outline_rounded,
-            size: 60,
-            color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.grey.shade400,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'No conversations yet',
-            style: TextStyle(
-              color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Start chatting with people to see them here',
-            style: TextStyle(
-              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
-              fontSize: 14,
-            ),
-            textAlign: TextAlign.center,
-          ),
+          CircularProgressIndicator(),
+          SizedBox(height: 16),
+          Text('Loading connected people...'),
         ],
       ),
     );
   }
 
-  List<ChatUser> _getUniqueChattedPeople(List<ChatRoom> chatRooms) {
-    final uniqueUsers = <String, ChatUser>{};
-
-    for (final chatRoom in chatRooms) {
-      final otherUser = _getOtherUser(chatRoom, currentUserId ?? '');
-      if (!uniqueUsers.containsKey(otherUser.id)) {
-        uniqueUsers[otherUser.id] = otherUser;
-      }
-    }
-
-    return uniqueUsers.values.toList();
+  Widget _buildErrorState(String error) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, color: Colors.red, size: 50),
+            SizedBox(height: 16),
+            Text(
+              'Error loading connections',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 8),
+            Text(
+              error,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
-  Widget _buildPersonListItem(BuildContext context, ChatUser person, AppThemeProvider themeProvider) {
+  Widget _buildNoConnectedPeopleState() {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.people_outline_rounded,
+              size: 60,
+              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.grey.shade400,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No connections yet',
+              style: TextStyle(
+                color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Connect with people to start chatting',
+              style: TextStyle(
+                color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
+                fontSize: 14,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConnectedPersonListItem(BuildContext context, ChatUser person) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -1028,9 +1080,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
         ),
         subtitle: Text(
-          person.isOnline ? 'Online' : 'Last seen ${_formatLastSeen(person.lastSeen)}',
+          _getUserStatusText(person),
           style: TextStyle(
             color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
+            fontSize: 12,
           ),
         ),
         trailing: Container(
@@ -1043,52 +1096,75 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
         onTap: () {
           Navigator.pop(context); // Close the dialog first
-          _findAndNavigateToChatRoom(person);
+          _startChatWithPerson(person);
         },
       ),
     );
   }
 
-  void _findAndNavigateToChatRoom(ChatUser person) {
-    final state = context.read<ChatCubit>().state;
-    if (state is ChatRoomsLoaded) {
-      // Find the chat room for this person - use try-catch to handle any errors
-      try {
-        final chatRoom = state.chatRooms.firstWhere(
-              (room) {
-            final otherUser = _getOtherUser(room, currentUserId ?? '');
-            return otherUser.id == person.id;
-          },
-        );
+  String _getUserStatusText(ChatUser user) {
+    if (user.isOnline) {
+      return 'Online';
+    }
 
-        // Navigate to the chat screen
-        _navigateToChatScreen(context, chatRoom);
-      } catch (e) {
-        // If no chat room is found, show error message
-        _showNoChatRoomSnackBar(context, person.name);
-        print('Error finding chat room: $e');
-      }
+    if (user.lastSeen != null) {
+      return 'Last seen ${_formatLastSeen(user.lastSeen!)}';
+    }
+
+    return 'Offline';
+  }
+
+  String _formatLastSeen(DateTime lastSeen) {
+    final now = DateTime.now();
+    final difference = now.difference(lastSeen);
+
+    if (difference.inSeconds < 60) {
+      return 'just now';
+    } else if (difference.inMinutes < 60) {
+      final minutes = difference.inMinutes;
+      return '$minutes ${minutes == 1 ? 'minute' : 'minutes'} ago';
+    } else if (difference.inHours < 24) {
+      final hours = difference.inHours;
+      return '$hours ${hours == 1 ? 'hour' : 'hours'} ago';
+    } else if (difference.inDays < 7) {
+      final days = difference.inDays;
+      return '$days ${days == 1 ? 'day' : 'days'} ago';
+    } else if (difference.inDays < 30) {
+      final weeks = (difference.inDays / 7).floor();
+      return '$weeks ${weeks == 1 ? 'week' : 'weeks'} ago';
     } else {
-      // If chat rooms are not loaded, show error and try to load them
-      _showNoChatRoomSnackBar(context, person.name);
-      if (currentUserId != null) {
-        context.read<ChatCubit>().loadChatRooms(currentUserId!);
-      }
+      final months = (difference.inDays / 30).floor();
+      return '$months ${months == 1 ? 'month' : 'months'} ago';
     }
   }
 
-  void _showNoChatRoomSnackBar(BuildContext context, String personName) {
+  Future<void> _startChatWithPerson(ChatUser person) async {
+    try {
+      final chatCubit = context.read<ChatCubit>();
+      final chatRoom = await chatCubit.getOrCreateChatRoom(person.id);
+
+      if (chatRoom != null) {
+        _navigateToChatScreen(context, chatRoom);
+      } else {
+        _showErrorSnackBar(context, 'Failed to start chat with ${person.name}');
+      }
+    } catch (e) {
+      _showErrorSnackBar(context, 'Error: $e');
+    }
+  }
+
+  void _showErrorSnackBar(BuildContext context, String message) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            Icon(Icons.info_outline_rounded, color: Colors.blue, size: 20),
+            Icon(Icons.error_outline_rounded, color: Colors.red, size: 20),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'No active chat found with $personName',
+                message,
                 style: TextStyle(
                   color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                 ),
@@ -1096,7 +1172,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
             ),
           ],
         ),
-        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.blue.shade100,
+        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.red.shade100,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15),
@@ -1105,20 +1181,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
         duration: const Duration(seconds: 3),
       ),
     );
-  }
-
-  String _formatLastSeen(DateTime? lastSeen) {
-    if (lastSeen == null) return 'recently';
-
-    final now = DateTime.now();
-    final difference = now.difference(lastSeen);
-
-    if (difference.inMinutes < 1) return 'just now';
-    if (difference.inMinutes < 60) return '${difference.inMinutes}m ago';
-    if (difference.inHours < 24) return '${difference.inHours}h ago';
-    if (difference.inDays < 7) return '${difference.inDays}d ago';
-
-    return '${lastSeen.day}/${lastSeen.month}/${lastSeen.year}';
   }
 
   void _findMatches() {
@@ -1175,8 +1237,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
     try {
       final otherUserId = chatRoom.getOtherUserId(currentUserId);
       final userData = chatRoom.participantData[otherUserId] ?? {};
-      return ChatUser.fromFirestore(userData, otherUserId);
+      final user = ChatUser.fromFirestore(userData, otherUserId);
+      print('👤 Loaded user: ${user.name} - Online: ${user.isOnline} - LastSeen: ${user.lastSeen}');
+      return user;
     } catch (e) {
+      print('❌ Error getting other user: $e');
       // Return a default user if there's an error
       return ChatUser(
         id: 'unknown',

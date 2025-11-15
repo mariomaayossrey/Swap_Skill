@@ -25,6 +25,26 @@ class ChatUser {
   });
 
   factory ChatUser.fromFirestore(Map<String, dynamic> data, String userId) {
+    // Handle lastSeen properly - it could be Timestamp or DateTime
+    DateTime? lastSeen;
+    dynamic lastSeenData = data['lastSeen'];
+
+    if (lastSeenData is Timestamp) {
+      lastSeen = lastSeenData.toDate();
+    } else if (lastSeenData is DateTime) {
+      lastSeen = lastSeenData;
+    } else if (lastSeenData != null) {
+      // Try to parse if it's a string or other format
+      try {
+        if (lastSeenData is String) {
+          lastSeen = DateTime.parse(lastSeenData);
+        }
+      } catch (e) {
+        print('Error parsing lastSeen for user $userId: $e');
+        lastSeen = null;
+      }
+    }
+
     return ChatUser(
       id: userId,
       name: data['name'] ?? 'Unknown User',
@@ -33,9 +53,7 @@ class ChatUser {
       skillsToTeach: List<String>.from(data['skillsToTeach'] ?? data['skills'] ?? []),
       skillsToLearn: List<String>.from(data['skillsToLearn'] ?? data['desiredSkills'] ?? []),
       city: data['city'],
-      lastSeen: data['lastSeen'] != null
-          ? (data['lastSeen'] as Timestamp).toDate()
-          : null,
+      lastSeen: lastSeen,
       isOnline: data['isOnline'] ?? false,
     );
   }
@@ -65,14 +83,28 @@ class ChatUser {
 
   String get statusText {
     if (isOnline) return 'Online';
+
     if (lastSeen != null) {
       final now = DateTime.now();
       final difference = now.difference(lastSeen!);
-      if (difference.inMinutes < 1) return 'Just now';
-      if (difference.inHours < 1) return '${difference.inMinutes}m ago';
-      if (difference.inDays < 1) return '${difference.inHours}h ago';
-      return '${difference.inDays}d ago';
+
+      if (difference.inSeconds < 60) {
+        return 'Just now';
+      } else if (difference.inMinutes < 60) {
+        return '${difference.inMinutes} ${difference.inMinutes == 1 ? 'min' : 'mins'} ago';
+      } else if (difference.inHours < 24) {
+        return '${difference.inHours} ${difference.inHours == 1 ? 'hour' : 'hours'} ago';
+      } else if (difference.inDays < 7) {
+        return '${difference.inDays} ${difference.inDays == 1 ? 'day' : 'days'} ago';
+      } else if (difference.inDays < 30) {
+        final weeks = (difference.inDays / 7).floor();
+        return '$weeks ${weeks == 1 ? 'week' : 'weeks'} ago';
+      } else {
+        final months = (difference.inDays / 30).floor();
+        return '$months ${months == 1 ? 'month' : 'months'} ago';
+      }
     }
+
     return 'Offline';
   }
 

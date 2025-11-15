@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/chat_room.dart';
 import '../models/message.dart';
+import '../models/chat_user.dart';
 
 class ChatRepository {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -44,6 +45,111 @@ class ChatRepository {
       return roomId;
     } catch (e) {
       throw Exception('Failed to create chat room: $e');
+    }
+  }
+
+  // Get chat room by ID
+  Future<ChatRoom?> getChatRoom(String roomId) async {
+    try {
+      final doc = await _firestore.collection('chatRooms').doc(roomId).get();
+      if (doc.exists) {
+        return ChatRoom.fromFirestore(doc);
+      }
+      return null;
+    } catch (e) {
+      throw Exception('Failed to get chat room: $e');
+    }
+  }
+
+  // Get all connected people (friends who accepted friend requests)
+  Future<List<ChatUser>> getConnectedPeople() async {
+    final currentUserId = _auth.currentUser!.uid;
+
+    try {
+      // Get all friend requests where current user is involved and status is 'accepted'
+      final sentRequestsQuery = await _firestore
+          .collection('friend_requests')
+          .where('senderId', isEqualTo: currentUserId)
+          .where('status', isEqualTo: 'accepted')
+          .get();
+
+      final receivedRequestsQuery = await _firestore
+          .collection('friend_requests')
+          .where('receiverId', isEqualTo: currentUserId)
+          .where('status', isEqualTo: 'accepted')
+          .get();
+
+      final connectedUserIds = <String>{};
+
+      // Process sent requests (you sent and they accepted)
+      for (final doc in sentRequestsQuery.docs) {
+        final data = doc.data();
+        final receiverId = data['receiverId'];
+        if (receiverId != null && receiverId != currentUserId) {
+          connectedUserIds.add(receiverId);
+        }
+      }
+
+      // Process received requests (they sent and you accepted)
+      for (final doc in receivedRequestsQuery.docs) {
+        final data = doc.data();
+        final senderId = data['senderId'];
+        if (senderId != null && senderId != currentUserId) {
+          connectedUserIds.add(senderId);
+        }
+      }
+
+      print('🔍 Found ${connectedUserIds.length} connected users: $connectedUserIds');
+
+      // If no connected users found via friend requests, fallback to chat rooms
+      if (connectedUserIds.isEmpty) {
+        print('🔄 No friend requests found, falling back to chat rooms...');
+        final chatRoomsQuery = await _firestore
+            .collection('chatRooms')
+            .where('participants', arrayContains: currentUserId)
+            .get();
+
+        for (final doc in chatRoomsQuery.docs) {
+          final data = doc.data();
+          final participants = List<String>.from(data['participants'] ?? []);
+          final otherUserId = participants.firstWhere(
+                (id) => id != currentUserId,
+            orElse: () => '',
+          );
+
+          if (otherUserId.isNotEmpty) {
+            connectedUserIds.add(otherUserId);
+          }
+        }
+        print('🔄 Found ${connectedUserIds.length} users from chat rooms');
+      }
+
+      // Get user data for all connected users
+      final connectedPeople = <ChatUser>[];
+      for (final userId in connectedUserIds) {
+        try {
+          final userData = await _getUserData(userId);
+          final chatUser = ChatUser.fromFirestore(userData, userId);
+          connectedPeople.add(chatUser);
+          print('✅ Loaded user: ${chatUser.name} ($userId) - Online: ${chatUser.isOnline} - Last Seen: ${chatUser.lastSeen}');
+        } catch (e) {
+          print('❌ Error loading user data for $userId: $e');
+        }
+      }
+
+      // Sort by online status and name
+      connectedPeople.sort((a, b) {
+        if (a.isOnline != b.isOnline) {
+          return a.isOnline ? -1 : 1;
+        }
+        return a.name.compareTo(b.name);
+      });
+
+      print('🎯 Total connected people loaded: ${connectedPeople.length}');
+      return connectedPeople;
+    } catch (e) {
+      print('❌ Error in getConnectedPeople: $e');
+      throw Exception('Failed to load connected people: $e');
     }
   }
 
@@ -134,12 +240,31 @@ class ChatRepository {
     }
   }
 
-  // Helper: get user data
+  // Helper: get user data with proper lastSeen handling
   Future<Map<String, dynamic>> _getUserData(String userId) async {
     try {
       final doc = await _firestore.collection('users').doc(userId).get();
       if (doc.exists) {
         final data = doc.data() ?? {};
+
+        // Handle lastSeen properly - it could be Timestamp, DateTime, or null
+        dynamic lastSeenData = data['lastSeen'];
+        Timestamp? lastSeenTimestamp;
+
+        if (lastSeenData is Timestamp) {
+          lastSeenTimestamp = lastSeenData;
+        } else if (lastSeenData is DateTime) {
+          lastSeenTimestamp = Timestamp.fromDate(lastSeenData);
+        } else if (lastSeenData != null) {
+          // Try to parse if it's a string or other format
+          try {
+            lastSeenTimestamp = Timestamp.now();
+          } catch (e) {
+            print('Error parsing lastSeen for user $userId: $e');
+            lastSeenTimestamp = null;
+          }
+        }
+
         return {
           'name': data['name'] ?? 'Unknown User',
           'email': data['email'] ?? '',
@@ -148,12 +273,14 @@ class ChatRepository {
           'skillsToLearn': data['desiredSkills'] ?? [],
           'city': data['city'] ?? '',
           'isOnline': data['isOnline'] ?? false,
-          'lastSeen': data['lastSeen'] ?? Timestamp.now(),
+          'lastSeen': lastSeenTimestamp,
         };
       }
     } catch (e) {
       print('Error getting user data: $e');
     }
+
+    // Return default data if user not found or error
     return {
       'name': 'Unknown User',
       'email': '',
