@@ -1,4 +1,3 @@
-// auth_state.dart
 import '../models/user_model.dart';
 
 abstract class AuthState {}
@@ -18,6 +17,12 @@ class AuthAuthenticated extends AuthState {
 }
 
 class AuthUnauthenticated extends AuthState {}
+
+class AuthEmailVerificationSent extends AuthState {
+  final String email;
+
+  AuthEmailVerificationSent({required this.email});
+}
 
 class AuthError extends AuthState {
   final String message;

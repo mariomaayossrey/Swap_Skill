@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -17,12 +18,15 @@ import 'package:swapskill/features/profile/screens/profile_screen.dart' as profi
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 
+import '../../auth/models/user_model.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600 && MediaQuery.of(context).size.width < 1000;
 
     return Scaffold(
       body: Container(
@@ -696,6 +700,123 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     super.dispose();
   }
 
+  bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600 && MediaQuery.of(context).size.width < 1000;
+
+  // UPDATED: Get profile image with base64 priority (same as profile screen)
+  ImageProvider? _getProfileImage(dynamic user) {
+    // Priority 1: Base64 image from database
+    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
+      try {
+        print('🖼️ [Home] Loading profile image from base64 (length: ${user.profileImageBase64!.length})');
+        final bytes = base64Decode(user.profileImageBase64!);
+        return MemoryImage(bytes);
+      } catch (e) {
+        print('❌ [Home] Error decoding base64 image: $e');
+        // Fall back to URL if base64 fails
+      }
+    }
+
+    // Priority 2: URL image (for backward compatibility)
+    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
+      print('🖼️ [Home] Loading profile image from URL: ${user.profileImageUrl}');
+      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
+        try {
+          final file = File(user.profileImageUrl!);
+          if (file.existsSync()) return FileImage(file);
+        } catch (_) {
+          print('❌ [Home] Error loading local file image');
+        }
+      } else {
+        return NetworkImage(user.profileImageUrl!);
+      }
+    }
+
+    // Priority 3: Default asset image
+    print('🖼️ [Home] Using default profile image');
+    return const AssetImage('assets/images/profile.png');
+  }
+
+  // UPDATED: Profile image widget with base64 support
+  Widget _buildEnhancedProfileImage({double? size}) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isTablet = screenWidth > 600;
+    final radius = size ?? (isTablet ? 85.0 : 65.0);
+
+    final imageProvider = _getProfileImage(widget.user);
+
+    return Container(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 3),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 12,
+            spreadRadius: 2,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: Colors.white,
+        child: CircleAvatar(
+          radius: radius - 5,
+          backgroundColor: Colors.grey.shade300,
+          backgroundImage: imageProvider,
+          child: imageProvider == const AssetImage('assets/images/profile.png')
+              ? Icon(Icons.person,
+              size: isTablet ? 70 : 50, color: Colors.grey)
+              : null,
+        ),
+      ),
+    );
+  }
+
+  // UPDATED: Profile image with loading state for base64
+  Widget _buildEnhancedProfileImageWithLoading({double? size}) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isTablet = screenWidth > 600;
+    final radius = size ?? (isTablet ? 85.0 : 65.0);
+    final imageProvider = _getProfileImage(widget.user);
+
+    // If it's a MemoryImage (base64), we can show a loading indicator
+    if (imageProvider is MemoryImage) {
+      return Stack(
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white.withOpacity(0.8), width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.15),
+                    blurRadius: 12,
+                    spreadRadius: 2,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: CircleAvatar(
+                radius: radius,
+                backgroundColor: Colors.white,
+                child: CircleAvatar(
+                  radius: radius - 5,
+                  backgroundColor: Colors.grey.shade300,
+                  backgroundImage: imageProvider,
+                ),
+              ),
+            ),
+          ]
+      );
+    }
+
+    // For other image types, use the standard widget
+    return _buildEnhancedProfileImage(size: size);
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
@@ -731,6 +852,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
             SliverAppBar(
               expandedHeight: isTablet ? 120 : 100,
               floating: false,
+              automaticallyImplyLeading: false,
               pinned: true,
               flexibleSpace: FlexibleSpaceBar(
                 collapseMode: CollapseMode.pin,
@@ -872,8 +994,9 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                             ),
                           ],
                         ),
-                        child: _buildEnhancedProfileImage(widget.user.profileImageUrl,
-                            size: isTablet ? 28 : 20, isDarkMode: isDarkMode),
+                        // UPDATED: Use the base64-enabled profile image
+                        child: _buildEnhancedProfileImageWithLoading(
+                            size: isTablet ? 28 : 20),
                       ),
                     ],
                   ).animate().scale(duration: 600.ms),
@@ -1420,80 +1543,6 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
       begin: 0.5,
       delay: (index * 200).ms,
     ).fadeIn();
-  }
-
-  Widget _buildEnhancedProfileImage(String? profileImageUrl, {double size = 20, required bool isDarkMode}) {
-    final imageProvider = _getProfileImage(profileImageUrl);
-
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isDarkMode
-              ? AppColors.darkText.withOpacity(0.8)
-              : Colors.white.withOpacity(0.8),
-          width: 2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: CircleAvatar(
-        radius: size,
-        backgroundColor: isDarkMode ? AppColors.darkSurface : Colors.white,
-        child: imageProvider != null
-            ? CircleAvatar(
-          radius: size - 2,
-          backgroundColor: isDarkMode ? AppColors.darkCard : Colors.grey.shade300,
-          backgroundImage: imageProvider,
-        )
-            : Container(
-          width: (size - 2) * 2,
-          height: (size - 2) * 2,
-          decoration: BoxDecoration(
-            gradient: isDarkMode
-                ? const LinearGradient(
-              colors: [AppColors.darkSurface, AppColors.darkCard],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            )
-                : const LinearGradient(
-              colors: [AppColors.primaryColor, AppColors.secondaryColor],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.person, color: Colors.white, size: size),
-        ),
-      ),
-    );
-  }
-
-  ImageProvider? _getProfileImage(String? profileImageUrl) {
-    if (profileImageUrl != null && profileImageUrl.isNotEmpty) {
-      if (profileImageUrl.contains('/') && !profileImageUrl.startsWith('http')) {
-        try {
-          final file = File(profileImageUrl);
-          if (file.existsSync() && file.statSync().type == FileSystemEntityType.file) {
-            return FileImage(file);
-          } else {
-            print('Local profile image file not found or is directory: $profileImageUrl');
-            return null;
-          }
-        } catch (e) {
-          print('Error loading local profile image: $e');
-          return null;
-        }
-      } else if (profileImageUrl.startsWith('http')) {
-        return NetworkImage(profileImageUrl);
-      }
-    }
-    return null;
   }
 
   void _searchByCategory(String category) {

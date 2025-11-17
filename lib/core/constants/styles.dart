@@ -33,6 +33,12 @@ class AppStyles {
     fontWeight: FontWeight.w500,
   );
 
+  static const TextStyle headingMedium = TextStyle(
+    fontSize: 24,
+    fontWeight: FontWeight.bold,
+    fontFamily: 'Tajawal',
+  );
+
   static ButtonStyle elevatedButtonStyle(Color backgroundColor) {
     return ElevatedButton.styleFrom(
       backgroundColor: backgroundColor,

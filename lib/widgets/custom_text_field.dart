@@ -7,6 +7,7 @@ class CustomTextField extends StatelessWidget {
   final String label;
   final String? hint;
   final IconData? prefixIcon;
+  final Widget? suffixIcon;
   final bool obscureText;
   final TextInputType keyboardType;
   final int maxLines;
@@ -19,6 +20,7 @@ class CustomTextField extends StatelessWidget {
     required this.label,
     this.hint,
     this.prefixIcon,
+    this.suffixIcon,
     this.obscureText = false,
     this.keyboardType = TextInputType.text,
     this.maxLines = 1,
@@ -93,6 +95,7 @@ class CustomTextField extends StatelessWidget {
           prefixIcon: prefixIcon != null
               ? Icon(prefixIcon, color: _getIconColor(context))
               : null,
+          suffixIcon: suffixIcon,
           filled: true,
           fillColor: Colors.transparent,
           border: InputBorder.none,

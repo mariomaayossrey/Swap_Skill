@@ -29,7 +29,14 @@ class AuthCubit extends Cubit<AuthState> {
       if (user != null) {
         print('✅ Firebase Authentication successful! User ID: ${user.uid}');
 
-        // محاولة جلب بيانات المستخدم من Firestore
+        // 🔥 CHECK EMAIL VERIFICATION FIRST
+        if (!user.emailVerified) {
+          print('❌ Email not verified!');
+          await _authService.signOut(); // Sign out unverified user
+          emit(AuthError('Please verify your email before logging in. Check your inbox for the verification link.'));
+          return;
+        }
+
         UserModel? userModel;
         try {
           userModel = await _userService.getUser(user.uid);
@@ -67,26 +74,50 @@ class AuthCubit extends Cubit<AuthState> {
       emit(AuthLoading('register'));
       print('🔄 Starting registration process...');
 
+      // Register user
       final User? user = await _authService.signUpWithEmailAndPassword(email, password);
 
-      if (user != null) {
-        final userModel = UserModel(
-          id: user.uid,
-          email: email,
-          name: name.isNotEmpty ? name : _getNameFromEmail(email),
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
-
-        await _userService.createUser(userModel);
-        emit(AuthAuthenticated(userModel));
-      } else {
+      if (user == null) {
         emit(AuthError('Registration failed - no user returned'));
+        return;
       }
+
+      // Send email verification
+      await user.sendEmailVerification();
+      print("📩 Verification email sent!");
+
+      // Save user model
+      final userModel = UserModel(
+        id: user.uid,
+        email: email,
+        name: name.isNotEmpty ? name : _getNameFromEmail(email),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await _userService.createUser(userModel);
+
+      // 🔥 SIGN OUT USER AFTER REGISTRATION - Don't let them stay logged in
+      await _authService.signOut();
+
+      // 🔥 Send state to show verification dialog
+      emit(AuthEmailVerificationSent(email: email));
+
     } on FirebaseAuthException catch (e) {
       emit(AuthError(_getErrorMessage(e)));
     } catch (e) {
       emit(AuthError('Unexpected error: ${e.toString()}'));
+    }
+  }
+
+  Future<void> checkEmailVerification() async {
+    User? user = FirebaseAuth.instance.currentUser;
+    await user?.reload();  // refresh user data
+
+    if (user != null && user.emailVerified) {
+      print("Email verified");
+    } else {
+      print("Email NOT verified");
     }
   }
 
@@ -143,6 +174,13 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       final User? user = FirebaseAuth.instance.currentUser;
       if (user != null) {
+        // 🔥 CHECK EMAIL VERIFICATION FOR EXISTING USERS TOO
+        if (!user.emailVerified) {
+          await _authService.signOut();
+          emit(AuthUnauthenticated());
+          return;
+        }
+
         final UserModel? userModel = await _userService.getUser(user.uid);
         if (userModel != null) {
           emit(AuthAuthenticated(userModel));
@@ -170,6 +208,8 @@ class AuthCubit extends Cubit<AuthState> {
       print('Firestore connection failed: $e');
     }
   }
+
+
 
   String _getNameFromEmail(String email) => email.split('@')[0];
 

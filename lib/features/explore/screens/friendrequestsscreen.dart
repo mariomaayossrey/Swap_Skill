@@ -281,7 +281,7 @@ class FriendRequestsScreen extends StatelessWidget {
                 Expanded(
                   child: _buildActionButton(
                     context: context,
-                    textKey: 'friend_requests.accept',
+                    textKey: 'accept',
                     icon: Icons.check_rounded,
                     color: Colors.green,
                     onPressed: () async {
@@ -294,7 +294,7 @@ class FriendRequestsScreen extends StatelessWidget {
                 Expanded(
                   child: _buildActionButton(
                     context: context,
-                    textKey: 'friend_requests.decline',
+                    textKey: 'decline',
                     icon: Icons.close_rounded,
                     color: Colors.red,
                     isOutlined: true,
@@ -574,7 +574,7 @@ class FriendRequestsScreen extends StatelessWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.translate('request_declined')),
+          content: Text(AppLocalizations.of(context)!.translate('accept')),
           backgroundColor: Colors.orange,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(

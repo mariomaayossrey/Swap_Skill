@@ -209,13 +209,38 @@
   "image_limits_info": "حدود الصور",
   "image_limits_description": "• الحد الأقصى لحجم الملف: {maxFileSize} ميجابايت\n• أقصى أبعاد: {maxWidth}x{maxHeight} بكسل\n• الصيغ المدعومة: JPG, PNG\n• سيتم ضغط الصور الأكبر تلقائياً",
   "choose_smaller": "اختر صورة أصغر",
-  "understand": "فهمت"
+  "understand": "فهمت",
 
+  "forgot_password": "نسيت كلمة المرور",
+  "reset_password":"إعادة تعيين كلمة المرور",
+  "reset_password_description":"أدخل عنوان بريدك الإلكتروني وسنرسل لك رابطًا لإعادة تعيين كلمة المرور",
+  "reset_link_sent":"تم إرسال رابط إعادة التعيين إلى بريدك الإلكترون",
+  "remember_password":"تذكرت كلمة المرور؟",
+  "back_to_login":"العودة لتسجيل الدخول",
 
-
-
-
-
-
-
+  "verify_your_email": "تحقق من بريدك الإلكتروني",
+  "verification_email_sent": "لقد أرسلنا رابط التحقق إلى عنوان بريدك الإلكتروني",
+  "check_inbox_instructions": "يرجى فحص صندوق الوارد والنقر على رابط التحقق لتفعيل حسابك. سيتم إعادة توجيهك إلى صفحة تسجيل الدخول بعد التحقق.",
+  "creating_account": "جاري إنشاء حسابك...",
+  "done": "تم",
+  "error": "خطأ",
+  "close": "إغلاق",
+  "create_account": "إنشاء حساب",
+  "join_our_community": "انضم إلى مجتمعنا وابدأ تبادل المهارات",
+  "full_name": "الاسم الكامل",
+  "name_required": "الاسم مطلوب",
+  "name_length": "يجب أن يكون الاسم على الأقل حرفين",
+  "email": "البريد الإلكتروني",
+  "email_required": "البريد الإلكتروني مطلوب",
+  "email_invalid": "يرجى إدخال بريد إلكتروني صحيح",
+  "password": "كلمة المرور",
+  "password_required": "كلمة المرور مطلوبة",
+  "password_length": "يجب أن تكون كلمة المرور على الأقل 6 أحرف",
+  "confirm_password": "تأكيد كلمة المرور",
+  "confirm_password_required": "يرجى تأكيد كلمة المرور",
+  "passwords_not_match": "كلمات المرور غير متطابقة",
+  "sign_up": "إنشاء حساب",
+  "already_have_account": "هل لديك حساب بالفعل؟",
+  "sign_in": "تسجيل الدخول",
+  "or_continue_with": "أو تابع باستخدام"
 }

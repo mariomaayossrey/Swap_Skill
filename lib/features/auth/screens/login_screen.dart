@@ -15,6 +15,7 @@ import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../home/screens/home_screen.dart';
 import '../cubit/auth_state.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,8 +30,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   AwesomeDialog? _currentDialog;
   bool rememberMe = false;
+  bool _obscurePassword = true;
   NavigatorState? _navigator;
-
 
   @override
   void initState() {
@@ -151,12 +152,34 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-
   bool _isEmailLoading(AuthState state) =>
       state is AuthLoading && state.type == 'email';
 
   bool _isGoogleLoading(AuthState state) =>
       state is AuthLoading && state.type == 'google';
+
+  void _showEmailVerificationErrorDialog(BuildContext context, String message) {
+    _dismissCurrentDialog();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            Icon(Icons.email, color: Colors.orange),
+            SizedBox(width: 10),
+            Text('Email Not Verified'),
+          ],
+        ),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -179,7 +202,14 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           );
         } else if (state is AuthError) {
-          _showErrorDialog(context, state.message);
+          _dismissCurrentDialog();
+
+          // SPECIAL HANDLING FOR EMAIL VERIFICATION ERRORS
+          if (state.message.contains('verify your email')) {
+            _showEmailVerificationErrorDialog(context, state.message);
+          } else {
+            _showErrorDialog(context, state.message);
+          }
         } else if (state is AuthAuthenticated) {
           await _saveEmail();
           _showSuccessDialog(
@@ -299,8 +329,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                     context,
                                   )!.translate('password'),
                                   prefixIcon: Icons.lock_outline,
-                                  obscureText: true,
+                                  obscureText: _obscurePassword,
                                   controller: passwordController,
+                                  suffixIcon: IconButton(
+                                    icon: Icon(
+                                      _obscurePassword
+                                          ? Icons.visibility_off
+                                          : Icons.visibility,
+                                      color: _getHintTextColor(context),
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _obscurePassword = !_obscurePassword;
+                                      });
+                                    },
+                                  ),
                                   validator: (value) {
                                     if (value == null || value.isEmpty) {
                                       return AppLocalizations.of(
@@ -332,19 +375,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                           context
                                               .read<AuthCubit>()
                                               .signIn(
-                                            emailController.text
-                                                .trim(),
-                                            passwordController
-                                                .text
-                                                .trim(),
+                                            emailController.text.trim(),
+                                            passwordController.text.trim(),
                                           );
                                         }
                                       },
                                       isLoading: isLoading,
-                                    )
-                                        .animate()
-                                        .scale(duration: 400.ms)
-                                        .fadeIn();
+                                    ).animate().scale(duration: 400.ms).fadeIn();
                                   },
                                 ),
 
@@ -416,7 +453,12 @@ class _LoginScreenState extends State<LoginScreen> {
                                       ),
                                       InkWell(
                                         onTap: () {
-                                          // TODO: Navigate to forgot password screen
+                                          Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (context) => const ForgotPasswordScreen(),
+                                            ),
+                                          );
                                         },
                                         borderRadius: BorderRadius.circular(8),
                                         child: Padding(
@@ -481,6 +523,37 @@ class _LoginScreenState extends State<LoginScreen> {
 
                                 const SizedBox(height: 20),
 
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Divider(
+                                        color: _getTextColor(context).withOpacity(0.2),
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                                      child: Text(
+                                        AppLocalizations.of(context)!.translate('or_continue_with'),
+                                        style: TextStyle(
+                                          color: _getTextColor(context).withOpacity(0.6),
+                                          fontSize: 12,
+                                          fontFamily: 'Tajawal',
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Divider(
+                                        color: _getTextColor(context).withOpacity(0.2),
+                                        thickness: 1,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
+
+                                const SizedBox(height: 20),
+
                                 BlocBuilder<AuthCubit, AuthState>(
                                   builder: (context, state) {
                                     final isLoading = _isGoogleLoading(state);
@@ -493,19 +566,14 @@ class _LoginScreenState extends State<LoginScreen> {
                                       child: Container(
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
-
                                         ),
                                         child: Image.asset(
                                           "assets/images/google.png",
                                           width: 50,
                                           height: 50,
-
                                         ),
                                       ),
-                                    )
-                                        .animate()
-                                        .scale(duration: 400.ms)
-                                        .fadeIn();
+                                    ).animate().scale(duration: 400.ms).fadeIn();
                                   },
                                 ),
                               ],
@@ -524,11 +592,11 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // Dialogs - Fixed with listen: false
+  // Dialogs
   void _showErrorDialog(BuildContext context, String message) {
-    _dismissCurrentDialog();
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final textColor =
+    themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
 
     _currentDialog = AwesomeDialog(
       context: context,
@@ -551,9 +619,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showSuccessDialog(BuildContext context, String message) {
-    _dismissCurrentDialog();
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final textColor =
+    themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
 
     _currentDialog = AwesomeDialog(
       context: context,
@@ -582,9 +650,9 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _showLoadingDialog(BuildContext context, String message) {
-    _dismissCurrentDialog();
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final textColor =
+    themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
 
     _currentDialog = AwesomeDialog(
       context: context,
@@ -626,5 +694,4 @@ class _LoginScreenState extends State<LoginScreen> {
     super.didChangeDependencies();
     _navigator = Navigator.of(context, rootNavigator: true);
   }
-
 }
