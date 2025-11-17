@@ -32,7 +32,6 @@ void main() async {
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    // تعريف الـ repositories والخدمات قبل استخدامهم
     final FirebaseUserService userService = FirebaseUserService();
     final FriendRequestRepository friendRequestRepository = FriendRequestRepository();
 

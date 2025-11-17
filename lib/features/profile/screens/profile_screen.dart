@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -314,24 +316,45 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
+  // UPDATED: Get profile image with base64 priority
   ImageProvider? _getProfileImage(UserModel user) {
+    // Priority 1: Base64 image from database
+    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
+      try {
+        print('🖼️ Loading profile image from base64 (length: ${user.profileImageBase64!.length})');
+        final bytes = base64Decode(user.profileImageBase64!);
+        return MemoryImage(bytes);
+      } catch (e) {
+        print('❌ Error decoding base64 image: $e');
+        // Fall back to URL if base64 fails
+      }
+    }
+
+    // Priority 2: URL image (for backward compatibility)
     if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
-      if (user.profileImageUrl!.contains('/') &&
-          !user.profileImageUrl!.startsWith('http')) {
+      print('🖼️ Loading profile image from URL: ${user.profileImageUrl}');
+      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
         try {
           final file = File(user.profileImageUrl!);
           if (file.existsSync()) return FileImage(file);
-        } catch (_) {}
+        } catch (_) {
+          print('❌ Error loading local file image');
+        }
       } else {
         return NetworkImage(user.profileImageUrl!);
       }
     }
+
+    // Priority 3: Default asset image
+    print('🖼️ Using default profile image');
     return const AssetImage('assets/images/profile.png');
   }
 
+  // UPDATED: Profile image widget with base64 support
   Widget _buildProfileImage(UserModel user, BuildContext context) {
     final isTablet = _isTablet(context);
     final radius = isTablet ? 85.0 : 65.0;
+    final imageProvider = _getProfileImage(user);
 
     return Container(
       decoration: BoxDecoration(
@@ -352,14 +375,56 @@ class _ProfileScreenContent extends StatelessWidget {
         child: CircleAvatar(
           radius: radius - 5,
           backgroundColor: Colors.grey.shade300,
-          backgroundImage: _getProfileImage(user),
-          child: _getProfileImage(user) == null
+          backgroundImage: imageProvider,
+          child: imageProvider == const AssetImage('assets/images/profile.png')
               ? Icon(Icons.person,
               size: isTablet ? 70 : 50, color: Colors.grey)
               : null,
         ),
       ),
     );
+  }
+
+  // UPDATED: Profile image with loading state for base64
+  Widget _buildProfileImageWithLoading(UserModel user, BuildContext context) {
+    final isTablet = _isTablet(context);
+    final radius = isTablet ? 85.0 : 65.0;
+    final imageProvider = _getProfileImage(user);
+
+    // If it's a MemoryImage (base64), we can show a loading indicator
+    if (imageProvider is MemoryImage) {
+      return Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withOpacity(0.8), width: 3),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.15),
+                  blurRadius: 12,
+                  spreadRadius: 2,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: CircleAvatar(
+              radius: radius,
+              backgroundColor: Colors.white,
+              child: CircleAvatar(
+                radius: radius - 5,
+                backgroundColor: Colors.grey.shade300,
+                backgroundImage: imageProvider,
+              ),
+            ),
+          ),
+
+        ]
+      );
+    }
+
+    // For other image types, use the standard widget
+    return _buildProfileImage(user, context);
   }
 
   Widget _buildIconCircle({
@@ -388,6 +453,8 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
+
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
@@ -405,6 +472,11 @@ class _ProfileScreenContent extends StatelessWidget {
           final user = state.user;
           final skillsHave = user.skillsList ?? [];
           final skillsWant = user.skillsWantToLearn ?? [];
+
+          // Debug info
+          print('👤 Profile Loaded - User: ${user.name}');
+          print('🖼️ Image Source - Base64: ${user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty}');
+          print('🖼️ Image Source - URL: ${user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty}');
 
           return Scaffold(
             body: Container(
@@ -453,11 +525,17 @@ class _ProfileScreenContent extends StatelessWidget {
                       ),
                       const SizedBox(height: 20),
 
-                      // profile image
-                      _buildProfileImage(user, context)
-                          .animate()
-                          .scale(duration: 500.ms)
-                          .fadeIn(),
+                      // UPDATED: profile image with base64 support
+                      Column(
+                        children: [
+                          _buildProfileImageWithLoading(user, context)
+                              .animate()
+                              .scale(duration: 500.ms)
+                              .fadeIn(),
+
+
+                        ],
+                      ),
 
                       const SizedBox(height: 20),
 
@@ -499,6 +577,7 @@ class _ProfileScreenContent extends StatelessWidget {
                             count: _countSkills(skillsWant).toString(),
                             color: Colors.blue,
                           ),
+
                         ],
                       ),
 

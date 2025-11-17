@@ -4,19 +4,16 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
-import 'package:swapskill/core/constants/strings.dart';
 import 'package:swapskill/core/constants/styles.dart';
 import 'package:swapskill/core/helpers/validators.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
-import 'package:swapskill/features/auth/screens/splash_screen.dart';
 import 'package:swapskill/features/home/screens/home_screen.dart';
 
 import '../../../core/providers/theme_provider.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
-import '../../profile/screens/profile_screen.dart';
 import '../cubit/auth_state.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -34,17 +31,69 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   AwesomeDialog? _currentDialog;
 
+  // Color helper methods for consistent theming
+  Color _getTextColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    return themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+  }
+
+  Color _getCardColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    return themeProvider.isDarkMode ? AppColors.darkCard : Colors.white;
+  }
+
+  Color _getIconButtonColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    return themeProvider.isDarkMode
+        ? Colors.white.withOpacity(0.1)
+        : Colors.white.withOpacity(0.2);
+  }
+
+  Color _getDialogTextColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    return themeProvider.isDarkMode ? AppColors.darkText : Colors.black;
+  }
+
+
+  Widget _buildThemeToggleIcon(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+
+    return Container(
+      width: 45,
+      height: 45,
+      decoration: BoxDecoration(
+        color: _getIconButtonColor(context),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: Icon(
+          themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
+          color: _getTextColor(context),
+          size: 20,
+        ),
+        onPressed: () => themeProvider.toggleTheme(),
+      ),
+    );
+  }
+
   // Build language toggle icon
   Widget _buildLanguageToggleIcon(BuildContext context) {
-    final localeProvider = Provider.of<LocaleProvider>(context);
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final localeProvider = Provider.of<LocaleProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
     final isArabic = localeProvider.locale.languageCode == 'ar';
 
     return Container(
       width: 45,
       height: 45,
       decoration: BoxDecoration(
-        color: themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.2),
+        color: _getIconButtonColor(context),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -61,7 +110,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Text(
                 isArabic ? 'EN' : 'AR',
                 style: TextStyle(
-                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+                  color: _getTextColor(context),
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                   fontFamily: 'Tajawal',
@@ -84,6 +133,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       desc: message,
       btnOkText: AppLocalizations.of(context)!.translate('try_again'),
       btnOkColor: Colors.red,
+      titleTextStyle: TextStyle(
+        color: _getDialogTextColor(context),
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+      ),
+      descTextStyle: TextStyle(
+        color: _getDialogTextColor(context).withOpacity(0.8),
+        fontSize: 16,
+      ),
       btnOkOnPress: () {
         _currentDialog = null;
       },
@@ -103,6 +161,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       desc: message,
       btnOkText: AppLocalizations.of(context)!.translate('get_started'),
       btnOkColor: Colors.green,
+      titleTextStyle: TextStyle(
+        color: _getDialogTextColor(context),
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+      ),
+      descTextStyle: TextStyle(
+        color: _getDialogTextColor(context).withOpacity(0.8),
+        fontSize: 16,
+      ),
       btnOkOnPress: () {
         _currentDialog = null;
         Navigator.pushReplacement(
@@ -134,7 +201,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Text(
               message,
               style: AppStyles.bodyMedium.copyWith(
-                color: Colors.grey.shade700,
+                color: _getDialogTextColor(context),
                 fontFamily: 'Tajawal',
               ),
               textAlign: TextAlign.center,
@@ -157,11 +224,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
       desc: AppLocalizations.of(context)!.translate('google_sign_up_desc'),
       btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
       btnCancelColor: Colors.grey,
+      btnOkText: AppLocalizations.of(context)!.translate('continue'),
+      btnOkColor: AppColors.primaryColor,
+      titleTextStyle: TextStyle(
+        color: _getDialogTextColor(context),
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+      ),
+      descTextStyle: TextStyle(
+        color: _getDialogTextColor(context).withOpacity(0.8),
+        fontSize: 16,
+      ),
       btnCancelOnPress: () {
         _currentDialog = null;
       },
-      btnOkText: AppLocalizations.of(context)!.translate('continue'),
-      btnOkColor: AppColors.primaryColor,
       btnOkOnPress: () {
         _currentDialog = null;
         context.read<AuthCubit>().signInWithGoogle();
@@ -182,6 +258,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       desc: AppLocalizations.of(context)!.translate('password_mismatch_desc'),
       btnOkText: AppLocalizations.of(context)!.translate('okay'),
       btnOkColor: Colors.orange,
+      titleTextStyle: TextStyle(
+        color: _getDialogTextColor(context),
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+      ),
+      descTextStyle: TextStyle(
+        color: _getDialogTextColor(context).withOpacity(0.8),
+        fontSize: 16,
+      ),
       btnOkOnPress: () {
         _currentDialog = null;
       },
@@ -201,11 +286,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
       desc: AppLocalizations.of(context)!.translate('validation_success_desc'),
       btnCancelText: AppLocalizations.of(context)!.translate('review'),
       btnCancelColor: Colors.grey,
+      btnOkText: AppLocalizations.of(context)!.translate('create_account'),
+      btnOkColor: AppColors.primaryColor,
+      titleTextStyle: TextStyle(
+        color: _getDialogTextColor(context),
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+      ),
+      descTextStyle: TextStyle(
+        color: _getDialogTextColor(context).withOpacity(0.8),
+        fontSize: 16,
+      ),
       btnCancelOnPress: () {
         _currentDialog = null;
       },
-      btnOkText: AppLocalizations.of(context)!.translate('create_account'),
-      btnOkColor: AppColors.primaryColor,
       btnOkOnPress: () {
         _currentDialog = null;
         context.read<AuthCubit>().signUp(
@@ -243,7 +337,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
@@ -293,21 +387,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Language Toggle Icon at the top
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          _buildLanguageToggleIcon(context).animate().scale(duration: 400.ms).fadeIn(),
-                        ],
-                      ),
 
-                      const SizedBox(height: 10),
 
                       // Logo
                       Image.asset(
                         'assets/images/Logo_removeback.png',
                         width: 120,
                         height: 120,
+                        color: themeProvider.isDarkMode ? Colors.white : null,
                       ).animate().scale(duration: 500.ms).fadeIn(),
 
                       const SizedBox(height: 10),
@@ -315,7 +402,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Text(
                         AppLocalizations.of(context)!.translate('tagline'),
                         style: AppStyles.bodySmall.copyWith(
-                          color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                          color: _getTextColor(context),
                           fontFamily: 'Tajawal',
                         ),
                         textAlign: TextAlign.center,
@@ -327,7 +414,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       Container(
                         padding: const EdgeInsets.all(25),
                         decoration: BoxDecoration(
-                          color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                          color: _getCardColor(context),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
@@ -415,10 +502,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       : () {
                                     _showGoogleSignUpDialog(context);
                                   },
-                                  child: Image.asset(
-                                    "assets/images/google.png",
-                                    width: 50,
-                                    height: 50,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+
+                                    ),
+                                    child: Image.asset(
+                                      "assets/images/google.png",
+                                      width: 50,
+                                      height: 50,
+
+                                    ),
                                   ),
                                 )
                                     .animate()
@@ -435,7 +529,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 Text(
                                   AppLocalizations.of(context)!.translate('already_have_account'),
                                   style: AppStyles.bodySmall.copyWith(
-                                    color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                                    color: _getTextColor(context),
                                     fontFamily: 'Tajawal',
                                   ),
                                 ),
@@ -446,7 +540,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   child: Text(
                                     AppLocalizations.of(context)!.translate('login'),
                                     style: AppStyles.bodySmall.copyWith(
-                                      color: AppColors.accentColor,
+                                      color: AppColors.primaryColor,
                                       fontWeight: FontWeight.bold,
                                       fontFamily: 'Tajawal',
                                     ),

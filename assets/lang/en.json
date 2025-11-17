@@ -194,7 +194,19 @@
   "request_declined": "Friend request declined",
   "error_accepting": "Error accepting request",
   "error_declining": "Error declining request",
-  "friend_requests": "Friend Requests"
+  "friend_requests": "Friend Requests",
+  "app_settings": "App Settings",
+
+  "file_too_large": "File Too Large",
+  "file_size_exceeded": "The selected file is {actual}MB which exceeds the maximum allowed size of {max}MB. Please choose a smaller image.",
+  "image_too_large": "Image Too Large",
+  "base64_size_exceeded": "The processed image is {actual}MB which exceeds the maximum allowed size of {max}MB. Please choose a smaller image.",
+  "image_limits": "Image Upload Limits",
+  "image_limits_info": "Image Limits",
+  "image_limits_description": "• Maximum file size: {maxFileSize}MB\n• Maximum dimensions: {maxWidth}x{maxHeight} pixels\n• Supported formats: JPG, PNG\n• Larger images will be automatically compressed",
+  "choose_smaller": "Choose Smaller Image",
+  "understand": "I Understand"
+
 
 
 }

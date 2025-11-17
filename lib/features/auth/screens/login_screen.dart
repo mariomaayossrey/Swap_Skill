@@ -29,6 +29,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   AwesomeDialog? _currentDialog;
   bool rememberMe = false;
+  NavigatorState? _navigator;
+
 
   @override
   void initState() {
@@ -54,16 +56,40 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Color _getTextColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    return themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+  }
+
+  Color _getCardColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    return themeProvider.isDarkMode ? AppColors.darkCard : Colors.white;
+  }
+
+  Color _getIconButtonColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    return themeProvider.isDarkMode
+        ? AppColors.darkSurface.withOpacity(0.3)
+        : Colors.white.withOpacity(0.2);
+  }
+
+  Color _getHintTextColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    return themeProvider.isDarkMode
+        ? AppColors.darkText.withOpacity(0.6)
+        : Colors.grey.shade600;
+  }
+
   Widget _buildLanguageToggleIcon(BuildContext context) {
-    final localeProvider = Provider.of<LocaleProvider>(context);
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
     final isArabic = localeProvider.locale.languageCode == 'ar';
 
     return Container(
       width: 45,
       height: 45,
       decoration: BoxDecoration(
-        color: themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.2),
+        color: _getIconButtonColor(context),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -77,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
         icon: Text(
           isArabic ? 'EN' : 'AR',
           style: TextStyle(
-            color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+            color: _getTextColor(context),
             fontSize: 12,
             fontWeight: FontWeight.bold,
             fontFamily: 'Tajawal',
@@ -89,13 +115,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildThemeToggleIcon(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return Container(
       width: 45,
       height: 45,
       decoration: BoxDecoration(
-        color: themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.2),
+        color: _getIconButtonColor(context),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -108,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
       child: IconButton(
         icon: Icon(
           themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
-          color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+          color: _getTextColor(context),
           size: 20,
         ),
         onPressed: () => themeProvider.toggleTheme(),
@@ -118,10 +144,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _dismissCurrentDialog() {
     if (_currentDialog != null) {
-      Navigator.of(context, rootNavigator: true).pop();
+      try {
+        _navigator?.pop();
+      } catch (_) {}
       _currentDialog = null;
     }
   }
+
 
   bool _isEmailLoading(AuthState state) =>
       state is AuthLoading && state.type == 'email';
@@ -208,12 +237,15 @@ class _LoginScreenState extends State<LoginScreen> {
                             'assets/images/Logo_removeback.png',
                             width: isTablet ? 160 : 120,
                             height: isTablet ? 160 : 120,
+                            color: themeProvider.isDarkMode
+                                ? Colors.white
+                                : null,
                           ).animate().scale(duration: 500.ms).fadeIn(),
                           SizedBox(height: height * 0.015),
                           Text(
                             AppLocalizations.of(context)!.translate('tagline'),
                             style: AppStyles.bodySmall.copyWith(
-                              color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                              color: _getTextColor(context),
                               fontSize: isTablet ? 18 : 14,
                               fontFamily: 'Tajawal',
                             ),
@@ -225,7 +257,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Container(
                             padding: EdgeInsets.all(basePadding),
                             decoration: BoxDecoration(
-                              color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                              color: _getCardColor(context),
                               borderRadius: BorderRadius.circular(20),
                               boxShadow: [
                                 BoxShadow(
@@ -336,22 +368,35 @@ class _LoginScreenState extends State<LoginScreen> {
                                         },
                                         child: Row(
                                           children: [
-                                            Checkbox(
-                                              value: rememberMe,
-                                              onChanged: (value) {
-                                                setState(() {
-                                                  rememberMe = value ?? false;
-                                                });
-                                              },
-                                              activeColor:
-                                              AppColors.primaryColor,
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                BorderRadius.circular(4),
-                                              ),
-                                              side: BorderSide(
-                                                color: AppColors.accentColor
+                                            Theme(
+                                              data: Theme.of(context).copyWith(
+                                                unselectedWidgetColor:
+                                                themeProvider.isDarkMode
+                                                    ? AppColors.darkText
+                                                    .withOpacity(0.7)
+                                                    : AppColors.accentColor
                                                     .withOpacity(0.6),
+                                              ),
+                                              child: Checkbox(
+                                                value: rememberMe,
+                                                onChanged: (value) {
+                                                  setState(() {
+                                                    rememberMe = value ?? false;
+                                                  });
+                                                },
+                                                activeColor:
+                                                AppColors.primaryColor,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                  BorderRadius.circular(4),
+                                                ),
+                                                side: BorderSide(
+                                                  color: themeProvider.isDarkMode
+                                                      ? AppColors.darkText
+                                                      .withOpacity(0.7)
+                                                      : AppColors.accentColor
+                                                      .withOpacity(0.6),
+                                                ),
                                               ),
                                             ),
                                             Text(
@@ -360,9 +405,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                               )!.translate('remember_me'),
                                               style: AppStyles.bodySmall
                                                   .copyWith(
-                                                color: themeProvider.isDarkMode
-                                                    ? AppColors.darkText
-                                                    : AppColors.accentColor,
+                                                color: _getTextColor(context),
                                                 fontWeight: FontWeight.w600,
                                                 fontFamily: 'Tajawal',
                                                 letterSpacing: 0.3,
@@ -408,9 +451,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       )!.translate('dont_have_account'),
                                       style: TextStyle(
                                         fontSize: 14,
-                                        color: themeProvider.isDarkMode
-                                            ? AppColors.darkText
-                                            : AppColors.darkBlue,
+                                        color: _getTextColor(context),
                                       ),
                                     ),
                                     const SizedBox(width: 6),
@@ -449,10 +490,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                           : () => context
                                           .read<AuthCubit>()
                                           .signInWithGoogle(),
-                                      child: Image.asset(
-                                        "assets/images/google.png",
-                                        width: 50,
-                                        height: 50,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+
+                                        ),
+                                        child: Image.asset(
+                                          "assets/images/google.png",
+                                          width: 50,
+                                          height: 50,
+
+                                        ),
                                       ),
                                     )
                                         .animate()
@@ -476,9 +524,12 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // Dialogs
+  // Dialogs - Fixed with listen: false
   void _showErrorDialog(BuildContext context, String message) {
     _dismissCurrentDialog();
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+
     _currentDialog = AwesomeDialog(
       context: context,
       dialogType: DialogType.error,
@@ -487,11 +538,22 @@ class _LoginScreenState extends State<LoginScreen> {
       desc: message,
       btnOkText: AppLocalizations.of(context)!.translate('close'),
       btnOkColor: Colors.red,
+      titleTextStyle: TextStyle(
+        color: textColor,
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+      ),
+      descTextStyle: TextStyle(
+        color: textColor.withOpacity(0.8),
+        fontSize: 16,
+      ),
     )..show();
   }
 
   void _showSuccessDialog(BuildContext context, String message) {
     _dismissCurrentDialog();
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
 
     _currentDialog = AwesomeDialog(
       context: context,
@@ -499,11 +561,19 @@ class _LoginScreenState extends State<LoginScreen> {
       animType: AnimType.bottomSlide,
       title: AppLocalizations.of(context)!.translate('success'),
       desc: message,
+      titleTextStyle: TextStyle(
+        color: textColor,
+        fontWeight: FontWeight.bold,
+        fontSize: 20,
+      ),
+      descTextStyle: TextStyle(
+        color: textColor.withOpacity(0.8),
+        fontSize: 16,
+      ),
     )..show();
 
     Future.delayed(const Duration(seconds: 2), () {
       _currentDialog?.dismiss();
-
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const HomeScreen()),
@@ -513,6 +583,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   void _showLoadingDialog(BuildContext context, String message) {
     _dismissCurrentDialog();
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+
     _currentDialog = AwesomeDialog(
       context: context,
       dialogType: DialogType.noHeader,
@@ -528,7 +601,7 @@ class _LoginScreenState extends State<LoginScreen> {
             Text(
               message,
               style: AppStyles.bodyMedium.copyWith(
-                color: Colors.grey.shade700,
+                color: textColor,
                 fontFamily: 'Tajawal',
               ),
               textAlign: TextAlign.center,
@@ -543,9 +616,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _dismissCurrentDialog();
     emailController.dispose();
     passwordController.dispose();
     super.dispose();
   }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _navigator = Navigator.of(context, rootNavigator: true);
+  }
+
 }
