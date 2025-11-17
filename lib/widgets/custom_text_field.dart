@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
+import 'package:swapskill/core/providers/theme_provider.dart';
 
 class CustomTextField extends StatelessWidget {
   final String label;
@@ -25,13 +27,49 @@ class CustomTextField extends StatelessWidget {
     this.onChanged,
   });
 
+  Color _getBackgroundColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    return themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.lightGrey;
+  }
+
+  Color _getBorderColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    return themeProvider.isDarkMode
+        ? AppColors.darkText.withOpacity(0.3)
+        : Colors.grey[300]!;
+  }
+
+  Color _getLabelColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    return themeProvider.isDarkMode
+        ? AppColors.darkText.withOpacity(0.7)
+        : Colors.grey;
+  }
+
+  Color _getHintColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    return themeProvider.isDarkMode
+        ? AppColors.darkText.withOpacity(0.5)
+        : Colors.grey;
+  }
+
+  Color _getTextColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    return themeProvider.isDarkMode ? AppColors.darkText : Colors.black;
+  }
+
+  Color _getIconColor(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    return themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.lightGrey,
+        color: _getBackgroundColor(context),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey[300]!),
+        border: Border.all(color: _getBorderColor(context)),
       ),
       child: TextFormField(
         controller: controller,
@@ -40,16 +78,20 @@ class CustomTextField extends StatelessWidget {
         maxLines: maxLines,
         validator: validator,
         onChanged: onChanged,
+        style: TextStyle(
+          color: _getTextColor(context),
+          fontSize: 16,
+        ),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: const TextStyle(
-            color: Colors.grey,
+          labelStyle: TextStyle(
+            color: _getLabelColor(context),
             fontWeight: FontWeight.w500,
           ),
           hintText: hint,
-          hintStyle: const TextStyle(color: Colors.grey),
+          hintStyle: TextStyle(color: _getHintColor(context)),
           prefixIcon: prefixIcon != null
-              ? Icon(prefixIcon, color: AppColors.primaryColor)
+              ? Icon(prefixIcon, color: _getIconColor(context))
               : null,
           filled: true,
           fillColor: Colors.transparent,
@@ -58,7 +100,12 @@ class CustomTextField extends StatelessWidget {
             horizontal: 16,
             vertical: 18,
           ),
+          errorStyle: TextStyle(
+            color: Colors.red.shade400,
+            fontSize: 12,
+          ),
         ),
+        cursorColor: _getIconColor(context),
       ),
     );
   }

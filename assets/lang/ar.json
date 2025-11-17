@@ -198,7 +198,19 @@
   "request_declined": "تم رفض طلب الصداقة",
   "error_accepting": "خطأ في قبول الطلب",
   "error_declining": "خطأ في رفض الطلب",
-  "friend_requests": "طلبات الصداقة"
+  "friend_requests": "طلبات الصداقة",
+    "app_settings": "إعدادات التطبيق",
+
+  "file_too_large": "الملف كبير جداً",
+  "file_size_exceeded": "الملف المحدد حجمه {actual} ميجابايت وهو يتجاوز الحد الأقصى المسموح به وهو {max} ميجابايت. يرجى اختيار صورة أصغر.",
+  "image_too_large": "الصورة كبيرة جداً",
+  "base64_size_exceeded": "الصورة المعالجة حجمها {actual} ميجابايت وهي تتجاوز الحد الأقصى المسموح به وهو {max} ميجابايت. يرجى اختيار صورة أصغر.",
+  "image_limits": "حدود رفع الصور",
+  "image_limits_info": "حدود الصور",
+  "image_limits_description": "• الحد الأقصى لحجم الملف: {maxFileSize} ميجابايت\n• أقصى أبعاد: {maxWidth}x{maxHeight} بكسل\n• الصيغ المدعومة: JPG, PNG\n• سيتم ضغط الصور الأكبر تلقائياً",
+  "choose_smaller": "اختر صورة أصغر",
+  "understand": "فهمت"
+
 
 
 

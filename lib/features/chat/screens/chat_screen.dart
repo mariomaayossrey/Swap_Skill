@@ -25,15 +25,37 @@ class _ChatScreenState extends State<ChatScreen> {
   final FocusNode _focusNode = FocusNode();
   bool _isTyping = false;
   bool _showScrollToBottom = false;
+  bool _userScrolled = false;
+  double _lastScrollPosition = 0;
 
   @override
   void initState() {
     super.initState();
+
+    // Load chat messages
     context.read<ChatCubit>().loadMessages(widget.chatRoom.id);
 
-    _scrollController.addListener(_onScroll);
-    _focusNode.addListener(_onFocusChange);
+    // Scroll listener - only show scroll-to-bottom button when user scrolls up
+    _scrollController.addListener(() {
+      final maxScroll = _scrollController.position.maxScrollExtent;
+      final currentScroll = _scrollController.position.pixels;
+      final threshold = 100.0;
 
+      // Show scroll-to-bottom button when not at bottom and user has scrolled
+      final shouldShow = (maxScroll - currentScroll) > threshold;
+
+      if (shouldShow != _showScrollToBottom) {
+        setState(() => _showScrollToBottom = shouldShow);
+      }
+
+      // Detect user scrolling by comparing current and last position
+      if ((currentScroll - _lastScrollPosition).abs() > 10) {
+        _userScrolled = true;
+      }
+      _lastScrollPosition = currentScroll;
+    });
+
+    // Typing detection
     _messageController.addListener(() {
       final isTyping = _messageController.text.isNotEmpty;
       if (isTyping != _isTyping) {
@@ -44,28 +66,16 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  void _onScroll() {
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final currentScroll = _scrollController.position.pixels;
-    final threshold = 100.0;
-
-    setState(() {
-      _showScrollToBottom = (maxScroll - currentScroll) > threshold;
-    });
-  }
-
-  void _onFocusChange() {
-    if (_focusNode.hasFocus) {
-      _scrollToBottom();
-    }
-  }
-
   void _sendMessage() {
     final text = _messageController.text.trim();
     if (text.isNotEmpty) {
       context.read<ChatCubit>().sendMessage(widget.chatRoom.id, text);
       _messageController.clear();
-      _scrollToBottom();
+
+      // Only auto-scroll if user hasn't manually scrolled up
+      if (!_userScrolled) {
+        _scrollToBottom();
+      }
     }
   }
 
@@ -74,9 +84,12 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
-          duration: 300.ms,
+          duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
-        );
+        ).then((_) {
+          // Reset user scroll flag when we programmatically scroll to bottom
+          _userScrolled = false;
+        });
       }
     });
   }
@@ -104,7 +117,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedLoadingState() {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
     return Scaffold(
       body: Container(
@@ -188,7 +201,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
     final otherUser = _getOtherUser();
 
     return Scaffold(
@@ -223,7 +236,18 @@ class _ChatScreenState extends State<ChatScreen> {
                     top: Radius.circular(30),
                   ),
                 ),
-                child: BlocBuilder<ChatCubit, ChatState>(
+                child: BlocConsumer<ChatCubit, ChatState>(
+                  listener: (context, state) {
+                    // Only auto-scroll to bottom when new messages arrive
+                    // AND user hasn't manually scrolled up
+                    if (state is MessagesLoaded &&
+                        state.roomId == widget.chatRoom.id &&
+                        !_userScrolled) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        _scrollToBottom();
+                      });
+                    }
+                  },
                   builder: (context, state) {
                     if (state is ChatLoading) {
                       return _buildEnhancedLoadingState();
@@ -234,9 +258,6 @@ class _ChatScreenState extends State<ChatScreen> {
                     if (state is MessagesLoaded &&
                         state.roomId == widget.chatRoom.id) {
                       messages = state.messages;
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        _scrollToBottom();
-                      });
                     }
 
                     return _buildMessageContent(messages, otherUser);
@@ -256,12 +277,12 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _buildMessageContent(List<Message> messages, ChatUser otherUser) {
     return Stack(
       children: [
-        // Messages list or empty state - This takes full available space
+        // Messages list
         Positioned.fill(
           child: _buildEnhancedMessageList(messages, otherUser),
         ),
 
-        // Scroll to bottom button
+        // Scroll to bottom FAB
         if (_showScrollToBottom && messages.isNotEmpty)
           Positioned(
             bottom: 20,
@@ -273,7 +294,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedAppBar(ChatUser otherUser) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
     return Container(
       decoration: BoxDecoration(
@@ -492,20 +513,27 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedMessageList(List<Message> messages, ChatUser otherUser) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
+    // إذا مفيش رسائل
     if (messages.isEmpty) {
       return _buildEnhancedEmptyState(otherUser);
     }
 
     return ListView.builder(
       controller: _scrollController,
+      physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(16),
       itemCount: messages.length,
       itemBuilder: (context, index) {
         final message = messages[index];
+
+        // لو اليوم مختلف → نعمل فاصل
         final showDateSeparator = index == 0 ||
-            _isDifferentDay(messages[index].timestamp, messages[index - 1].timestamp);
+            _isDifferentDay(
+              messages[index].timestamp,
+              messages[index - 1].timestamp,
+            );
 
         return Column(
           children: [
@@ -519,18 +547,25 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 child: Text(
                   _formatDate(message.timestamp),
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: AppColors.primaryColor,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
+
+            // الرسالة + الأنيميشن
             MessageBubble(
               message: message,
               currentUserId: ChatUser.getCurrentUserId(),
-            ).animate().fadeIn(duration: 300.ms).slideX(
-              begin: message.senderId == ChatUser.getCurrentUserId() ? 0.1 : -0.1,
+            )
+                .animate()
+                .fadeIn(duration: 300.ms)
+                .slideX(
+              begin: message.senderId == ChatUser.getCurrentUserId()
+                  ? 0.1
+                  : -0.1,
               curve: Curves.easeOutCubic,
             ),
           ],
@@ -540,7 +575,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedEmptyState(ChatUser otherUser) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
     return SingleChildScrollView(
       child: Center(
@@ -649,7 +684,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedMessageInput() {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -799,34 +834,16 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildScrollToBottomButton() {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryColor, AppColors.secondaryColor],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withOpacity(0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: IconButton(
-        icon: const Icon(Icons.arrow_downward_rounded, color: Colors.white, size: 20),
-        onPressed: _scrollToBottom,
-        padding: EdgeInsets.zero,
-      ),
-    ).animate().scale(duration: 300.ms);
+    return FloatingActionButton(
+      mini: true,
+      backgroundColor: AppColors.primaryColor,
+      onPressed: _scrollToBottom,
+      child: const Icon(Icons.arrow_downward, color: Colors.white),
+    );
   }
 
   void _showEnhancedAttachmentOptions() {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
     showModalBottomSheet(
       context: context,
@@ -874,7 +891,6 @@ class _ChatScreenState extends State<ChatScreen> {
                     color: Colors.blue,
                     onTap: () {
                       Navigator.pop(context);
-                      // Implement gallery picker
                     },
                   ),
                   _buildEnhancedAttachmentOption(
@@ -970,7 +986,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _showEnhancedUserProfile(BuildContext context, ChatUser user) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
 
     showDialog(
       context: context,

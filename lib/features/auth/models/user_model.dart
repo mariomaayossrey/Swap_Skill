@@ -9,6 +9,7 @@ class UserModel {
   final List<String>? skillsList;
   final List<String>? skillsWantToLearn;
   final String? profileImageUrl;
+  final String? profileImageBase64; // New field for base64 image
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<String> connections;
@@ -22,6 +23,7 @@ class UserModel {
     this.skillsList,
     this.skillsWantToLearn,
     this.profileImageUrl,
+    this.profileImageBase64, // New field
     required this.createdAt,
     required this.updatedAt,
     this.connections = const [],
@@ -41,9 +43,10 @@ class UserModel {
       'skills': skillsList,
       'skillsWantToLearn': skillsWantToLearn,
       'profileImageUrl': profileImageUrl,
+      'profileImageBase64': profileImageBase64, // Added base64 field
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
-      'connections': connections, // Added connections field
+      'connections': connections,
     };
   }
 
@@ -89,13 +92,14 @@ class UserModel {
       skillsList: skillsList,
       skillsWantToLearn: skillsWantToLearn,
       profileImageUrl: map['profileImageUrl'],
+      profileImageBase64: map['profileImageBase64'], // Added base64 field
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      connections: connections, // Added connections field
+      connections: connections,
     );
   }
 
-  // 🟢 Factory constructor for Firestore DocumentSnapshot
+  // Factory constructor for Firestore DocumentSnapshot
   factory UserModel.fromDocument(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>;
     return UserModel.fromMap({
@@ -111,6 +115,7 @@ class UserModel {
     List<String>? skillsList,
     List<String>? skillsWantToLearn,
     String? profileImageUrl,
+    String? profileImageBase64, // Added base64 field
     DateTime? updatedAt,
     List<String>? connections,
   }) {
@@ -123,9 +128,10 @@ class UserModel {
       skillsList: skillsList ?? this.skillsList,
       skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
+      profileImageBase64: profileImageBase64 ?? this.profileImageBase64, // Added base64 field
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      connections: connections ?? this.connections, // Added connections field
+      connections: connections ?? this.connections,
     );
   }
 
@@ -140,7 +146,7 @@ class UserModel {
 
   UserModel addConnection(String userId) {
     if (connections.contains(userId)) {
-      return this; // Already connected
+      return this;
     }
     return copyWith(
       connections: [...connections, userId],
@@ -150,7 +156,7 @@ class UserModel {
 
   UserModel removeConnection(String userId) {
     if (!connections.contains(userId)) {
-      return this; // Not connected
+      return this;
     }
     return copyWith(
       connections: connections.where((id) => id != userId).toList(),
@@ -163,6 +169,10 @@ class UserModel {
 
   // Check if user has any connections
   bool get hasConnections => connections.isNotEmpty;
+
+  // Check if user has profile image (base64 or URL)
+  bool get hasProfileImage => (profileImageBase64 != null && profileImageBase64!.isNotEmpty) ||
+      (profileImageUrl != null && profileImageUrl!.isNotEmpty);
 
   @override
   String toString() {

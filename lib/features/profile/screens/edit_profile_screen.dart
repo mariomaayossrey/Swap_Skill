@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,8 +11,8 @@ import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
-import 'package:swapskill/features/profile/screens/profile_screen.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
+import 'package:image/image.dart' as img;
 
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -36,6 +37,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final ImagePicker _imagePicker = ImagePicker();
   XFile? _selectedImage;
   String? _imageUrl;
+  String? _profileImageBase64;
 
   // Skills management
   final TextEditingController _skillHaveController = TextEditingController();
@@ -64,6 +66,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _usernameController = TextEditingController(text: widget.user.username ?? '');
     _bioController = TextEditingController(text: widget.user.bio ?? '');
     _imageUrl = widget.user.profileImageUrl;
+    _profileImageBase64 = widget.user.profileImageBase64;
 
     // Initialize skills
     if (widget.user.skillsList != null && widget.user.skillsList!.isNotEmpty) {
@@ -106,6 +109,43 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
+  // Base64 Image Conversion Methods
+  Future<String?> _convertImageToBase64(String imagePath) async {
+    try {
+      final file = File(imagePath);
+      if (!await file.exists()) {
+        print('Image file does not exist: $imagePath');
+        return null;
+      }
+
+      // Read the file bytes
+      final bytes = await file.readAsBytes();
+
+      // Decode image to check dimensions and potentially resize
+      final image = img.decodeImage(bytes);
+
+      // Resize if too large (max 500x500 pixels to keep base64 size manageable)
+      img.Image? resizedImage;
+      if (image != null && (image.width > 500 || image.height > 500)) {
+        resizedImage = img.copyResize(image, width: 500, height: 500);
+      }
+
+      // Convert to bytes (use resized if available)
+      final imageBytes = resizedImage != null
+          ? img.encodeJpg(resizedImage, quality: 80)
+          : bytes;
+
+      // Convert to base64
+      final base64String = base64Encode(imageBytes);
+
+      return base64String;
+    } catch (e) {
+      print('Error converting image to base64: $e');
+      return null;
+    }
+  }
+
+
   // Image Picker Methods
   Future<void> _pickImage(ImageSource source) async {
     try {
@@ -120,6 +160,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         setState(() {
           _selectedImage = image;
           _imageUrl = null;
+          _profileImageBase64 = null; // Clear existing base64 when new image is selected
         });
       }
     } catch (e) {
@@ -136,6 +177,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() {
       _selectedImage = null;
       _imageUrl = null;
+      _profileImageBase64 = null;
     });
   }
 
@@ -255,6 +297,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         skills: _selectedSkillsHave,
         skillsWantToLearn: _selectedSkillsWant,
         profileImageUrl: _imageUrl,
+        profileImageBase64: _profileImageBase64,
       );
     }
   }
@@ -264,12 +307,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _showLoadingDialog();
 
       String imagePath = _selectedImage!.path;
+
+      // Convert image to base64
+      String? base64Image = await _convertImageToBase64(imagePath);
+
+      if (base64Image == null) {
+        Navigator.of(context, rootNavigator: true).pop();
+        _showErrorDialog('Failed to process image. Please try again.');
+        return;
+      }
+
+      // Update profile with base64 image
       context.read<ProfileCubit>().updateProfile(
         username: _usernameController.text.trim(),
         bio: _bioController.text.trim(),
         skills: _selectedSkillsHave,
         skillsWantToLearn: _selectedSkillsWant,
-        profileImageUrl: imagePath,
+        profileImageUrl: null, // We're using base64 now
+        profileImageBase64: base64Image,
       );
     } catch (e) {
       Navigator.of(context, rootNavigator: true).pop();
@@ -313,7 +368,38 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _selectedSkillsHave.join(',') != (widget.user.skillsList?.join(',') ?? '') ||
         _selectedSkillsWant.join(',') != (widget.user.skillsWantToLearn?.join(',') ?? '') ||
         _selectedImage != null ||
-        _imageUrl != widget.user.profileImageUrl;
+        _imageUrl != widget.user.profileImageUrl ||
+        _profileImageBase64 != widget.user.profileImageBase64;
+  }
+
+  // Image Provider with Base64 Support
+  ImageProvider? _buildProfileImageProvider() {
+    // Priority 1: Newly selected image
+    if (_selectedImage != null) {
+      return FileImage(File(_selectedImage!.path));
+    }
+
+    // Priority 2: Base64 image from database
+    else if (_profileImageBase64 != null && _profileImageBase64!.isNotEmpty) {
+      try {
+        final bytes = base64Decode(_profileImageBase64!);
+        return MemoryImage(bytes);
+      } catch (e) {
+        print('Error decoding base64 image: $e');
+        // Fall back to URL if base64 fails
+      }
+    }
+
+    // Priority 3: URL image (for backward compatibility)
+    else if (_imageUrl != null && _imageUrl!.isNotEmpty) {
+      if (_imageUrl!.contains('/') && !_imageUrl!.startsWith('http')) {
+        return FileImage(File(_imageUrl!));
+      } else {
+        return NetworkImage(_imageUrl!);
+      }
+    }
+
+    return null;
   }
 
   // UI Components
@@ -518,19 +604,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  ImageProvider? _buildProfileImageProvider() {
-    if (_selectedImage != null) {
-      return FileImage(File(_selectedImage!.path));
-    } else if (_imageUrl != null && _imageUrl!.isNotEmpty) {
-      if (_imageUrl!.contains('/') && !_imageUrl!.startsWith('http')) {
-        return FileImage(File(_imageUrl!));
-      } else {
-        return NetworkImage(_imageUrl!);
-      }
-    }
-    return null;
-  }
-
   Widget _buildProfileImage() {
     final imageProvider = _buildProfileImageProvider();
 
@@ -708,7 +781,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       child: Column(
                         children: [
-                          // Username Field - Fixed: Removed isDarkMode parameter
+                          // Username Field
                           CustomTextField(
                             label: AppLocalizations.of(context)!.translate('username'),
                             prefixIcon: Icons.person_outline,
@@ -726,7 +799,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                           const SizedBox(height: 20),
 
-                          // Bio Field - Fixed: Removed isDarkMode parameter
+                          // Bio Field
                           CustomTextField(
                             label: AppLocalizations.of(context)!.translate('bio'),
                             prefixIcon: Icons.info_outline,
