@@ -8,6 +8,7 @@ import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import '../../../core/providers/theme_provider.dart';
 import 'friendrequestsscreen.dart';
+import 'user_detail_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({Key? key}) : super(key: key);
@@ -52,89 +53,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: themeProvider.isDarkMode
-              ? LinearGradient(
-            colors: [AppColors.darkSurface, AppColors.darkBackground],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          )
-              : const LinearGradient(
-            colors: [AppColors.primaryColor, AppColors.secondaryColor],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: BoxDecoration(
-                  gradient: themeProvider.isDarkMode
-                      ? const LinearGradient(
-                    colors: [AppColors.darkCard, AppColors.darkSurface],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                      : const LinearGradient(
-                    colors: [Colors.white, Color(0xFFE3F2FD)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: (themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.3)),
-                      blurRadius: 15,
-                      spreadRadius: 2,
-                    ),
-                  ],
-                ),
-                child: Icon(
-                  Icons.search_rounded,
-                  color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-                  size: 40,
-                ),
-              ).animate(
-                onPlay: (controller) => controller.repeat(reverse: true),
-              ).scale(duration: 1500.ms, curve: Curves.elasticOut),
-              const SizedBox(height: 30),
-              Text(
-                AppLocalizations.of(context)!.translate('discovering_people'),
-                style: TextStyle(
-                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 15),
-              SizedBox(
-                width: 200,
-                child: LinearProgressIndicator(
-                  backgroundColor: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
-                  valueColor: AlwaysStoppedAnimation<Color>(
-                      themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : Colors.white.withOpacity(0.8)
-                  ),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildEnhancedErrorState(BuildContext context, String message) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
       body: Container(
@@ -155,47 +74,153 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.1),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 120,
-                  height: 120,
+                  width: screenWidth * 0.2,
+                  height: screenWidth * 0.2,
                   decoration: BoxDecoration(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.1) : Colors.white.withOpacity(0.1),
+                    gradient: themeProvider.isDarkMode
+                        ? const LinearGradient(
+                      colors: [AppColors.darkCard, AppColors.darkSurface],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
+                        : const LinearGradient(
+                      colors: [Colors.white, Color(0xFFE3F2FD)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(screenWidth * 0.05),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (themeProvider.isDarkMode
+                            ? Colors.white.withOpacity(0.1)
+                            : Colors.white.withOpacity(0.3)),
+                        blurRadius: 15,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.search_rounded,
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText
+                        : AppColors.primaryColor,
+                    size: screenWidth * 0.1,
+                  ),
+                ).animate(
+                  onPlay: (controller) => controller.repeat(reverse: true),
+                ).scale(duration: 1500.ms, curve: Curves.elasticOut),
+                SizedBox(height: screenWidth * 0.08),
+                Text(
+                  AppLocalizations.of(context)!.translate('discovering_people'),
+                  style: TextStyle(
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText
+                        : Colors.white,
+                    fontSize: screenWidth * 0.05,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: screenWidth * 0.04),
+                SizedBox(
+                  width: screenWidth * 0.5,
+                  child: LinearProgressIndicator(
+                    backgroundColor: themeProvider.isDarkMode
+                        ? AppColors.darkText.withOpacity(0.2)
+                        : Colors.white.withOpacity(0.2),
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                        themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.8)
+                            : Colors.white.withOpacity(0.8)),
+                    borderRadius: BorderRadius.circular(screenWidth * 0.02),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedErrorState(BuildContext context, String message) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          gradient: themeProvider.isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+              : const LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(screenWidth * 0.05),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: screenWidth * 0.3,
+                  height: screenWidth * 0.3,
+                  decoration: BoxDecoration(
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText.withOpacity(0.1)
+                        : Colors.white.withOpacity(0.1),
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
-                        width: 2
-                    ),
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.2)
+                            : Colors.white.withOpacity(0.2),
+                        width: 2),
                   ),
                   child: Icon(
                     Icons.error_outline_rounded,
-                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-                    size: 50,
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText
+                        : Colors.white,
+                    size: screenWidth * 0.12,
                   ),
                 ).animate().shake(duration: 600.ms),
-                const SizedBox(height: 30),
+                SizedBox(height: screenWidth * 0.08),
                 Text(
                   AppLocalizations.of(context)!.translate('connection_issue'),
                   style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-                    fontSize: 24,
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText
+                        : Colors.white,
+                    fontSize: screenWidth * 0.06,
                     fontWeight: FontWeight.w700,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 15),
+                SizedBox(height: screenWidth * 0.04),
                 Text(
                   message,
                   style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70,
-                    fontSize: 16,
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText.withOpacity(0.7)
+                        : Colors.white70,
+                    fontSize: screenWidth * 0.04,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 30),
+                SizedBox(height: screenWidth * 0.08),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -204,17 +229,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         context.read<ExploreCubit>().loadUsers();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-                        foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+                        backgroundColor: themeProvider.isDarkMode
+                            ? AppColors.darkCard
+                            : Colors.white,
+                        foregroundColor: themeProvider.isDarkMode
+                            ? AppColors.darkText
+                            : AppColors.primaryColor,
+                        padding: EdgeInsets.symmetric(
+                            horizontal: screenWidth * 0.08,
+                            vertical: screenWidth * 0.04),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
+                          borderRadius: BorderRadius.circular(screenWidth * 0.04),
                         ),
                         elevation: 5,
                       ),
                       child: Text(
                         AppLocalizations.of(context)!.translate('try_again'),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: screenWidth * 0.04),
                       ),
                     ),
                   ],
@@ -229,74 +262,96 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   Widget _buildEnhancedEmptyState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 150,
-            height: 150,
-            decoration: BoxDecoration(
-              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.1) : Colors.white.withOpacity(0.1),
-              shape: BoxShape.circle,
-              border: Border.all(
-                  color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
-                  width: 2
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.1),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: screenWidth * 0.4,
+              height: screenWidth * 0.4,
+              decoration: BoxDecoration(
+                color: themeProvider.isDarkMode
+                    ? AppColors.darkText.withOpacity(0.1)
+                    : Colors.white.withOpacity(0.1),
+                shape: BoxShape.circle,
+                border: Border.all(
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText.withOpacity(0.2)
+                        : Colors.white.withOpacity(0.2),
+                    width: 2),
+              ),
+              child: Icon(
+                Icons.people_outline_rounded,
+                color: themeProvider.isDarkMode
+                    ? AppColors.darkText
+                    : Colors.white,
+                size: screenWidth * 0.15,
+              ),
+            ).animate().scale(duration: 800.ms),
+            SizedBox(height: screenWidth * 0.08),
+            Text(
+              AppLocalizations.of(context)!.translate('no_users_found'),
+              style: TextStyle(
+                color: themeProvider.isDarkMode
+                    ? AppColors.darkText
+                    : Colors.white,
+                fontSize: screenWidth * 0.06,
+                fontWeight: FontWeight.w700,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: screenWidth * 0.04),
+            Text(
+              AppLocalizations.of(context)!.translate('adjust_search_message'),
+              style: TextStyle(
+                color: themeProvider.isDarkMode
+                    ? AppColors.darkText.withOpacity(0.7)
+                    : Colors.white70,
+                fontSize: screenWidth * 0.04,
+                height: 1.5,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            SizedBox(height: screenWidth * 0.08),
+            ElevatedButton(
+              onPressed: () {
+                _searchController.clear();
+                context.read<ExploreCubit>().clearFilters();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: themeProvider.isDarkMode
+                    ? AppColors.darkCard
+                    : Colors.white,
+                foregroundColor: themeProvider.isDarkMode
+                    ? AppColors.darkText
+                    : AppColors.primaryColor,
+                padding: EdgeInsets.symmetric(
+                    horizontal: screenWidth * 0.08,
+                    vertical: screenWidth * 0.04),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(screenWidth * 0.04),
+                ),
+                elevation: 5,
+              ),
+              child: Text(
+                AppLocalizations.of(context)!.translate('clear_filters'),
+                style: TextStyle(
+                    fontWeight: FontWeight.w600, fontSize: screenWidth * 0.04),
               ),
             ),
-            child: Icon(
-              Icons.people_outline_rounded,
-              color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-              size: 60,
-            ),
-          ).animate().scale(duration: 800.ms),
-          const SizedBox(height: 30),
-          Text(
-            AppLocalizations.of(context)!.translate('no_users_found'),
-            style: TextStyle(
-              color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 15),
-          Text(
-            AppLocalizations.of(context)!.translate('adjust_search_message'),
-            style: TextStyle(
-              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70,
-              fontSize: 16,
-              height: 1.5,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 30),
-          ElevatedButton(
-            onPressed: () {
-              _searchController.clear();
-              context.read<ExploreCubit>().clearFilters();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-              foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-              padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(15),
-              ),
-              elevation: 5,
-            ),
-            child: Text(
-              AppLocalizations.of(context)!.translate('clear_filters'),
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildEnhancedHeader(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
     final parallaxOffset = _scrollOffset * 0.5;
 
     return Transform.translate(
@@ -305,12 +360,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-            colors: [AppColors.darkSurface.withOpacity(0.9), AppColors.darkBackground.withOpacity(0.7)],
+            colors: [
+              AppColors.darkSurface.withOpacity(0.9),
+              AppColors.darkBackground.withOpacity(0.7)
+            ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           )
               : LinearGradient(
-            colors: [AppColors.primaryColor.withOpacity(0.9), AppColors.secondaryColor.withOpacity(0.7)],
+            colors: [
+              AppColors.primaryColor.withOpacity(0.9),
+              AppColors.secondaryColor.withOpacity(0.7)
+            ],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -319,7 +380,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: (themeProvider.isDarkMode ? AppColors.darkSurface.withOpacity(0.3) : AppColors.primaryColor.withOpacity(0.3)),
+              color: (themeProvider.isDarkMode
+                  ? AppColors.darkSurface.withOpacity(0.3)
+                  : AppColors.primaryColor.withOpacity(0.3)),
               blurRadius: 20,
               offset: const Offset(0, 10),
             ),
@@ -328,39 +391,54 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: SafeArea(
           bottom: false,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            padding: EdgeInsets.symmetric(
+                horizontal: screenWidth * 0.05, vertical: screenWidth * 0.04),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      AppLocalizations.of(context)!.translate('explore'),
-                      style: TextStyle(
-                        color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                    ).animate().fadeIn(duration: 500.ms),
+                    Flexible(
+                      child: Text(
+                        AppLocalizations.of(context)!.translate('explore'),
+                        style: TextStyle(
+                          color: themeProvider.isDarkMode
+                              ? AppColors.darkText
+                              : Colors.white,
+                          fontSize: screenWidth * 0.07,
+                          fontWeight: FontWeight.bold,
+                          shadows: [
+                            Shadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ).animate().fadeIn(duration: 500.ms),
+                    ),
                     Container(
                       decoration: BoxDecoration(
-                        color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(15),
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.2)
+                            : Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(screenWidth * 0.04),
                         border: Border.all(
-                            color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3)
-                        ),
+                            color: themeProvider.isDarkMode
+                                ? AppColors.darkText.withOpacity(0.3)
+                                : Colors.white.withOpacity(0.3)),
                       ),
                       child: IconButton(
-                        icon: Icon(Icons.person_add_alt_1, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
-                        tooltip: AppLocalizations.of(context)!.translate('friend_requests'),
+                        icon: Icon(Icons.person_add_alt_1,
+                            color: themeProvider.isDarkMode
+                                ? AppColors.darkText
+                                : Colors.white),
+                        iconSize: screenWidth * 0.06,
+                        tooltip:
+                        AppLocalizations.of(context)!.translate('friend_requests'),
                         onPressed: () {
                           Navigator.push(
                             context,
@@ -373,23 +451,36 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     ).animate().scale(duration: 600.ms),
                   ],
                 ),
-                const SizedBox(height: 20),
-                Text(
-                  AppLocalizations.of(context)!.translate('discover_amazing_people'),
-                  style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.9) : Colors.white.withOpacity(0.9),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
-                const SizedBox(height: 8),
-                Text(
-                  AppLocalizations.of(context)!.translate('connect_with_skilled'),
-                  style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                  ),
-                ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
+                SizedBox(height: screenWidth * 0.05),
+                Flexible(
+                  child: Text(
+                    AppLocalizations.of(context)!
+                        .translate('discover_amazing_people'),
+                    style: TextStyle(
+                      color: themeProvider.isDarkMode
+                          ? AppColors.darkText.withOpacity(0.9)
+                          : Colors.white.withOpacity(0.9),
+                      fontSize: screenWidth * 0.045,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
+                ),
+                SizedBox(height: screenWidth * 0.02),
+                Flexible(
+                  child: Text(
+                    AppLocalizations.of(context)!.translate('connect_with_skilled'),
+                    style: TextStyle(
+                      color: themeProvider.isDarkMode
+                          ? AppColors.darkText.withOpacity(0.7)
+                          : Colors.white.withOpacity(0.7),
+                      fontSize: screenWidth * 0.035,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
+                ),
               ],
             ),
           ),
@@ -401,9 +492,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
 
     return Scaffold(
-      backgroundColor: themeProvider.isDarkMode ? AppColors.darkBackground : Colors.white,
+      backgroundColor:
+      themeProvider.isDarkMode ? AppColors.darkBackground : Colors.white,
       body: Container(
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
@@ -435,7 +528,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               slivers: [
                 // Enhanced Header with Parallax
                 SliverAppBar(
-                  expandedHeight: 180,
+                  expandedHeight: screenWidth * 0.5,
                   floating: false,
                   pinned: true,
                   flexibleSpace: FlexibleSpaceBar(
@@ -449,11 +542,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 // Search and Filters Section
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.all(20),
+                    padding: EdgeInsets.all(screenWidth * 0.05),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white.withOpacity(0.95),
-                        borderRadius: BorderRadius.circular(25),
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkCard
+                            : Colors.white.withOpacity(0.95),
+                        borderRadius: BorderRadius.circular(screenWidth * 0.06),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.1),
@@ -501,24 +596,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildUsersList(BuildContext context, ExploreLoaded state) {
     final exploreCubit = context.read<ExploreCubit>();
     final users = exploreCubit.filteredUsers;
+    final screenWidth = MediaQuery.of(context).size.width;
 
     if (users.isEmpty) {
       return SliverFillRemaining(
         child: Padding(
-          padding: const EdgeInsets.only(bottom: 100),
+          padding: EdgeInsets.only(bottom: screenWidth * 0.3),
           child: _buildEnhancedEmptyState(context),
         ),
       );
     }
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 100),
+      padding: EdgeInsets.fromLTRB(
+          screenWidth * 0.05, screenWidth * 0.03, screenWidth * 0.05, screenWidth * 0.3),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
               (context, index) {
             return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: EnhancedUserCard(user: users[index]),
+              padding: EdgeInsets.only(bottom: screenWidth * 0.04),
+              child: SimplifiedUserCard(user: users[index]),
             ).animate().scale(
               delay: (index * 100).ms,
               duration: 500.ms,
@@ -539,22 +636,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
   }
 }
 
-class EnhancedUserCard extends StatefulWidget {
+class SimplifiedUserCard extends StatefulWidget {
   final dynamic user;
 
-  const EnhancedUserCard({Key? key, required this.user}) : super(key: key);
+  const SimplifiedUserCard({Key? key, required this.user}) : super(key: key);
 
   @override
-  State<EnhancedUserCard> createState() => _EnhancedUserCardState();
+  State<SimplifiedUserCard> createState() => _SimplifiedUserCardState();
 }
 
-class _EnhancedUserCardState extends State<EnhancedUserCard> {
+class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   late Future<Map<String, bool>> _connectionStatusFuture;
 
   @override
   void initState() {
     super.initState();
-    // Load connection status immediately when card is created
     _connectionStatusFuture = _loadConnectionStatus();
   }
 
@@ -578,166 +674,130 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
     });
   }
 
+  void _navigateToUserDetails() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => UserDetailScreen(user: widget.user),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(25),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // User Info Row
-            Row(
-              children: [
-                _buildEnhancedProfileImage(widget.user.profileImage, size: 50),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.user.name,
-                        style: TextStyle(
-                          color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ).animate().slideX(begin: 0.5, duration: 300.ms).fadeIn(),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(Icons.location_on, size: 16, color: AppColors.accentColor),
-                          const SizedBox(width: 4),
-                          Text(
-                            widget.user.city ?? AppLocalizations.of(context)!.translate('unknown_location'),
-                            style: TextStyle(
-                              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ).animate().slideX(begin: 0.5, duration: 400.ms).fadeIn(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-
-            // Skills Section
-            _buildEnhancedSkillsSection(
-                context,
-                AppLocalizations.of(context)!.translate('skills_i_have'),
-                _getSkillsList(widget.user.skills)
-            ),
-            const SizedBox(height: 16),
-            _buildEnhancedSkillsSection(
-                context,
-                AppLocalizations.of(context)!.translate('skills_i_want'),
-                _getSkillsList(widget.user.desiredSkills ?? widget.user.skillsWantToLearn)
-            ),
-            const SizedBox(height: 20),
-
-            // Action Button with pre-loaded data
-            FutureBuilder<Map<String, bool>>(
-              future: _connectionStatusFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return _buildLoadingButton();
-                }
-
-                if (snapshot.hasError) {
-                  return _buildStatusButton(
-                      context,
-                      AppLocalizations.of(context)!.translate('error'),
-                      Colors.red
-                  );
-                }
-
-                final data = snapshot.data!;
-                final isConnected = data['isConnected']!;
-                final isPending = data['isPending']!;
-
-                if (isConnected) {
-                  return _buildStatusButton(
-                      context,
-                      AppLocalizations.of(context)!.translate('friends'),
-                      Colors.green
-                  );
-                }
-
-                if (isPending) {
-                  return _buildStatusButton(
-                      context,
-                      AppLocalizations.of(context)!.translate('pending'),
-                      Colors.orange
-                  );
-                }
-
-                return ElevatedButton(
-                  onPressed: () {
-                    context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(AppLocalizations.of(context)!.translate('friend_request_sent')),
-                        backgroundColor: AppColors.primaryColor,
-                        behavior: SnackBarBehavior.floating,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(15),
-                        ),
-                      ),
-                    );
-
-                    // Update the status after sending request
-                    _updateConnectionStatusAfterRequest();
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryColor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                    elevation: 5,
-                    shadowColor: AppColors.primaryColor.withOpacity(0.4),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.person_add_alt_1, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        AppLocalizations.of(context)!.translate('connect'),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ).animate().scale(duration: 500.ms);
-              },
+    return GestureDetector(
+      onTap: _navigateToUserDetails,
+      child: Container(
+        decoration: BoxDecoration(
+          color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+          borderRadius: BorderRadius.circular(screenWidth * 0.04),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
             ),
           ],
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(screenWidth * 0.04),
+          child: Column(
+            children: [
+              // Top Section - Profile Image and Name
+              Row(
+                children: [
+                  // Smaller Profile Image
+                  _buildEnhancedProfileImage(widget.user.profileImage,
+                      size: screenWidth * 0.12),
+                  SizedBox(width: screenWidth * 0.04),
+
+                  // User Name and Location
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.user.name,
+                          style: TextStyle(
+                            color: themeProvider.isDarkMode
+                                ? AppColors.darkText
+                                : AppColors.darkBlue,
+                            fontSize: screenWidth * 0.045,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        SizedBox(height: screenWidth * 0.01),
+                        Text(
+                          widget.user.city ?? AppLocalizations.of(context)!.translate('unknown_location'),
+                          style: TextStyle(
+                            color: themeProvider.isDarkMode
+                                ? AppColors.darkText.withOpacity(0.6)
+                                : Colors.grey.shade600,
+                            fontSize: screenWidth * 0.035,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+
+              SizedBox(height: screenWidth * 0.04),
+
+              // Bottom Section - Connect Button
+              FutureBuilder<Map<String, bool>>(
+                future: _connectionStatusFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return _buildLoadingButton(screenWidth);
+                  }
+
+                  if (snapshot.hasError) {
+                    return _buildStatusButton(
+                        context,
+                        AppLocalizations.of(context)!.translate('error'),
+                        Colors.red,
+                        screenWidth);
+                  }
+
+                  final data = snapshot.data!;
+                  final isConnected = data['isConnected']!;
+                  final isPending = data['isPending']!;
+
+                  if (isConnected) {
+                    return _buildStatusButton(
+                        context,
+                        AppLocalizations.of(context)!.translate('friends'),
+                        Colors.green,
+                        screenWidth);
+                  }
+
+                  if (isPending) {
+                    return _buildStatusButton(
+                        context,
+                        AppLocalizations.of(context)!.translate('pending'),
+                        Colors.orange,
+                        screenWidth);
+                  }
+
+                  return _buildConnectButton(context, screenWidth);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildEnhancedProfileImage(String? profileImageUrl, {double size = 50}) {
+  Widget _buildEnhancedProfileImage(String? profileImageUrl, {required double size}) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final imageProvider = _getProfileImage(profileImageUrl);
 
@@ -745,29 +805,25 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: AppColors.primaryColor.withOpacity(0.3),
-          width: 3,
+          color: AppColors.primaryColor.withOpacity(0.2),
+          width: 1.5,
         ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
       child: CircleAvatar(
         radius: size,
-        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+        backgroundColor:
+        themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade100,
         child: imageProvider != null
             ? CircleAvatar(
-          radius: size - 2,
-          backgroundColor: themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade300,
+          radius: size - 1,
+          backgroundColor: themeProvider.isDarkMode
+              ? AppColors.darkSurface
+              : Colors.grey.shade200,
           backgroundImage: imageProvider,
         )
             : Container(
-          width: (size - 2) * 2,
-          height: (size - 2) * 2,
+          width: (size - 1) * 2,
+          height: (size - 1) * 2,
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [AppColors.primaryColor, AppColors.secondaryColor],
@@ -776,7 +832,8 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
             ),
             shape: BoxShape.circle,
           ),
-          child: Icon(Icons.person, color: Colors.white, size: size * 0.6),
+          child: Icon(Icons.person,
+              color: Colors.white, size: size * 0.5),
         ),
       ),
     );
@@ -791,132 +848,90 @@ class _EnhancedUserCardState extends State<EnhancedUserCard> {
     return null;
   }
 
-  Widget _buildEnhancedSkillsSection(BuildContext context, String title, List<String> skills) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
-
-    if (skills.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
-        ).animate().slideX(begin: 0.3, duration: 300.ms).fadeIn(),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: skills.take(4).toList().asMap().entries.map((entry) {
-            final index = entry.key;
-            final skill = entry.value;
-            return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryColor.withOpacity(0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Text(
-                skill,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ).animate().scale(
-              delay: (index * 100).ms,
-              duration: 400.ms,
-            );
-          }).toList(),
-        ),
-        if (skills.length > 4)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${AppLocalizations.of(context)!.translate('more_skills').replaceAll('{count}', (skills.length - 4).toString())}',              style: TextStyle(
-              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
-              fontSize: 12,
-              fontStyle: FontStyle.italic,
-            ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildLoadingButton() {
+  Widget _buildLoadingButton(double screenWidth) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
 
     return Container(
-      height: 50,
+      width: double.infinity,
+      height: screenWidth * 0.12,
       decoration: BoxDecoration(
-        color: themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(15),
+        color: themeProvider.isDarkMode
+            ? AppColors.darkSurface
+            : Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(screenWidth * 0.03),
       ),
-      child: const Center(
+      child: Center(
         child: SizedBox(
-          width: 20,
-          height: 20,
+          width: screenWidth * 0.05,
+          height: screenWidth * 0.05,
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
       ),
     );
   }
 
-  Widget _buildStatusButton(BuildContext context, String text, Color color) {
+  Widget _buildStatusButton(
+      BuildContext context, String text, Color color, double screenWidth) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
 
     return Container(
-      height: 50,
+      width: double.infinity,
+      height: screenWidth * 0.12,
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: color.withOpacity(0.3)),
+        borderRadius: BorderRadius.circular(screenWidth * 0.03),
+        border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Center(
         child: Text(
           text,
           style: TextStyle(
             color: color,
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+            fontSize: screenWidth * 0.04,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),
     );
   }
 
-  List<String> _getSkillsList(dynamic skillsData) {
-    if (skillsData == null) {
-      return [];
-    } else if (skillsData is List<String>) {
-      return skillsData;
-    } else if (skillsData is String) {
-      if (skillsData.isNotEmpty) {
-        return skillsData.split(',').map((skill) => skill.trim()).toList();
-      } else {
-        return [];
-      }
-    } else if (skillsData is List) {
-      return skillsData.map((item) => item.toString()).toList().cast<String>();
-    } else {
-      return [];
-    }
+  Widget _buildConnectButton(BuildContext context, double screenWidth) {
+    return SizedBox(
+      width: double.infinity,
+      height: screenWidth * 0.12,
+      child: ElevatedButton(
+        onPressed: () {
+          context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(AppLocalizations.of(context)!.translate('friend_request_sent')),
+              backgroundColor: AppColors.primaryColor,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(screenWidth * 0.03),
+              ),
+            ),
+          );
+
+          _updateConnectionStatusAfterRequest();
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primaryColor,
+          foregroundColor: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(screenWidth * 0.03),
+          ),
+          elevation: 3,
+          shadowColor: AppColors.primaryColor.withOpacity(0.3),
+        ),
+        child: Text(
+          AppLocalizations.of(context)!.translate('connect'),
+          style: TextStyle(
+            fontSize: screenWidth * 0.045,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
   }
 }
