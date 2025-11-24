@@ -66,20 +66,7 @@ class FirebaseUserService {
     }
   }
 
-  Future<List<String>> getAvailableCities() async {
-    try {
-      final users = await getAllUsers();
-      final cities = users
-          .map((user) => user.city)
-          .where((city) => city.isNotEmpty)
-          .toSet()
-          .toList();
-      return cities..sort();
-    } catch (e) {
-      print('Error fetching cities: $e');
-      return [];
-    }
-  }
+
 
   Future<List<String>> getAvailableSkills() async {
     try {

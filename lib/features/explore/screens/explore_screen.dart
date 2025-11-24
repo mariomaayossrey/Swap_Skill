@@ -26,6 +26,44 @@ class _ExploreScreenState extends State<ExploreScreen> {
   double _scrollOffset = 0.0;
   bool _isRefreshing = false;
 
+  // Responsive breakpoints
+  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
+  bool _isMediumMobile(BuildContext context) => MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
+  bool _isLargeMobile(BuildContext context) => MediaQuery.of(context).size.width >= 400 && MediaQuery.of(context).size.width < 600;
+  bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600;
+
+  // Responsive scaling
+  double _getScaleFactor(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    if (width < 360) return 0.85;
+    if (width < 400) return 0.9;
+    if (width < 600) return 1.0;
+    return 1.2;
+  }
+
+  double _getVerticalSpacing(BuildContext context) {
+    final scale = _getScaleFactor(context);
+    if (_isSmallMobile(context)) return 12.0 * scale;
+    if (_isMediumMobile(context)) return 16.0 * scale;
+    if (_isLargeMobile(context)) return 20.0 * scale;
+    return 24.0 * scale;
+  }
+
+  double _getHorizontalSpacing(BuildContext context) {
+    final scale = _getScaleFactor(context);
+    if (_isSmallMobile(context)) return 10.0 * scale;
+    if (_isMediumMobile(context)) return 12.0 * scale;
+    if (_isLargeMobile(context)) return 16.0 * scale;
+    return 20.0 * scale;
+  }
+
+  EdgeInsets _getScreenPadding(BuildContext context) {
+    if (_isSmallMobile(context)) return const EdgeInsets.all(16.0);
+    if (_isMediumMobile(context)) return const EdgeInsets.all(18.0);
+    if (_isLargeMobile(context)) return const EdgeInsets.all(20.0);
+    return const EdgeInsets.all(24.0);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -57,6 +95,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final screenWidth = MediaQuery.of(context).size.width;
+    final scale = _getScaleFactor(context);
 
     return Scaffold(
       body: Container(
@@ -124,7 +163,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText
                         : Colors.white,
-                    fontSize: screenWidth * 0.05,
+                    fontSize: screenWidth * 0.05 * scale,
                     fontWeight: FontWeight.w600,
                   ),
                   textAlign: TextAlign.center,
@@ -154,6 +193,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildEnhancedErrorState(BuildContext context, String message) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final screenWidth = MediaQuery.of(context).size.width;
+    final scale = _getScaleFactor(context);
 
     return Scaffold(
       body: Container(
@@ -207,7 +247,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText
                         : Colors.white,
-                    fontSize: screenWidth * 0.06,
+                    fontSize: screenWidth * 0.06 * scale,
                     fontWeight: FontWeight.w700,
                   ),
                   textAlign: TextAlign.center,
@@ -219,7 +259,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText.withOpacity(0.7)
                         : Colors.white70,
-                    fontSize: screenWidth * 0.04,
+                    fontSize: screenWidth * 0.04 * scale,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -250,7 +290,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         AppLocalizations.of(context)!.translate('try_again'),
                         style: TextStyle(
                             fontWeight: FontWeight.w600,
-                            fontSize: screenWidth * 0.04),
+                            fontSize: screenWidth * 0.04 * scale),
                       ),
                     ),
                   ],
@@ -266,6 +306,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildEnhancedEmptyState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final screenWidth = MediaQuery.of(context).size.width;
+    final scale = _getScaleFactor(context);
 
     return Center(
       child: Padding(
@@ -302,7 +343,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 color: themeProvider.isDarkMode
                     ? AppColors.darkText
                     : Colors.white,
-                fontSize: screenWidth * 0.06,
+                fontSize: screenWidth * 0.06 * scale,
                 fontWeight: FontWeight.w700,
               ),
               textAlign: TextAlign.center,
@@ -314,7 +355,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 color: themeProvider.isDarkMode
                     ? AppColors.darkText.withOpacity(0.7)
                     : Colors.white70,
-                fontSize: screenWidth * 0.04,
+                fontSize: screenWidth * 0.04 * scale,
                 height: 1.5,
               ),
               textAlign: TextAlign.center,
@@ -343,7 +384,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
               child: Text(
                 AppLocalizations.of(context)!.translate('clear_filters'),
                 style: TextStyle(
-                    fontWeight: FontWeight.w600, fontSize: screenWidth * 0.04),
+                    fontWeight: FontWeight.w600,
+                    fontSize: screenWidth * 0.04 * scale),
               ),
             ),
           ],
@@ -355,6 +397,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget _buildEnhancedHeader(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final screenWidth = MediaQuery.of(context).size.width;
+    final scale = _getScaleFactor(context);
     final parallaxOffset = _scrollOffset * 0.5;
 
     return Transform.translate(
@@ -395,7 +438,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
           bottom: false,
           child: Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: screenWidth * 0.05, vertical: screenWidth * 0.04),
+                horizontal: screenWidth * 0.05,
+                vertical: screenWidth * 0.04),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -409,7 +453,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           color: themeProvider.isDarkMode
                               ? AppColors.darkText
                               : Colors.white,
-                          fontSize: screenWidth * 0.07,
+                          fontSize: screenWidth * 0.07 * scale,
                           fontWeight: FontWeight.bold,
                           shadows: [
                             Shadow(
@@ -463,7 +507,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       color: themeProvider.isDarkMode
                           ? AppColors.darkText.withOpacity(0.9)
                           : Colors.white.withOpacity(0.9),
-                      fontSize: screenWidth * 0.045,
+                      fontSize: screenWidth * 0.045 * scale,
                       fontWeight: FontWeight.w500,
                     ),
                     maxLines: 2,
@@ -478,7 +522,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       color: themeProvider.isDarkMode
                           ? AppColors.darkText.withOpacity(0.7)
                           : Colors.white.withOpacity(0.7),
-                      fontSize: screenWidth * 0.035,
+                      fontSize: screenWidth * 0.035 * scale,
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -531,7 +575,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               slivers: [
                 // Enhanced Header with Parallax
                 SliverAppBar(
-                  expandedHeight: screenWidth * 0.5,
+                  expandedHeight: _isSmallMobile(context) ? screenWidth * 0.4 : screenWidth * 0.5,
                   automaticallyImplyLeading: false,
                   floating: false,
                   pinned: true,
@@ -613,7 +657,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(
-          screenWidth * 0.05, screenWidth * 0.03, screenWidth * 0.05, screenWidth * 0.3),
+          screenWidth * 0.05,
+          screenWidth * 0.03,
+          screenWidth * 0.05,
+          screenWidth * 0.3),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
               (context, index) {
@@ -651,6 +698,11 @@ class SimplifiedUserCard extends StatefulWidget {
 
 class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   late Future<Map<String, bool>> _connectionStatusFuture;
+
+  // Responsive breakpoints
+  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
+  bool _isMediumMobile(BuildContext context) => MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
+  bool _isLargeMobile(BuildContext context) => MediaQuery.of(context).size.width >= 400 && MediaQuery.of(context).size.width < 600;
 
   @override
   void initState() {
@@ -713,9 +765,12 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
               // Top Section - Profile Image and Name
               Row(
                 children: [
-                  // Smaller Profile Image
-                  _buildEnhancedProfileImage(widget.user.profileImage,
-                      size: screenWidth * 0.12),
+                  // Responsive Profile Image
+                  _buildEnhancedProfileImage(
+                      widget.user.profileImage,
+                      size: _isSmallMobile(context) ? screenWidth * 0.10 :
+                      (_isMediumMobile(context) ? screenWidth * 0.11 : screenWidth * 0.12)
+                  ),
                   SizedBox(width: screenWidth * 0.04),
 
                   // User Name and Location
@@ -729,24 +784,15 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                             color: themeProvider.isDarkMode
                                 ? AppColors.darkText
                                 : AppColors.darkBlue,
-                            fontSize: screenWidth * 0.045,
+                            fontSize: _isSmallMobile(context) ? screenWidth * 0.04 :
+                            (_isMediumMobile(context) ? screenWidth * 0.042 : screenWidth * 0.045),
                             fontWeight: FontWeight.w600,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         SizedBox(height: screenWidth * 0.01),
-                        Text(
-                          widget.user.city ?? AppLocalizations.of(context)!.translate('unknown_location'),
-                          style: TextStyle(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.6)
-                                : Colors.grey.shade600,
-                            fontSize: screenWidth * 0.035,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+
                       ],
                     ),
                   ),
@@ -837,7 +883,8 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
             shape: BoxShape.circle,
           ),
           child: Icon(Icons.person,
-              color: Colors.white, size: size * 0.5),
+              color: Colors.white,
+              size: size * 0.5),
         ),
       ),
     );
@@ -892,7 +939,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
 
     return Container(
       width: double.infinity,
-      height: screenWidth * 0.12,
+      height: _isSmallMobile(context) ? screenWidth * 0.10 : screenWidth * 0.12,
       decoration: BoxDecoration(
         color: themeProvider.isDarkMode
             ? AppColors.darkSurface
@@ -915,7 +962,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
 
     return Container(
       width: double.infinity,
-      height: screenWidth * 0.12,
+      height: _isSmallMobile(context) ? screenWidth * 0.10 : screenWidth * 0.12,
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(screenWidth * 0.03),
@@ -926,7 +973,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
           text,
           style: TextStyle(
             color: color,
-            fontSize: screenWidth * 0.04,
+            fontSize: _isSmallMobile(context) ? screenWidth * 0.035 : screenWidth * 0.04,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -937,7 +984,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   Widget _buildConnectButton(BuildContext context, double screenWidth) {
     return SizedBox(
       width: double.infinity,
-      height: screenWidth * 0.12,
+      height: _isSmallMobile(context) ? screenWidth * 0.10 : screenWidth * 0.12,
       child: ElevatedButton(
         onPressed: () {
           context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
@@ -966,7 +1013,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
         child: Text(
           AppLocalizations.of(context)!.translate('connect'),
           style: TextStyle(
-            fontSize: screenWidth * 0.045,
+            fontSize: _isSmallMobile(context) ? screenWidth * 0.04 : screenWidth * 0.045,
             fontWeight: FontWeight.w600,
           ),
         ),

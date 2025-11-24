@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
+import 'package:swapskill/features/explore/screens/user_detail_screen.dart';
 import '../../../core/constants/colors.dart';
 import '../../../core/constants/styles.dart';
 import '../../../features/chat/cubit/chat_cubit.dart';
@@ -14,11 +15,14 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/theme_provider.dart';
 
 class FriendRequestsScreen extends StatelessWidget {
-  const FriendRequestsScreen({Key? key}) : super(key: key);
+  final dynamic user;
+  const FriendRequestsScreen({Key? key, this.user}) : super(key: key);
 
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+
+
 
     return Scaffold(
       body: Container(
@@ -181,9 +185,12 @@ class FriendRequestsScreen extends StatelessWidget {
                   Navigator.pop(context);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isDarkMode ? AppColors.darkCard : Colors.white,
-                  foregroundColor: isDarkMode ? Colors.white : AppColors.primaryColor,
-                  padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+                  backgroundColor: isDarkMode ? AppColors.darkCard : Colors
+                      .white,
+                  foregroundColor: isDarkMode ? Colors.white : AppColors
+                      .primaryColor,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 30, vertical: 15),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(15),
                   ),
@@ -201,10 +208,15 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildEnhancedRequestCard(DocumentSnapshot request, UserModel user, BuildContext context) {
+
+
+  Widget _buildEnhancedRequestCard(DocumentSnapshot request, UserModel user,
+      BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final currentUserId = (context.read<AuthCubit>().state as AuthAuthenticated).user.id;
+    final currentUserId = (context
+        .read<AuthCubit>()
+        .state as AuthAuthenticated).user.id;
     final requestId = request.id;
     final senderId = request['senderId'];
 
@@ -228,7 +240,8 @@ class FriendRequestsScreen extends StatelessWidget {
             // User Info Section
             Row(
               children: [
-                _buildEnhancedProfileImage(user.profileImageUrl, size: 60, isDarkMode: isDarkMode),
+                _buildEnhancedProfileImage(
+                    user.profileImageUrl, size: 60, isDarkMode: isDarkMode),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -237,14 +250,16 @@ class FriendRequestsScreen extends StatelessWidget {
                       Text(
                         user.username!,
                         style: TextStyle(
-                          color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                          color: isDarkMode ? AppColors.darkText : AppColors
+                              .darkBlue,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ).animate().slideX(begin: 0.5, duration: 300.ms).fadeIn(),
                       const SizedBox(height: 6),
                       Text(
-                        AppLocalizations.of(context)!.translate('wants_to_connect'),
+                        AppLocalizations.of(context)!.translate(
+                            'wants_to_connect'),
                         style: TextStyle(
                           color: isDarkMode
                               ? AppColors.darkText.withOpacity(0.7)
@@ -253,14 +268,22 @@ class FriendRequestsScreen extends StatelessWidget {
                         ),
                       ).animate().slideX(begin: 0.5, duration: 400.ms).fadeIn(),
                       const SizedBox(height: 8),
-                      Text(
-                        AppLocalizations.of(context)!.translate('tap_to_view_profile'),
-                        style: TextStyle(
-                          color: isDarkMode
-                              ? AppColors.primaryColor.withOpacity(0.5)
-                              : AppColors.primaryColor.withOpacity(0.7),
-                          fontSize: 12,
-                          fontStyle: FontStyle.italic,
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(context, MaterialPageRoute(
+                            builder: (_) =>  UserDetailScreen(user: user,),
+                          ),);
+                        },
+                        child: Text(
+                          AppLocalizations.of(context)!.translate(
+                              'tap_to_view_profile'),
+                          style: TextStyle(
+                            color: isDarkMode
+                                ? AppColors.primaryColor.withOpacity(0.5)
+                                : AppColors.primaryColor.withOpacity(0.7),
+                            fontSize: 12,
+                            fontStyle: FontStyle.italic,
+                          ),
                         ),
                       ),
                     ],
@@ -271,7 +294,8 @@ class FriendRequestsScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // Skills Preview (if available)
-            _buildSkillsPreview(context, _getSkillsList(user.skills), isDarkMode),
+            _buildSkillsPreview(
+                context, _getSkillsList(user.skills), isDarkMode),
 
             const SizedBox(height: 20),
 
@@ -285,7 +309,8 @@ class FriendRequestsScreen extends StatelessWidget {
                     icon: Icons.check_rounded,
                     color: Colors.green,
                     onPressed: () async {
-                      await _acceptFriendRequest(context, requestId, senderId, currentUserId);
+                      await _acceptFriendRequest(
+                          context, requestId, senderId, currentUserId);
                     },
                     isDarkMode: isDarkMode,
                   ),
@@ -312,7 +337,8 @@ class FriendRequestsScreen extends StatelessWidget {
     ).animate().scale(duration: 500.ms).fadeIn();
   }
 
-  Widget _buildEnhancedProfileImage(String? profileImageUrl, {double size = 50, required bool isDarkMode}) {
+  Widget _buildEnhancedProfileImage(String? profileImageUrl,
+      {double size = 50, required bool isDarkMode}) {
     final imageProvider = _getProfileImage(profileImageUrl);
 
     return Container(
@@ -338,7 +364,8 @@ class FriendRequestsScreen extends StatelessWidget {
         child: imageProvider != null
             ? CircleAvatar(
           radius: size - 2,
-          backgroundColor: isDarkMode ? AppColors.darkCard : Colors.grey.shade300,
+          backgroundColor: isDarkMode ? AppColors.darkCard : Colors.grey
+              .shade300,
           backgroundImage: imageProvider,
         )
             : Container(
@@ -391,7 +418,8 @@ class FriendRequestsScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildSkillsPreview(BuildContext context, List<String> skills, bool isDarkMode) {
+  Widget _buildSkillsPreview(BuildContext context, List<String> skills,
+      bool isDarkMode) {
     if (skills.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -413,7 +441,10 @@ class FriendRequestsScreen extends StatelessWidget {
         Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: displayedSkills.asMap().entries.map((entry) {
+          children: displayedSkills
+              .asMap()
+              .entries
+              .map((entry) {
             final index = entry.key;
             final skill = entry.value;
             return Container(
@@ -447,7 +478,8 @@ class FriendRequestsScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              AppLocalizations.of(context)!.translate('more_skills').replaceAll('{count}', (skills.length - 3).toString()),
+              AppLocalizations.of(context)!.translate('more_skills').replaceAll(
+                  '{count}', (skills.length - 3).toString()),
               style: TextStyle(
                 color: isDarkMode
                     ? AppColors.darkText.withOpacity(0.7)
@@ -529,7 +561,8 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _acceptFriendRequest(BuildContext context, String requestId, String senderId, String currentUserId) async {
+  Future<void> _acceptFriendRequest(BuildContext context, String requestId,
+      String senderId, String currentUserId) async {
     try {
       await FriendRequestRepository().acceptFriendRequest(
         requestId,
@@ -539,7 +572,8 @@ class FriendRequestsScreen extends StatelessWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.translate('friend_requests.request_accepted')),
+          content: Text(AppLocalizations.of(context)!.translate(
+              'friend_requests.request_accepted')),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -550,11 +584,11 @@ class FriendRequestsScreen extends StatelessWidget {
 
       final roomId = await context.read<ChatCubit>().startChat(senderId);
       Navigator.pushNamed(context, '/chat-room', arguments: roomId);
-
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${AppLocalizations.of(context)!.translate('error_accepting')}: $e'),
+          content: Text('${AppLocalizations.of(context)!.translate(
+              'error_accepting')}: $e'),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -565,7 +599,8 @@ class FriendRequestsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _declineFriendRequest(BuildContext context, String requestId) async {
+  Future<void> _declineFriendRequest(BuildContext context,
+      String requestId) async {
     try {
       await FirebaseFirestore.instance
           .collection('friend_requests')
@@ -585,7 +620,8 @@ class FriendRequestsScreen extends StatelessWidget {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${AppLocalizations.of(context)!.translate('error_declining')}: $e'),
+          content: Text('${AppLocalizations.of(context)!.translate(
+              'error_declining')}: $e'),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -600,7 +636,9 @@ class FriendRequestsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final currentUserId = (context.read<AuthCubit>().state as AuthAuthenticated).user.id;
+    final currentUserId = (context
+        .read<AuthCubit>()
+        .state as AuthAuthenticated).user.id;
 
     return Scaffold(
       backgroundColor: isDarkMode ? AppColors.darkBackground : Colors.white,
@@ -633,7 +671,10 @@ class FriendRequestsScreen extends StatelessWidget {
                     end: Alignment.bottomCenter,
                   )
                       : LinearGradient(
-                    colors: [AppColors.primaryColor.withOpacity(0.9), AppColors.secondaryColor.withOpacity(0.7)],
+                    colors: [
+                      AppColors.primaryColor.withOpacity(0.9),
+                      AppColors.secondaryColor.withOpacity(0.7)
+                    ],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
@@ -651,16 +692,20 @@ class FriendRequestsScreen extends StatelessWidget {
                   ],
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 16),
                   child: Row(
                     children: [
                       IconButton(
-                        icon: Icon(Icons.arrow_back_rounded, color: isDarkMode ? AppColors.darkText : Colors.white),
+                        icon: Icon(Icons.arrow_back_rounded,
+                            color: isDarkMode ? AppColors.darkText : Colors
+                                .white),
                         onPressed: () => Navigator.pop(context),
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        AppLocalizations.of(context)!.translate('friend_requests'),
+                        AppLocalizations.of(context)!.translate(
+                            'friend_requests'),
                         style: TextStyle(
                           color: isDarkMode ? AppColors.darkText : Colors.white,
                           fontSize: 24,
@@ -706,9 +751,11 @@ class FriendRequestsScreen extends StatelessWidget {
                         final senderId = request['senderId'];
 
                         return FutureBuilder<UserModel>(
-                          future: FriendRequestRepository().getUserById(senderId),
+                          future: FriendRequestRepository().getUserById(
+                              senderId),
                           builder: (context, userSnapshot) {
-                            if (userSnapshot.connectionState == ConnectionState.waiting) {
+                            if (userSnapshot.connectionState ==
+                                ConnectionState.waiting) {
                               return _buildRequestSkeleton(isDarkMode);
                             }
 
@@ -717,7 +764,8 @@ class FriendRequestsScreen extends StatelessWidget {
                             }
 
                             final user = userSnapshot.data!;
-                            return _buildEnhancedRequestCard(request, user, context);
+                            return _buildEnhancedRequestCard(
+                                request, user, context);
                           },
                         );
                       },
@@ -776,3 +824,4 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 }
+

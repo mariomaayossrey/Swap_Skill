@@ -18,19 +18,64 @@ import 'package:swapskill/features/profile/screens/profile_screen.dart' as profi
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 
-
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  // Mobile-optimized responsive sizing methods
+  double _getMobileWidth(BuildContext context, {double percentage = 1.0}) {
+    return MediaQuery.of(context).size.width * percentage;
+  }
+
+  double _getMobileHeight(BuildContext context, {double percentage = 0.1}) {
+    return MediaQuery.of(context).size.height * percentage;
+  }
+
+  double _getMobileFontSize(BuildContext context, {double baseSize = 14}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+    final double screenHeight = MediaQuery.of(context).size.height;
+
+    // Scale font size based on screen width
+    if (screenWidth < 360) return baseSize * 0.9; // Small phones
+    if (screenWidth < 400) return baseSize * 0.95; // Medium phones
+    return baseSize; // Normal phones
+  }
+
+  double _getMobileIconSize(BuildContext context, {double baseSize = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return baseSize * 0.9;
+    if (screenWidth < 400) return baseSize * 0.95;
+    return baseSize;
+  }
+
+  double _getMobilePadding(BuildContext context, {double basePadding = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return basePadding * 0.8;
+    if (screenWidth < 400) return basePadding * 0.9;
+    return basePadding;
+  }
+
+  // Get screen dimensions for mobile
+  double _getScreenWidth(BuildContext context) => MediaQuery.of(context).size.width;
+  double _getScreenHeight(BuildContext context) => MediaQuery.of(context).size.height;
+
+  // Check if it's a small mobile device
+  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
+  bool _isMediumMobile(BuildContext context) =>
+      MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
 
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600 && MediaQuery.of(context).size.width < 1000;
+    final screenWidth = _getScreenWidth(context);
+    final screenHeight = _getScreenHeight(context);
+    final isSmallMobile = _isSmallMobile(context);
 
     return Scaffold(
       body: Container(
-        width: double.infinity,
-        height: double.infinity,
+        width: screenWidth,
+        height: screenHeight,
         decoration: BoxDecoration(
           gradient: isDarkMode
               ? LinearGradient(
@@ -49,8 +94,8 @@ class HomeScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 80,
-                height: 80,
+                width: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
+                height: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
                 decoration: BoxDecoration(
                   gradient: isDarkMode
                       ? const LinearGradient(
@@ -77,23 +122,26 @@ class HomeScreen extends StatelessWidget {
                 child: Icon(
                   Icons.rocket_launch_rounded,
                   color: isDarkMode ? Colors.white : AppColors.primaryColor,
-                  size: 40,
+                  size: isSmallMobile ? screenWidth * 0.12 : screenWidth * 0.15,
                 ),
               ).animate(
                 onPlay: (controller) => controller.repeat(reverse: true),
               ).scale(duration: 1500.ms, curve: Curves.elasticOut),
-              const SizedBox(height: 30),
-              Text(
-                AppLocalizations.of(context)!.translate('preparing_experience'),
-                style: TextStyle(
-                  color: isDarkMode ? AppColors.darkText : Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
+              SizedBox(height: screenHeight * 0.04),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: _getMobilePadding(context)),
+                child: Text(
+                  AppLocalizations.of(context)!.translate('preparing_experience'),
+                  style: TextStyle(
+                    color: isDarkMode ? AppColors.darkText : Colors.white,
+                    fontSize: _getMobileFontSize(context, baseSize: 20),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              const SizedBox(height: 15),
+              SizedBox(height: screenHeight * 0.03),
               SizedBox(
-                width: 200,
+                width: _getMobileWidth(context, percentage: 0.6),
                 child: LinearProgressIndicator(
                   backgroundColor: isDarkMode
                       ? Colors.white.withOpacity(0.1)
@@ -150,6 +198,45 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
   final PageController _pageController = PageController();
   double _bottomNavOpacity = 1.0;
 
+  // Mobile-optimized responsive methods
+  double _getMobileWidth(BuildContext context, {double percentage = 1.0}) {
+    return MediaQuery.of(context).size.width * percentage;
+  }
+
+  double _getMobileHeight(BuildContext context, {double percentage = 0.1}) {
+    return MediaQuery.of(context).size.height * percentage;
+  }
+
+  double _getMobileFontSize(BuildContext context, {double baseSize = 14}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return baseSize * 0.9;
+    if (screenWidth < 400) return baseSize * 0.95;
+    return baseSize;
+  }
+
+  double _getMobileIconSize(BuildContext context, {double baseSize = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return baseSize * 0.9;
+    if (screenWidth < 400) return baseSize * 0.95;
+    return baseSize;
+  }
+
+  double _getMobilePadding(BuildContext context, {double basePadding = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return basePadding * 0.8;
+    if (screenWidth < 400) return basePadding * 0.9;
+    return basePadding;
+  }
+
+  double _getScreenWidth(BuildContext context) => MediaQuery.of(context).size.width;
+  double _getScreenHeight(BuildContext context) => MediaQuery.of(context).size.height;
+  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
+  bool _isMediumMobile(BuildContext context) =>
+      MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
+
   @override
   void initState() {
     super.initState();
@@ -200,79 +287,68 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
   Widget _buildEnhancedBottomNav(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final screenHeight = _getScreenHeight(context);
+    final isSmallMobile = _isSmallMobile(context);
 
     return AnimatedOpacity(
       opacity: _bottomNavOpacity,
       duration: 300.ms,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final isTablet = constraints.maxWidth > 600;
-          final bottomPadding = MediaQuery.of(context).padding.bottom;
-
-          return Container(
-            margin: EdgeInsets.fromLTRB(20, 8, 20, 20 + bottomPadding),
-            height: isTablet ? 85 : 75,
-            decoration: BoxDecoration(
+      child: Container(
+        margin: EdgeInsets.fromLTRB(
+          _getMobilePadding(context, basePadding: 16),
+          8,
+          _getMobilePadding(context, basePadding: 16),
+          16 + MediaQuery.of(context).padding.bottom,
+        ),
+        height: isSmallMobile ? 65 : 70,
+        decoration: BoxDecoration(
+          color: isDarkMode
+              ? AppColors.darkCard.withOpacity(0.95)
+              : Colors.white.withOpacity(0.95),
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
               color: isDarkMode
-                  ? AppColors.darkCard.withOpacity(0.95)
-                  : Colors.white.withOpacity(0.95),
-              borderRadius: BorderRadius.circular(25),
-              boxShadow: [
-                BoxShadow(
-                  color: isDarkMode
-                      ? Colors.black.withOpacity(0.3)
-                      : AppColors.primaryColor.withOpacity(0.2),
-                  blurRadius: 25,
-                  spreadRadius: 2,
-                  offset: const Offset(0, 5),
-                ),
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-              border: Border.all(
-                color: isDarkMode
-                    ? AppColors.darkSurface.withOpacity(0.5)
-                    : Colors.white.withOpacity(0.5),
-                width: 1,
-              ),
+                  ? Colors.black.withOpacity(0.3)
+                  : AppColors.primaryColor.withOpacity(0.2),
+              blurRadius: 20,
+              spreadRadius: 2,
+              offset: const Offset(0, 5),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildEnhancedNavItem(
-                  context: context,
-                  index: 0,
-                  icon: Icons.home_rounded,
-                  labelKey: 'home',
-                  isActive: _currentIndex == 0,
-                  isTablet: isTablet,
-                  isDarkMode: isDarkMode,
-                ),
-                _buildEnhancedNavItem(
-                  context: context,
-                  index: 1,
-                  icon: Icons.explore_rounded,
-                  labelKey: 'explore',
-                  isActive: _currentIndex == 1,
-                  isTablet: isTablet,
-                  isDarkMode: isDarkMode,
-                ),
-                _buildEnhancedNavItem(
-                  context: context,
-                  index: 2,
-                  icon: Icons.chat_bubble_rounded,
-                  labelKey: 'chat',
-                  isActive: _currentIndex == 2,
-                  isTablet: isTablet,
-                  isDarkMode: isDarkMode,
-                ),
-              ],
+          ],
+          border: Border.all(
+            color: isDarkMode
+                ? AppColors.darkSurface.withOpacity(0.5)
+                : Colors.white.withOpacity(0.5),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildEnhancedNavItem(
+              context: context,
+              index: 0,
+              icon: Icons.home_rounded,
+              labelKey: 'home',
+              isActive: _currentIndex == 0,
             ),
-          );
-        },
+            _buildEnhancedNavItem(
+              context: context,
+              index: 1,
+              icon: Icons.explore_rounded,
+              labelKey: 'explore',
+              isActive: _currentIndex == 1,
+            ),
+            _buildEnhancedNavItem(
+              context: context,
+              index: 2,
+              icon: Icons.chat_bubble_rounded,
+              labelKey: 'chat',
+              isActive: _currentIndex == 2,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -283,9 +359,10 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
     required IconData icon,
     required String labelKey,
     required bool isActive,
-    required bool isTablet,
-    required bool isDarkMode,
   }) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final isSmallMobile = _isSmallMobile(context);
     final label = AppLocalizations.of(context)!.translate(labelKey);
 
     return GestureDetector(
@@ -294,8 +371,8 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
         duration: 400.ms,
         curve: Curves.easeInOutCubic,
         padding: EdgeInsets.symmetric(
-          horizontal: isTablet ? 22 : 18,
-          vertical: isTablet ? 14 : 10,
+          horizontal: isSmallMobile ? 14 : 16,
+          vertical: isSmallMobile ? 10 : 12,
         ),
         decoration: BoxDecoration(
           gradient: isActive
@@ -311,14 +388,14 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
             end: Alignment.bottomRight,
           ))
               : null,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(15),
           boxShadow: isActive
               ? [
             BoxShadow(
               color: isDarkMode
                   ? Colors.black.withOpacity(0.4)
                   : AppColors.primaryColor.withOpacity(0.4),
-              blurRadius: 15,
+              blurRadius: 12,
               offset: const Offset(0, 4),
             ),
           ]
@@ -329,18 +406,18 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
           children: [
             Icon(
               icon,
-              size: isTablet ? 26 : 22,
+              size: _getMobileIconSize(context, baseSize: 22),
               color: isActive
                   ? Colors.white
                   : (isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey.shade600),
             ),
             if (isActive) ...[
-              SizedBox(width: isTablet ? 8 : 6),
+              SizedBox(width: isSmallMobile ? 4 : 6),
               Text(
                 label,
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: isTablet ? 14 : 12,
+                  fontSize: _getMobileFontSize(context, baseSize: 12),
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -357,11 +434,14 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final screenWidth = _getScreenWidth(context);
+    final screenHeight = _getScreenHeight(context);
+    final isSmallMobile = _isSmallMobile(context);
 
     return Scaffold(
       body: Container(
-        width: double.infinity,
-        height: double.infinity,
+        width: screenWidth,
+        height: screenHeight,
         decoration: BoxDecoration(
           gradient: isDarkMode
               ? LinearGradient(
@@ -380,8 +460,8 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 80,
-                height: 80,
+                width: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
+                height: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
                 decoration: BoxDecoration(
                   gradient: isDarkMode
                       ? const LinearGradient(
@@ -408,23 +488,26 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
                 child: Icon(
                   Icons.rocket_launch_rounded,
                   color: isDarkMode ? Colors.white : AppColors.primaryColor,
-                  size: 40,
+                  size: isSmallMobile ? screenWidth * 0.12 : screenWidth * 0.15,
                 ),
               ).animate(
                 onPlay: (controller) => controller.repeat(reverse: true),
               ).scale(duration: 1500.ms, curve: Curves.elasticOut),
-              const SizedBox(height: 30),
-              Text(
-                AppLocalizations.of(context)!.translate('loading_profile'),
-                style: TextStyle(
-                  color: isDarkMode ? AppColors.darkText : Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w600,
+              SizedBox(height: screenHeight * 0.04),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: _getMobilePadding(context)),
+                child: Text(
+                  AppLocalizations.of(context)!.translate('loading_profile'),
+                  style: TextStyle(
+                    color: isDarkMode ? AppColors.darkText : Colors.white,
+                    fontSize: _getMobileFontSize(context, baseSize: 20),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-              const SizedBox(height: 15),
+              SizedBox(height: screenHeight * 0.03),
               SizedBox(
-                width: 200,
+                width: _getMobileWidth(context, percentage: 0.6),
                 child: LinearProgressIndicator(
                   backgroundColor: isDarkMode
                       ? Colors.white.withOpacity(0.1)
@@ -447,11 +530,14 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
   Widget _buildEnhancedErrorState(BuildContext context, String message) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final screenWidth = _getScreenWidth(context);
+    final screenHeight = _getScreenHeight(context);
+    final isSmallMobile = _isSmallMobile(context);
 
     return Scaffold(
       body: Container(
-        width: double.infinity,
-        height: double.infinity,
+        width: screenWidth,
+        height: screenHeight,
         decoration: BoxDecoration(
           gradient: isDarkMode
               ? LinearGradient(
@@ -467,13 +553,13 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
         ),
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(_getMobilePadding(context)),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 120,
-                  height: 120,
+                  width: isSmallMobile ? screenWidth * 0.3 : screenWidth * 0.35,
+                  height: isSmallMobile ? screenWidth * 0.3 : screenWidth * 0.35,
                   decoration: BoxDecoration(
                     color: isDarkMode
                         ? Colors.white.withOpacity(0.05)
@@ -489,32 +575,35 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
                   child: Icon(
                     Icons.error_outline_rounded,
                     color: isDarkMode ? AppColors.darkText : Colors.white,
-                    size: 50,
+                    size: isSmallMobile ? screenWidth * 0.15 : screenWidth * 0.18,
                   ),
                 ).animate().shake(duration: 600.ms),
-                const SizedBox(height: 30),
+                SizedBox(height: screenHeight * 0.04),
                 Text(
                   AppLocalizations.of(context)!.translate('error_title'),
                   style: TextStyle(
                     color: isDarkMode ? AppColors.darkText : Colors.white,
-                    fontSize: 24,
+                    fontSize: _getMobileFontSize(context, baseSize: 24),
                     fontWeight: FontWeight.w700,
                   ),
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 15),
-                Text(
-                  message,
-                  style: TextStyle(
-                    color: isDarkMode
-                        ? AppColors.darkText.withOpacity(0.7)
-                        : Colors.white70,
-                    fontSize: 16,
+                SizedBox(height: screenHeight * 0.02),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: _getMobilePadding(context)),
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      color: isDarkMode
+                          ? AppColors.darkText.withOpacity(0.7)
+                          : Colors.white70,
+                      fontSize: _getMobileFontSize(context, baseSize: 16),
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: 30),
-                Row(
+                SizedBox(height: screenHeight * 0.04),
+                Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     ElevatedButton(
@@ -524,7 +613,10 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: isDarkMode ? AppColors.darkCard : Colors.white,
                         foregroundColor: isDarkMode ? Colors.white : AppColors.primaryColor,
-                        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: _getMobilePadding(context, basePadding: 25),
+                          vertical: _getMobilePadding(context, basePadding: 14),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(15),
                         ),
@@ -532,19 +624,30 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
                       ),
                       child: Text(
                         AppLocalizations.of(context)!.translate('try_again'),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: _getMobileFontSize(context, baseSize: 14),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: 15),
+                    SizedBox(height: screenHeight * 0.02),
                     TextButton(
                       onPressed: () {
                         // Add support or help functionality
                       },
                       style: TextButton.styleFrom(
                         foregroundColor: isDarkMode ? AppColors.darkText : Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 25, vertical: 15),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: _getMobilePadding(context, basePadding: 20),
+                          vertical: _getMobilePadding(context, basePadding: 12),
+                        ),
                       ),
-                      child: Text(AppLocalizations.of(context)!.translate('get_help')),
+                      child: Text(
+                        AppLocalizations.of(context)!.translate('get_help'),
+                        style: TextStyle(
+                          fontSize: _getMobileFontSize(context, baseSize: 14),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -674,6 +777,45 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
   final ScrollController _scrollController = ScrollController();
   double _scrollOffset = 0;
 
+  // Mobile-optimized responsive methods
+  double _getMobileWidth(BuildContext context, {double percentage = 1.0}) {
+    return MediaQuery.of(context).size.width * percentage;
+  }
+
+  double _getMobileHeight(BuildContext context, {double percentage = 0.1}) {
+    return MediaQuery.of(context).size.height * percentage;
+  }
+
+  double _getMobileFontSize(BuildContext context, {double baseSize = 14}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return baseSize * 0.9;
+    if (screenWidth < 400) return baseSize * 0.95;
+    return baseSize;
+  }
+
+  double _getMobileIconSize(BuildContext context, {double baseSize = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return baseSize * 0.9;
+    if (screenWidth < 400) return baseSize * 0.95;
+    return baseSize;
+  }
+
+  double _getMobilePadding(BuildContext context, {double basePadding = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return basePadding * 0.8;
+    if (screenWidth < 400) return basePadding * 0.9;
+    return basePadding;
+  }
+
+  double _getScreenWidth(BuildContext context) => MediaQuery.of(context).size.width;
+  double _getScreenHeight(BuildContext context) => MediaQuery.of(context).size.height;
+  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
+  bool _isMediumMobile(BuildContext context) =>
+      MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
+
   @override
   void initState() {
     super.initState();
@@ -699,9 +841,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     super.dispose();
   }
 
-  bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600 && MediaQuery.of(context).size.width < 1000;
-
-  // UPDATED: Get profile image with base64 priority (same as profile screen)
+  // UPDATED: Get profile image with base64 priority
   ImageProvider? _getProfileImage(dynamic user) {
     // Priority 1: Base64 image from database
     if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
@@ -729,30 +869,30 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         return NetworkImage(user.profileImageUrl!);
       }
     }
-
-
+    return null;
   }
 
   // UPDATED: Profile image widget with base64 support
   Widget _buildEnhancedProfileImage({double? size}) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isTablet = screenWidth > 600;
-    final radius = size ?? (isTablet ? 85.0 : 65.0);
+    final screenWidth = _getScreenWidth(context);
+    final isSmallMobile = _isSmallMobile(context);
+
+    final radius = size ?? (isSmallMobile ? screenWidth * 0.08 : screenWidth * 0.1);
 
     final imageProvider = _getProfileImage(widget.user);
 
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 3),
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
-            blurRadius: 12,
-            spreadRadius: 2,
-            offset: const Offset(0, 4),
+            blurRadius: 8,
+            spreadRadius: 1,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
@@ -763,7 +903,11 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
           backgroundColor: Colors.white,
           backgroundImage: imageProvider,
           child: imageProvider == null
-              ? Icon(Icons.person, size: 30, color: Colors.grey.shade400)
+              ? Icon(
+            Icons.person,
+            size: _getMobileIconSize(context, baseSize: 24),
+            color: Colors.grey.shade400,
+          )
               : null,
         ),
       ),
@@ -772,9 +916,9 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
 
   // UPDATED: Profile image with loading state for base64
   Widget _buildEnhancedProfileImageWithLoading({double? size}) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isTablet = screenWidth > 600;
-    final radius = size ?? (isTablet ? 85.0 : 65.0);
+    final screenWidth = _getScreenWidth(context);
+    final isSmallMobile = _isSmallMobile(context);
+    final radius = size ?? (isSmallMobile ? screenWidth * 0.08 : screenWidth * 0.1);
     final imageProvider = _getProfileImage(widget.user);
 
     // If it's a MemoryImage (base64), we can show a loading indicator
@@ -784,13 +928,13 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
             Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withOpacity(0.8), width: 3),
+                border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.15),
-                    blurRadius: 12,
-                    spreadRadius: 2,
-                    offset: const Offset(0, 4),
+                    blurRadius: 8,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 3),
                   ),
                 ],
               ),
@@ -798,7 +942,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                 radius: radius,
                 backgroundColor: Colors.white,
                 child: CircleAvatar(
-                  radius: radius - 5,
+                  radius: radius - 2,
                   backgroundColor: Colors.grey.shade300,
                   backgroundImage: imageProvider,
                 ),
@@ -816,9 +960,9 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final screenWidth = MediaQuery.of(context).size.width;
-    final isTablet = screenWidth > 600;
-    final isLargeTablet = screenWidth > 900;
+    final screenWidth = _getScreenWidth(context);
+    final screenHeight = _getScreenHeight(context);
+    final isSmallMobile = _isSmallMobile(context);
     final parallaxOffset = _scrollOffset * 0.5;
 
     return NotificationListener<ScrollNotification>(
@@ -845,13 +989,13 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
           controller: _scrollController,
           slivers: [
             SliverAppBar(
-              expandedHeight: isTablet ? 120 : 100,
+              expandedHeight: isSmallMobile ? 80 : 100,
               floating: false,
               automaticallyImplyLeading: false,
               pinned: true,
               flexibleSpace: FlexibleSpaceBar(
                 collapseMode: CollapseMode.pin,
-                background: _buildEnhancedHeader(parallaxOffset, isTablet, isLargeTablet, isDarkMode),
+                background: _buildEnhancedHeader(parallaxOffset, isSmallMobile, isDarkMode),
               ),
               backgroundColor: Colors.transparent,
               elevation: 0,
@@ -859,24 +1003,19 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
 
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.all(isTablet ? 30 : 20),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: isLargeTablet ? 1200 : double.infinity,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildEnhancedWelcomeSection(widget.user.username, isTablet, isLargeTablet, isDarkMode),
-                      SizedBox(height: isTablet ? 40 : 30),
-                      _buildStatsOverview(isTablet, isDarkMode),
-                      SizedBox(height: isTablet ? 40 : 30),
-                      _buildEnhancedQuickActions(isTablet, isLargeTablet, isDarkMode),
-                      SizedBox(height: isTablet ? 40 : 30),
-                      _buildFeaturedSkills(isTablet, isDarkMode),
-                      SizedBox(height: isTablet ? 120 : 90),
-                    ],
-                  ),
+                padding: EdgeInsets.all(_getMobilePadding(context)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildEnhancedWelcomeSection(widget.user.username, isSmallMobile, isDarkMode),
+                    SizedBox(height: _getMobilePadding(context, basePadding: 25)),
+                    _buildStatsOverview(isSmallMobile, isDarkMode),
+                    SizedBox(height: _getMobilePadding(context, basePadding: 25)),
+                    _buildEnhancedQuickActions(isSmallMobile, isDarkMode),
+                    SizedBox(height: _getMobilePadding(context, basePadding: 25)),
+                    _buildFeaturedSkills(isSmallMobile, isDarkMode),
+                    SizedBox(height: _getMobilePadding(context, basePadding: 80)),
+                  ],
                 ),
               ),
             ),
@@ -886,7 +1025,9 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     );
   }
 
-  Widget _buildEnhancedHeader(double parallaxOffset, bool isTablet, bool isLargeTablet, bool isDarkMode) {
+  Widget _buildEnhancedHeader(double parallaxOffset, bool isSmallMobile, bool isDarkMode) {
+    final screenWidth = _getScreenWidth(context);
+
     return Transform.translate(
       offset: Offset(0, parallaxOffset * 0.3),
       child: Container(
@@ -903,15 +1044,15 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
             end: Alignment.bottomCenter,
           ),
           borderRadius: const BorderRadius.vertical(
-            bottom: Radius.circular(30),
+            bottom: Radius.circular(25),
           ),
           boxShadow: [
             BoxShadow(
               color: isDarkMode
                   ? Colors.black.withOpacity(0.3)
                   : AppColors.primaryColor.withOpacity(0.3),
-              blurRadius: 20,
-              offset: const Offset(0, 10),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -919,8 +1060,8 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
           bottom: false,
           child: Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: isTablet ? 30 : 20,
-              vertical: isTablet ? 12 : 10,
+              horizontal: _getMobilePadding(context, basePadding: 16),
+              vertical: isSmallMobile ? 8 : 10,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -928,15 +1069,15 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                 Row(
                   children: [
                     Container(
-                      width: isTablet ? 50 : 40,
-                      height: isTablet ? 50 : 40,
+                      width: isSmallMobile ? screenWidth * 0.1 : screenWidth * 0.12,
+                      height: isSmallMobile ? screenWidth * 0.1 : screenWidth * 0.12,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
                           ),
                         ],
                       ),
@@ -948,18 +1089,18 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                         ),
                       ),
                     ),
-                    SizedBox(width: isTablet ? 8 : 6),
+                    SizedBox(width: isSmallMobile ? 6 : 8),
                     Text(
                       'SwapSkill',
                       style: TextStyle(
                         color: isDarkMode ? AppColors.darkText : Colors.white,
-                        fontSize: isTablet ? 20 : 16,
+                        fontSize: _getMobileFontSize(context, baseSize: 16),
                         fontWeight: FontWeight.bold,
                         shadows: [
                           Shadow(
                             color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
+                            blurRadius: 3,
+                            offset: const Offset(0, 1),
                           ),
                         ],
                       ),
@@ -978,20 +1119,19 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   child: Stack(
                     children: [
                       Container(
-                        padding: const EdgeInsets.all(1.5),
+                        padding: const EdgeInsets.all(1),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.2),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
+                              blurRadius: 4,
+                              offset: const Offset(0, 1),
                             ),
                           ],
                         ),
-                        // UPDATED: Use the base64-enabled profile image
                         child: _buildEnhancedProfileImageWithLoading(
-                            size: isTablet ? 28 : 20),
+                            size: isSmallMobile ? screenWidth * 0.05 : screenWidth * 0.06),
                       ),
                     ],
                   ).animate().scale(duration: 600.ms),
@@ -1004,10 +1144,12 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     );
   }
 
-  Widget _buildEnhancedWelcomeSection(String userName, bool isTablet, bool isLargeTablet, bool isDarkMode) {
+  Widget _buildEnhancedWelcomeSection(String userName, bool isSmallMobile, bool isDarkMode) {
+    final screenWidth = _getScreenWidth(context);
+
     return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(isTablet ? 35 : 25),
+      width: screenWidth,
+      padding: EdgeInsets.all(_getMobilePadding(context, basePadding: 20)),
       decoration: BoxDecoration(
         gradient: isDarkMode
             ? const LinearGradient(
@@ -1020,26 +1162,26 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(isTablet ? 30 : 25),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: isDarkMode
                 ? Colors.black.withOpacity(0.4)
                 : Colors.purple.withOpacity(0.4),
-            blurRadius: 25,
-            spreadRadius: 2,
-            offset: const Offset(0, 10),
+            blurRadius: 20,
+            spreadRadius: 1,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Stack(
         children: [
           Positioned(
-            right: -20,
-            top: -20,
+            right: -15,
+            top: -15,
             child: Container(
-              width: 120,
-              height: 120,
+              width: isSmallMobile ? screenWidth * 0.3 : screenWidth * 0.35,
+              height: isSmallMobile ? screenWidth * 0.3 : screenWidth * 0.35,
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(isDarkMode ? 0.05 : 0.1),
                 shape: BoxShape.circle,
@@ -1047,57 +1189,50 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
             ),
           ),
           Positioned(
-            left: -30,
-            bottom: -30,
+            left: -20,
+            bottom: -20,
             child: Container(
-              width: 100,
-              height: 100,
+              width: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
+              height: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
               decoration: BoxDecoration(
                 color: Colors.white.withOpacity(isDarkMode ? 0.03 : 0.05),
                 shape: BoxShape.circle,
               ),
             ),
           ),
-          Row(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppLocalizations.of(context)!.translate('welcome_back'),
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.9),
-                        fontSize: isTablet ? 18 : 16,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
-                    SizedBox(height: isTablet ? 8 : 6),
-                    Text(
-                      '$userName! 👋',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: isTablet ? 28 : 22,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
-                    SizedBox(height: isTablet ? 15 : 12),
-                    Text(
-                      AppLocalizations.of(context)!.translate('discover_message'),
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
-                        fontSize: isTablet ? 16 : 14,
-                        height: 1.4,
-                      ),
-                    ).animate().slideX(begin: -0.5, duration: 600.ms).fadeIn(),
-                    SizedBox(height: isTablet ? 20 : 16),
-                  ],
+              Text(
+                AppLocalizations.of(context)!.translate('welcome_back'),
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.9),
+                  fontSize: _getMobileFontSize(context, baseSize: 16),
+                  fontWeight: FontWeight.w500,
                 ),
-              ),
-              SizedBox(width: isTablet ? 25 : 20),
+              ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
+              SizedBox(height: isSmallMobile ? 6 : 8),
+              Text(
+                '$userName! 👋',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: _getMobileFontSize(context, baseSize: 22),
+                  fontWeight: FontWeight.bold,
+                ),
+              ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
+              SizedBox(height: isSmallMobile ? 10 : 12),
+              Text(
+                AppLocalizations.of(context)!.translate('discover_message'),
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.8),
+                  fontSize: _getMobileFontSize(context, baseSize: 14),
+                  height: 1.4,
+                ),
+              ).animate().slideX(begin: -0.5, duration: 600.ms).fadeIn(),
+              SizedBox(height: isSmallMobile ? 15 : 18),
               Container(
-                width: isTablet ? 140 : 100,
-                height: isTablet ? 140 : 100,
+                width: screenWidth * 0.25,
+                height: screenWidth * 0.25,
                 decoration: BoxDecoration(
                   gradient: isDarkMode
                       ? const LinearGradient(
@@ -1114,15 +1249,15 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.2),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8),
                     ),
                   ],
                 ),
                 child: Icon(
                   Icons.auto_awesome_rounded,
                   color: isDarkMode ? Colors.white : AppColors.primaryColor,
-                  size: 50,
+                  size: _getMobileIconSize(context, baseSize: 40),
                 ),
               ).animate().scale(duration: 800.ms).fadeIn(),
             ],
@@ -1132,7 +1267,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     );
   }
 
-  Widget _buildStatsOverview(bool isTablet, bool isDarkMode) {
+  Widget _buildStatsOverview(bool isSmallMobile, bool isDarkMode) {
     final connectionsCount = _getConnectionsCount();
     final skillsHaveCount = _countSkills(_getSkillsList(widget.user.skills));
     final skillsWantCount = _countSkills(_getSkillsList(widget.user.skillsWantToLearn));
@@ -1171,23 +1306,23 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
           AppLocalizations.of(context)!.translate('your_progress'),
           style: TextStyle(
             color: isDarkMode ? AppColors.darkText : Colors.white,
-            fontSize: isTablet ? 22 : 18,
+            fontSize: _getMobileFontSize(context, baseSize: 18),
             fontWeight: FontWeight.bold,
           ),
         ),
-        SizedBox(height: isTablet ? 20 : 15),
+        SizedBox(height: _getMobilePadding(context, basePadding: 15)),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: isTablet ? 4 : 2,
-            crossAxisSpacing: isTablet ? 20 : 15,
-            mainAxisSpacing: isTablet ? 20 : 15,
-            childAspectRatio: isTablet ? 1.2 : 1.1,
+            crossAxisCount: 2,
+            crossAxisSpacing: _getMobilePadding(context, basePadding: 12),
+            mainAxisSpacing: _getMobilePadding(context, basePadding: 12),
+            childAspectRatio: isSmallMobile ? 1.1 : 1.2,
           ),
           itemCount: stats.length,
           itemBuilder: (context, index) {
-            return _buildStatCard(stats[index], index, isTablet, isDarkMode);
+            return _buildStatCard(stats[index], index, isSmallMobile, isDarkMode);
           },
         ),
       ],
@@ -1233,27 +1368,29 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     return skills.length;
   }
 
-  Widget _buildStatCard(Map<String, dynamic> stat, int index, bool isTablet, bool isDarkMode) {
+  Widget _buildStatCard(Map<String, dynamic> stat, int index, bool isSmallMobile, bool isDarkMode) {
     return Container(
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Padding(
-        padding: EdgeInsets.all(isTablet ? 20 : 16),
+        padding: EdgeInsets.all(_getMobilePadding(context, basePadding: 12)),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: isTablet ? 50 : 40,
-              height: isTablet ? 50 : 40,
+              width: isSmallMobile ? 30 : 35,
+              height: isSmallMobile ? 30 : 35,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -1268,31 +1405,37 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
               child: Icon(
                 stat['icon'],
                 color: stat['color'],
-                size: isTablet ? 24 : 20,
+                size: _getMobileIconSize(context, baseSize: 16),
               ),
             ),
-            SizedBox(height: isTablet ? 12 : 8),
-            Text(
-              stat['value'],
-              style: TextStyle(
-                color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                fontSize: isTablet ? 24 : 20,
-                fontWeight: FontWeight.bold,
+            SizedBox(height: isSmallMobile ? 4 : 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                stat['value'],
+                style: TextStyle(
+                  color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                  fontSize: _getMobileFontSize(context, baseSize: 16),
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-            SizedBox(height: isTablet ? 6 : 4),
-            Text(
-              stat['label'],
-              style: TextStyle(
-                color: isDarkMode
-                    ? AppColors.darkText.withOpacity(0.7)
-                    : Colors.grey.shade600,
-                fontSize: isTablet ? 14 : 12,
-                fontWeight: FontWeight.w500,
+            SizedBox(height: isSmallMobile ? 2 : 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                stat['label'],
+                style: TextStyle(
+                  color: isDarkMode
+                      ? AppColors.darkText.withOpacity(0.7)
+                      : Colors.grey.shade600,
+                  fontSize: _getMobileFontSize(context, baseSize: 10),
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -1300,7 +1443,9 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     ).animate().scale(delay: (index * 100).ms).fadeIn();
   }
 
-  Widget _buildEnhancedQuickActions(bool isTablet, bool isLargeTablet, bool isDarkMode) {
+  Widget _buildEnhancedQuickActions(bool isSmallMobile, bool isDarkMode) {
+    final screenWidth = _getScreenWidth(context);
+
     final actions = [
       {
         'icon': Icons.people_rounded,
@@ -1310,6 +1455,9 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         'gradient': isDarkMode
             ? [Color(0xFF2B6CB0), Color(0xFF3182CE)]
             : [Colors.blue, Colors.lightBlue],
+        'onTap': () {
+          context.findAncestorStateOfType<__HomeScreenContentState>()?._onItemTapped(1);
+        }
       },
       {
         'icon': Icons.chat_bubble_rounded,
@@ -1319,6 +1467,9 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         'gradient': isDarkMode
             ? [Color(0xFF276749), Color(0xFF38A169)]
             : [Colors.green, Colors.lightGreen],
+        'onTap': () {
+          context.findAncestorStateOfType<__HomeScreenContentState>()?._onItemTapped(2);
+        }
       },
     ];
 
@@ -1329,67 +1480,50 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
           AppLocalizations.of(context)!.translate('quick_actions'),
           style: TextStyle(
             color: isDarkMode ? AppColors.darkText : Colors.white,
-            fontSize: isTablet ? 22 : 18,
+            fontSize: _getMobileFontSize(context, baseSize: 18),
             fontWeight: FontWeight.bold,
           ),
         ),
+        SizedBox(height: _getMobilePadding(context, basePadding: 15)),
 
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: isLargeTablet ? 4 : (isTablet ? 2 : 2),
-            crossAxisSpacing: isTablet ? 20 : 15,
-            mainAxisSpacing: isTablet ? 20 : 15,
-            childAspectRatio: isTablet ? 1.3 : 1.2,
-          ),
-          itemCount: actions.length,
-          itemBuilder: (context, index) {
-            return _buildEnhancedActionCard(actions[index], index, isTablet);
-          },
+        Column(
+          children: [
+            _buildEnhancedActionCard(actions[0], 0, isSmallMobile),
+            SizedBox(height: _getMobilePadding(context, basePadding: 12)),
+            _buildEnhancedActionCard(actions[1], 1, isSmallMobile),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildEnhancedActionCard(Map<String, dynamic> action, int index, bool isTablet) {
+  Widget _buildEnhancedActionCard(Map<String, dynamic> action, int index, bool isSmallMobile) {
     return GestureDetector(
-      onTap: () {
-        if (index == 0) {
-          context
-              .findAncestorStateOfType<__HomeScreenContentState>()
-              ?._onItemTapped(1);
-        } else if (index == 1) {
-          context
-              .findAncestorStateOfType<__HomeScreenContentState>()
-              ?._onItemTapped(2);
-        }
-      },
+      onTap: action['onTap'] as VoidCallback?,
       child: Container(
+        width: _getScreenWidth(context),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: action['gradient'].cast<Color>(),
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          borderRadius: BorderRadius.circular(25),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: action['color'].withOpacity(0.4),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
+              blurRadius: 15,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Padding(
-          padding: EdgeInsets.all(isTablet ? 25 : 20),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
+          padding: EdgeInsets.all(_getMobilePadding(context, basePadding: 20)),
+          child: Row(
             children: [
               Container(
-                width: isTablet ? 50 : 40,
-                height: isTablet ? 50 : 40,
+                width: isSmallMobile ? 40 : 45,
+                height: isSmallMobile ? 40 : 45,
                 decoration: BoxDecoration(
                   color: Colors.white.withOpacity(0.2),
                   shape: BoxShape.circle,
@@ -1397,25 +1531,37 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                 child: Icon(
                   action['icon'],
                   color: Colors.white,
-                  size: isTablet ? 24 : 20,
+                  size: _getMobileIconSize(context, baseSize: 20),
                 ),
               ),
-              SizedBox(height: isTablet ? 15 : 12),
-              Text(
-                action['title'],
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: isTablet ? 18 : 16,
-                  fontWeight: FontWeight.bold,
+              SizedBox(width: _getMobilePadding(context, basePadding: 15)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      action['title'],
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: _getMobileFontSize(context, baseSize: 16),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      action['subtitle'],
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.8),
+                        fontSize: _getMobileFontSize(context, baseSize: 12),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              SizedBox(height: isTablet ? 6 : 4),
-              Text(
-                action['subtitle'],
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
-                  fontSize: isTablet ? 14 : 12,
-                ),
+              Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: Colors.white.withOpacity(0.7),
+                size: _getMobileIconSize(context, baseSize: 16),
               ),
             ],
           ),
@@ -1424,7 +1570,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     );
   }
 
-  Widget _buildFeaturedSkills(bool isTablet, bool isDarkMode) {
+  Widget _buildFeaturedSkills(bool isSmallMobile, bool isDarkMode) {
     final featuredSkills = [
       {'name': 'Flutter Development', 'progress': 0.75, 'users': 234},
       {'name': 'UI/UX Design', 'progress': 0.60, 'users': 189},
@@ -1438,43 +1584,43 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
           AppLocalizations.of(context)!.translate('featured_skills'),
           style: TextStyle(
             color: isDarkMode ? AppColors.darkText : Colors.white,
-            fontSize: isTablet ? 22 : 18,
+            fontSize: _getMobileFontSize(context, baseSize: 18),
             fontWeight: FontWeight.bold,
           ),
         ),
-        SizedBox(height: isTablet ? 20 : 15),
+        SizedBox(height: _getMobilePadding(context, basePadding: 15)),
         ...featuredSkills
             .asMap()
             .entries
             .map((entry) {
           final index = entry.key;
           final skill = entry.value;
-          return _buildFeaturedSkillCard(skill, index, isTablet, isDarkMode);
+          return _buildFeaturedSkillCard(skill, index, isSmallMobile, isDarkMode);
         }).toList(),
       ],
     );
   }
 
-  Widget _buildFeaturedSkillCard(Map<String, dynamic> skill, int index, bool isTablet, bool isDarkMode) {
+  Widget _buildFeaturedSkillCard(Map<String, dynamic> skill, int index, bool isSmallMobile, bool isDarkMode) {
     return Container(
-      margin: EdgeInsets.only(bottom: isTablet ? 16 : 12),
-      padding: EdgeInsets.all(isTablet ? 25 : 20),
+      margin: EdgeInsets.only(bottom: _getMobilePadding(context, basePadding: 12)),
+      padding: EdgeInsets.all(_getMobilePadding(context, basePadding: 16)),
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: Row(
         children: [
           Container(
-            width: isTablet ? 60 : 50,
-            height: isTablet ? 60 : 50,
+            width: isSmallMobile ? 45 : 50,
+            height: isSmallMobile ? 45 : 50,
             decoration: BoxDecoration(
               gradient: isDarkMode
                   ? const LinearGradient(
@@ -1487,15 +1633,15 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               Icons.psychology_rounded,
               color: Colors.white,
-              size: 28,
+              size: _getMobileIconSize(context, baseSize: 24),
             ),
           ),
-          SizedBox(width: isTablet ? 20 : 16),
+          SizedBox(width: _getMobilePadding(context, basePadding: 12)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1504,11 +1650,11 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   skill['name'],
                   style: TextStyle(
                     color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                    fontSize: isTablet ? 18 : 16,
+                    fontSize: _getMobileFontSize(context, baseSize: 16),
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                SizedBox(height: isTablet ? 8 : 6),
+                SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: skill['progress'],
                   backgroundColor: isDarkMode
@@ -1516,17 +1662,17 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                       : Colors.grey.shade200,
                   valueColor: AlwaysStoppedAnimation<Color>(
                       AppColors.primaryColor),
-                  borderRadius: BorderRadius.circular(10),
-                  minHeight: 8,
+                  borderRadius: BorderRadius.circular(8),
+                  minHeight: 6,
                 ),
-                SizedBox(height: isTablet ? 8 : 6),
+                SizedBox(height: 6),
                 Text(
                   '${(skill['progress'] * 100).toInt()}% ${AppLocalizations.of(context)!.translate('complete')} • ${skill['users']} ${AppLocalizations.of(context)!.translate('learners')}',
                   style: TextStyle(
                     color: isDarkMode
                         ? AppColors.darkText.withOpacity(0.7)
                         : Colors.grey.shade600,
-                    fontSize: isTablet ? 14 : 12,
+                    fontSize: _getMobileFontSize(context, baseSize: 12),
                   ),
                 ),
               ],

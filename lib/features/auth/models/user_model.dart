@@ -8,7 +8,7 @@ class UserModel {
   final List<String>? skillsList;
   final List<String>? skillsWantToLearn;
   final String? profileImageUrl;
-  final String? profileImageBase64; // New field for base64 image
+  final String? profileImageBase64;
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<String> connections;
@@ -21,14 +21,17 @@ class UserModel {
     this.skillsList,
     this.skillsWantToLearn,
     this.profileImageUrl,
-    this.profileImageBase64, // New field
+    this.profileImageBase64,
     required this.createdAt,
     required this.updatedAt,
     this.connections = const [],
   });
 
-  // For backward compatibility
+  // Backward compatibility for old field
   String? get skills => skillsList?.join(', ');
+
+  // New Getter: desiredSkills (fix for your error)
+  List<String>? get desiredSkills => skillsWantToLearn;
 
   // Convert to Map for Firestore
   Map<String, dynamic> toMap() {
@@ -40,7 +43,7 @@ class UserModel {
       'skills': skillsList,
       'skillsWantToLearn': skillsWantToLearn,
       'profileImageUrl': profileImageUrl,
-      'profileImageBase64': profileImageBase64, // Added base64 field
+      'profileImageBase64': profileImageBase64,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
       'connections': connections,
@@ -56,7 +59,10 @@ class UserModel {
     // Parse skillsList
     if (map['skills'] != null) {
       if (map['skills'] is String) {
-        skillsList = (map['skills'] as String).split(',').map((s) => s.trim()).toList();
+        skillsList = (map['skills'] as String)
+            .split(',')
+            .map((s) => s.trim())
+            .toList();
       } else if (map['skills'] is List) {
         skillsList = List<String>.from(map['skills']);
       }
@@ -65,7 +71,10 @@ class UserModel {
     // Parse skillsWantToLearn
     if (map['skillsWantToLearn'] != null) {
       if (map['skillsWantToLearn'] is String) {
-        skillsWantToLearn = (map['skillsWantToLearn'] as String).split(',').map((s) => s.trim()).toList();
+        skillsWantToLearn = (map['skillsWantToLearn'] as String)
+            .split(',')
+            .map((s) => s.trim())
+            .toList();
       } else if (map['skillsWantToLearn'] is List) {
         skillsWantToLearn = List<String>.from(map['skillsWantToLearn']);
       }
@@ -76,7 +85,11 @@ class UserModel {
       if (map['connections'] is List) {
         connections = List<String>.from(map['connections']);
       } else if (map['connections'] is String) {
-        connections = (map['connections'] as String).split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+        connections = (map['connections'] as String)
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
     }
 
@@ -88,9 +101,11 @@ class UserModel {
       skillsList: skillsList,
       skillsWantToLearn: skillsWantToLearn,
       profileImageUrl: map['profileImageUrl'],
-      profileImageBase64: map['profileImageBase64'], // Added base64 field
-      createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      profileImageBase64: map['profileImageBase64'],
+      createdAt:
+      (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt:
+      (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       connections: connections,
     );
   }
@@ -111,19 +126,19 @@ class UserModel {
     List<String>? skillsList,
     List<String>? skillsWantToLearn,
     String? profileImageUrl,
-    String? profileImageBase64, // Added base64 field
+    String? profileImageBase64,
     DateTime? updatedAt,
     List<String>? connections,
   }) {
     return UserModel(
       id: id,
       email: email,
-      username: username,
+      username: username ?? this.username,
       bio: bio ?? this.bio,
       skillsList: skillsList ?? this.skillsList,
       skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
       profileImageUrl: profileImageUrl ?? this.profileImageUrl,
-      profileImageBase64: profileImageBase64 ?? this.profileImageBase64, // Added base64 field
+      profileImageBase64: profileImageBase64 ?? this.profileImageBase64,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       connections: connections ?? this.connections,
@@ -132,7 +147,8 @@ class UserModel {
 
   // JSON serialization
   Map<String, dynamic> toJson() => toMap();
-  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel.fromMap(json);
+  factory UserModel.fromJson(Map<String, dynamic> json) =>
+      UserModel.fromMap(json);
 
   // Helper methods for connections
   bool isConnectedWith(String userId) {
@@ -140,9 +156,7 @@ class UserModel {
   }
 
   UserModel addConnection(String userId) {
-    if (connections.contains(userId)) {
-      return this;
-    }
+    if (connections.contains(userId)) return this;
     return copyWith(
       connections: [...connections, userId],
       updatedAt: DateTime.now(),
@@ -150,11 +164,10 @@ class UserModel {
   }
 
   UserModel removeConnection(String userId) {
-    if (!connections.contains(userId)) {
-      return this;
-    }
+    if (!connections.contains(userId)) return this;
     return copyWith(
-      connections: connections.where((id) => id != userId).toList(),
+      connections:
+      connections.where((id) => id != userId).toList(),
       updatedAt: DateTime.now(),
     );
   }
@@ -162,12 +175,11 @@ class UserModel {
   // Get number of connections
   int get connectionCount => connections.length;
 
-  // Check if user has any connections
   bool get hasConnections => connections.isNotEmpty;
 
-  // Check if user has profile image (base64 or URL)
-  bool get hasProfileImage => (profileImageBase64 != null && profileImageBase64!.isNotEmpty) ||
-      (profileImageUrl != null && profileImageUrl!.isNotEmpty);
+  bool get hasProfileImage =>
+      (profileImageBase64 != null && profileImageBase64!.isNotEmpty) ||
+          (profileImageUrl != null && profileImageUrl!.isNotEmpty);
 
   @override
   String toString() {

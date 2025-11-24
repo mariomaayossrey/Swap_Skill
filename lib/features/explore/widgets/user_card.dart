@@ -37,14 +37,7 @@ class UserCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(user.username, style: AppStyles.bodyLarge.copyWith(color: AppColors.darkBlue)),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(Icons.location_on, size: 16, color: AppColors.accentColor),
-                        const SizedBox(width: 4),
-                        Text(user.city, style: AppStyles.bodySmall.copyWith(color: AppColors.grey)),
-                      ],
-                    ),
+
                   ],
                 ),
               ),

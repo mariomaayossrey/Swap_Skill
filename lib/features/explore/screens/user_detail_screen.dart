@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -45,59 +48,70 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     });
   }
 
-  Widget _buildEnhancedProfileImage(String? profileImageUrl, {required double size}) {
+  // FIXED: Updated method to accept size parameter
+  Widget _buildEnhancedProfileImage({double? size}) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final imageProvider = _getProfileImage(profileImageUrl);
+    final isDarkMode = themeProvider.isDarkMode;
+    final imageProvider = _getProfileImage(widget.user);
+
+    // Use the provided size or default to 80.0
+    final radius = size ?? 80.0;
 
     return Container(
+      width: radius * 2, // Set container width based on size
+      height: radius * 2, // Set container height based on size
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.primaryColor.withOpacity(0.3),
-          width: 3,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            blurRadius: 8,
+            spreadRadius: 1,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: CircleAvatar(
-        radius: size,
-        backgroundColor:
-        themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-        child: imageProvider != null
-            ? CircleAvatar(
-          radius: size - 2,
-          backgroundColor: themeProvider.isDarkMode
-              ? AppColors.darkSurface
-              : Colors.grey.shade300,
-          backgroundImage: imageProvider,
+        radius: radius,
+        backgroundColor: Colors.white,
+        backgroundImage: imageProvider,
+        child: imageProvider == null
+            ? Icon(
+          Icons.person,
+          size: radius * 0.6, // Scale icon based on size
+          color: Colors.grey.shade400,
         )
-            : Container(
-          width: (size - 2) * 2,
-          height: (size - 2) * 2,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [AppColors.primaryColor, AppColors.secondaryColor],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.person,
-              color: Colors.white, size: size * 0.6),
-        ),
+            : null,
       ),
     );
   }
 
-  ImageProvider? _getProfileImage(String? profileImageUrl) {
-    if (profileImageUrl != null && profileImageUrl.isNotEmpty) {
-      if (profileImageUrl.startsWith('http')) {
-        return NetworkImage(profileImageUrl);
+  ImageProvider? _getProfileImage(dynamic user) {
+    // Priority 1: Base64 image from database
+    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
+      try {
+        print('🖼️ [UserDetail] Loading profile image from base64 (length: ${user.profileImageBase64!.length})');
+        final bytes = base64Decode(user.profileImageBase64!);
+        return MemoryImage(bytes);
+      } catch (e) {
+        print('❌ [UserDetail] Error decoding base64 image: $e');
+        // Fall back to URL if base64 fails
+      }
+    }
+
+    // Priority 2: URL image (for backward compatibility)
+    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
+      print('🖼️ [UserDetail] Loading profile image from URL: ${user.profileImageUrl}');
+      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
+        try {
+          final file = File(user.profileImageUrl!);
+          if (file.existsSync()) return FileImage(file);
+        } catch (_) {
+          print('❌ [UserDetail] Error loading local file image');
+        }
+      } else {
+        return NetworkImage(user.profileImageUrl!);
       }
     }
     return null;
@@ -337,8 +351,8 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   ),
                 ),
                 child: Center(
-                  child: _buildEnhancedProfileImage(widget.user.profileImage,
-                      size: screenWidth * 0.2),
+                  // FIXED: Remove the extra parameter and just pass the size
+                  child: _buildEnhancedProfileImage(size: screenWidth * 0.2),
                 ),
               ),
             ),
@@ -372,9 +386,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                         ).animate().fadeIn(duration: 400.ms),
                         SizedBox(height: screenWidth * 0.015),
                         Text(
-                          widget.user.city ??
-                              AppLocalizations.of(context)!
-                                  .translate('unknown_location'),
+                          widget.user.email,
                           style: TextStyle(
                             color: themeProvider.isDarkMode
                                 ? AppColors.darkText.withOpacity(0.6)

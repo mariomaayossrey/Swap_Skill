@@ -88,16 +88,10 @@ class ExploreCubit extends Cubit<ExploreState> {
       filtered = filtered.where((user) =>
       user.username.toLowerCase().contains(currentState.searchQuery.toLowerCase()) ||
           user.skills.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase())) ||
-          user.desiredSkills.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase())) ||
-          user.city.toLowerCase().contains(currentState.searchQuery.toLowerCase())
+          user.desiredSkills.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase()))
       ).toList();
     }
 
-    if (currentState.selectedCity.isNotEmpty) {
-      filtered = filtered.where((user) =>
-      user.city.toLowerCase() == currentState.selectedCity.toLowerCase()
-      ).toList();
-    }
 
     if (currentState.selectedSkill.isNotEmpty) {
       filtered = filtered.where((user) =>

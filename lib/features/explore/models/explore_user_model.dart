@@ -3,19 +3,19 @@ class ExploreUser {
   final String username;
   final String email;
   final String? profileImage;
-  final String city;
+  final String? profileImageBase64;
   final List<String> skills;
   final List<String> desiredSkills;
   final double rating;
   final int completedSwaps;
   final DateTime joinedDate;
 
-  ExploreUser({
+  ExploreUser( {
     required this.id,
     required this.username,
     required this.email,
     this.profileImage,
-    required this.city,
+    this.profileImageBase64,
     required this.skills,
     required this.desiredSkills,
     this.rating = 0.0,
@@ -29,7 +29,7 @@ class ExploreUser {
       username: map['username'] ?? '',
       email: map['email'] ?? '',
       profileImage: map['profileImage'],
-      city: map['city'] ?? '',
+      profileImageBase64: map['profileImageBase64'],
       skills: List<String>.from(map['skills'] ?? []),
       desiredSkills: List<String>.from(map['desiredSkills'] ?? []),
       rating: (map['rating'] ?? 0.0).toDouble(),
@@ -43,7 +43,6 @@ class ExploreUser {
       'username': username,
       'email': email,
       'profileImage': profileImage,
-      'city': city,
       'skills': skills,
       'desiredSkills': desiredSkills,
       'rating': rating,
