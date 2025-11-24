@@ -51,7 +51,7 @@ class AuthCubit extends Cubit<AuthState> {
           final newUserModel = UserModel(
             id: user.uid,
             email: user.email ?? email,
-            name: user.displayName ?? _getNameFromEmail(email),
+            username: user.displayName ?? _getNameFromEmail(email),
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -90,7 +90,7 @@ class AuthCubit extends Cubit<AuthState> {
       final userModel = UserModel(
         id: user.uid,
         email: email,
-        name: name.isNotEmpty ? name : _getNameFromEmail(email),
+        username: name.isNotEmpty ? name : _getNameFromEmail(email),
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
       );
@@ -142,7 +142,7 @@ class AuthCubit extends Cubit<AuthState> {
           userModel = UserModel(
             id: user.uid,
             email: user.email!,
-            name: user.displayName ?? _getNameFromEmail(user.email!),
+            username: user.displayName ?? _getNameFromEmail(user.email!),
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -174,7 +174,6 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       final User? user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        // 🔥 CHECK EMAIL VERIFICATION FOR EXISTING USERS TOO
         if (!user.emailVerified) {
           await _authService.signOut();
           emit(AuthUnauthenticated());

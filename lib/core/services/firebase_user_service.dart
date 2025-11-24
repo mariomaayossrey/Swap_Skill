@@ -7,7 +7,6 @@ class FirebaseUserService {
 
   CollectionReference get _usersCollection => _firestore.collection('users');
 
-  // Get user by ID
   Future<UserModel?> getUser(String userId) async {
     try {
       print('Fetching user from Firestore with ID: $userId');
@@ -26,7 +25,6 @@ class FirebaseUserService {
     }
   }
 
-  // Create new user
   Future<void> createUser(UserModel user) async {
     try {
       print('Creating user in Firestore: ${user.toMap()}');
@@ -38,19 +36,17 @@ class FirebaseUserService {
     }
   }
 
-  // Update user
   Future<void> updateUser(UserModel user) async {
     try {
-      print('🔄 Updating user in Firestore: ${user.id}');
+      print('Updating user in Firestore: ${user.id}');
       await _usersCollection.doc(user.id).update(user.toMap());
-      print('✅ User updated successfully in Firestore');
+      print('User updated successfully in Firestore');
     } catch (e) {
-      print('❌ Error updating user: $e');
+      print('Error updating user: $e');
       rethrow;
     }
   }
 
-  // Explore Feature Methods
   Future<List<ExploreUser>> getAllUsers({String? currentUserId}) async {
     try {
       final querySnapshot = await _usersCollection.get();
@@ -59,7 +55,6 @@ class FirebaseUserService {
         return ExploreUser.fromMap(data, doc.id);
       }).toList();
 
-      // Filter out current user if provided
       if (currentUserId != null) {
         return users.where((user) => user.id != currentUserId).toList();
       }
@@ -102,7 +97,6 @@ class FirebaseUserService {
     }
   }
 
-  // Get users by skill match
   Future<List<ExploreUser>> getUsersBySkillMatch(List<String> mySkills,
       {String? currentUserId}) async {
     try {
@@ -123,16 +117,14 @@ class FirebaseUserService {
   Future<List<Map<String, dynamic>>> getUsersBySkill(String skill,
       {String excludeUserId = ''}) async {
     try {
-      print('🔥 Starting Firebase query for skill: $skill');
+      print('Starting Firebase query for skill: $skill');
 
-      // Normalize the skill for search
       final normalizedSkill = skill.toLowerCase().trim();
-      print('🔍 Normalized skill for query: "$normalizedSkill"');
+      print('Normalized skill for query: "$normalizedSkill"');
 
-      // Get all users and filter locally for more flexible matching
       final querySnapshot = await _firestore.collection('users').get();
 
-      print('📊 Total users in database: ${querySnapshot.docs.length}');
+      print('Total users in database: ${querySnapshot.docs.length}');
 
       final users = querySnapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
@@ -145,35 +137,32 @@ class FirebaseUserService {
         };
       }).toList();
 
-      // Flexible filtering - match skills that contain the search term
       final matchingUsers = users.where((user) {
         final skills = (user['skillsList'] as List<dynamic>).cast<String>();
 
-        // Check if any skill contains the search term (case insensitive)
         final hasMatchingSkill = skills.any((userSkill) =>
             userSkill.toLowerCase().contains(normalizedSkill));
 
         if (hasMatchingSkill) {
-          print('🎯 User ${user['name']} matches! Skills: $skills');
+          print('User ${user['name']} matches! Skills: $skills');
         }
 
         return hasMatchingSkill;
       }).toList();
 
-      // Filter out current user
       if (excludeUserId.isNotEmpty) {
         final filteredUsers = matchingUsers.where((user) =>
         user['id'] != excludeUserId).toList();
-        print('🚫 Filtered out current user. Remaining users: ${filteredUsers
+        print('Filtered out current user. Remaining users: ${filteredUsers
             .length}');
         return filteredUsers;
       }
 
-      print('✅ Final matching users: ${matchingUsers.length}');
+      print('Final matching users: ${matchingUsers.length}');
       return matchingUsers;
     } catch (e) {
-      print('❌ Error in getUsersBySkill: $e');
-      print('📋 Stack trace: ${e.toString()}');
+      print('Error in getUsersBySkill: $e');
+      print('Stack trace: ${e.toString()}');
       return [];
     }
   }

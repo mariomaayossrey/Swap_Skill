@@ -255,5 +255,6 @@
   "code_invalid": "Please enter a valid 6-digit code",
   "verify": "Verify",
   "sent_to": "Sent to",
-  "change_phone_number": "Change phone number"
+  "change_phone_number": "Change phone number",
+  "email": "Email"
 }

@@ -86,23 +86,7 @@ class MyApp extends StatelessWidget {
                 return supportedLocales.first;
               },
               home: const SplashScreen(),
-              routes: {
-                '/login': (context) => const LoginScreen(),
-                '/home': (context) => const HomeScreen(),
-                '/chat': (context) => const ChatListScreen(),
-                '/chat-room': (context) {
-                  final roomId = ModalRoute.of(context)!.settings.arguments as String;
-                  final tempChatRoom = ChatRoom(
-                    id: roomId,
-                    participants: [],
-                    createdAt: DateTime.now(),
-                    updatedAt: DateTime.now(),
-                  );
-                  return ChatScreen(chatRoom: tempChatRoom);
-                },
-                '/explore': (context) => const ExploreScreen(),
-                '/friend-requests': (context) => const FriendRequestsScreen(),
-              },
+
             ),
           );
         },

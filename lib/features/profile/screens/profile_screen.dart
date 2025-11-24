@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:provider/provider.dart';
-import 'package:swapskill/app/app.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
@@ -345,9 +344,7 @@ class _ProfileScreenContent extends StatelessWidget {
       }
     }
 
-    // Priority 3: Default asset image
-    print('🖼️ Using default profile image');
-    return const AssetImage('assets/images/profile.png');
+
   }
 
   // UPDATED: Profile image widget with base64 support
@@ -373,12 +370,10 @@ class _ProfileScreenContent extends StatelessWidget {
         radius: radius,
         backgroundColor: Colors.white,
         child: CircleAvatar(
-          radius: radius - 5,
-          backgroundColor: Colors.grey.shade300,
+          backgroundColor: Colors.white,
           backgroundImage: imageProvider,
-          child: imageProvider == const AssetImage('assets/images/profile.png')
-              ? Icon(Icons.person,
-              size: isTablet ? 70 : 50, color: Colors.grey)
+          child: imageProvider == null
+              ? Icon(Icons.person, size: 40, color: Colors.grey.shade400)
               : null,
         ),
       ),
@@ -474,7 +469,7 @@ class _ProfileScreenContent extends StatelessWidget {
           final skillsWant = user.skillsWantToLearn ?? [];
 
           // Debug info
-          print('👤 Profile Loaded - User: ${user.name}');
+          print('👤 Profile Loaded - User: ${user.username}');
           print('🖼️ Image Source - Base64: ${user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty}');
           print('🖼️ Image Source - URL: ${user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty}');
 
@@ -541,20 +536,14 @@ class _ProfileScreenContent extends StatelessWidget {
 
                       // name & email
                       Text(
-                        user.name,
+                        user.username!,
                         style: TextStyle(
                           fontSize: isTablet ? 30 : 26,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
                       ),
-                      Text(
-                        user.email,
-                        style: TextStyle(
-                          fontSize: isTablet ? 18 : 14,
-                          color: Colors.white70,
-                        ),
-                      ),
+
                       const SizedBox(height: 25),
 
                       // stats cards
@@ -599,11 +588,12 @@ class _ProfileScreenContent extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
+
                             _buildTextField(
                               context: context,
-                              icon: Icons.person_outline,
-                              labelKey: 'username',
-                              value: user.username ?? 'N/A',
+                              icon: Icons.email_outlined,
+                              labelKey: 'email',
+                              value: user.email ?? '—',
                             ),
                             const SizedBox(height: 20),
                             _buildTextField(

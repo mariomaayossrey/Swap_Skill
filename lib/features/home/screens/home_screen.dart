@@ -18,7 +18,6 @@ import 'package:swapskill/features/profile/screens/profile_screen.dart' as profi
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 
-import '../../auth/models/user_model.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -731,9 +730,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
       }
     }
 
-    // Priority 3: Default asset image
-    print('🖼️ [Home] Using default profile image');
-    return const AssetImage('assets/images/profile.png');
+
   }
 
   // UPDATED: Profile image widget with base64 support
@@ -763,12 +760,10 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         radius: radius,
         backgroundColor: Colors.white,
         child: CircleAvatar(
-          radius: radius - 5,
-          backgroundColor: Colors.grey.shade300,
+          backgroundColor: Colors.white,
           backgroundImage: imageProvider,
-          child: imageProvider == const AssetImage('assets/images/profile.png')
-              ? Icon(Icons.person,
-              size: isTablet ? 70 : 50, color: Colors.grey)
+          child: imageProvider == null
+              ? Icon(Icons.person, size: 30, color: Colors.grey.shade400)
               : null,
         ),
       ),
@@ -872,7 +867,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildEnhancedWelcomeSection(widget.user.name, isTablet, isLargeTablet, isDarkMode),
+                      _buildEnhancedWelcomeSection(widget.user.username, isTablet, isLargeTablet, isDarkMode),
                       SizedBox(height: isTablet ? 40 : 30),
                       _buildStatsOverview(isTablet, isDarkMode),
                       SizedBox(height: isTablet ? 40 : 30),

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -529,6 +532,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 // Enhanced Header with Parallax
                 SliverAppBar(
                   expandedHeight: screenWidth * 0.5,
+                  automaticallyImplyLeading: false,
                   floating: false,
                   pinned: true,
                   flexibleSpace: FlexibleSpaceBar(
@@ -720,7 +724,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.user.name,
+                          widget.user.username!,
                           style: TextStyle(
                             color: themeProvider.isDarkMode
                                 ? AppColors.darkText
@@ -799,7 +803,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
 
   Widget _buildEnhancedProfileImage(String? profileImageUrl, {required double size}) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final imageProvider = _getProfileImage(profileImageUrl);
+    final imageProvider = _getProfileImage(widget.user);
 
     return Container(
       decoration: BoxDecoration(
@@ -839,12 +843,47 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     );
   }
 
-  ImageProvider? _getProfileImage(String? profileImageUrl) {
-    if (profileImageUrl != null && profileImageUrl.isNotEmpty) {
-      if (profileImageUrl.startsWith('http')) {
-        return NetworkImage(profileImageUrl);
+  ImageProvider? _getProfileImage(dynamic user) {
+    // Priority 1: Check if user has profileImage property (base64 or URL)
+    if (user.profileImage != null && user.profileImage!.isNotEmpty) {
+      // Check if it's a base64 string (typically starts with data:image or is a long string)
+      if (user.profileImage!.startsWith('data:image') ||
+          user.profileImage!.length > 100) { // Base64 images are usually long
+        try {
+          print('🖼️ [Explore] Loading profile image from base64 (length: ${user.profileImage!.length})');
+
+          // Extract base64 data if it's in data URI format
+          String base64Data = user.profileImage!;
+          if (base64Data.startsWith('data:image')) {
+            final parts = base64Data.split(',');
+            if (parts.length > 1) {
+              base64Data = parts[1];
+            }
+          }
+
+          final bytes = base64Decode(base64Data);
+          return MemoryImage(bytes);
+        } catch (e) {
+          print('❌ [Explore] Error decoding base64 image: $e');
+          // Fall back to URL if base64 fails
+        }
+      }
+
+      // Priority 2: URL image or file path
+      print('🖼️ [Explore] Loading profile image from path/URL: ${user.profileImage}');
+      if (user.profileImage!.contains('/') && !user.profileImage!.startsWith('http')) {
+        try {
+          final file = File(user.profileImage!);
+          if (file.existsSync()) return FileImage(file);
+        } catch (_) {
+          print('❌ [Explore] Error loading local file image');
+        }
+      } else {
+        return NetworkImage(user.profileImage!);
       }
     }
+
+    // Fallback: No image available
     return null;
   }
 

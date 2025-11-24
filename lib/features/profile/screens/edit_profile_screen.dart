@@ -13,6 +13,7 @@ import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:image/image.dart' as img;
+import 'package:swapskill/features/profile/screens/profile_screen.dart';
 
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -288,8 +289,36 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _executeProfileUpdate() {
+    // Show loading dialog immediately
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.noHeader,
+      animType: AnimType.scale,
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            CircularProgressIndicator(
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+            ),
+            SizedBox(height: 20),
+            Text(
+              AppLocalizations.of(context)!.translate('updating_profile'),
+              style: TextStyle(fontSize: 16),
+            ),
+          ],
+        ),
+      ),
+    ).show();
+
+    // Execute the profile update
     if (_selectedImage != null) {
-      _updateProfileWithImage();
+      _updateProfileWithImage().then((_) {
+        _showSuccessAndNavigate();
+      }).catchError((error) {
+        Navigator.pop(context); // Close loading dialog
+        _showErrorDialog(error.toString());
+      });
     } else {
       context.read<ProfileCubit>().updateProfile(
         username: _usernameController.text.trim(),
@@ -299,8 +328,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         profileImageUrl: _imageUrl,
         profileImageBase64: _profileImageBase64,
       );
+
+      // Wait for 2 seconds then show success and navigate
+      _showSuccessAndNavigate();
     }
   }
+
+  void _showSuccessAndNavigate() {
+    // Close any existing dialogs first
+    Navigator.pop(context);
+
+    // Wait 2 seconds then show success dialog
+    Future.delayed(Duration(milliseconds: 100), () {
+      AwesomeDialog(
+        context: context,
+        dialogType: DialogType.success,
+        animType: AnimType.scale,
+        title: AppLocalizations.of(context)!.translate('success'),
+        desc: AppLocalizations.of(context)!.translate('profile_updated_successfully'),
+        btnOkText: AppLocalizations.of(context)!.translate('ok'),
+        btnOkColor: AppColors.primaryColor,
+        btnOkOnPress: () {
+          // Navigate to profile page after success dialog is dismissed
+          Navigator.pushAndRemoveUntil(
+            context,
+            MaterialPageRoute(builder: (context) => ProfileScreen()),
+                (route) => false,
+          );
+        },
+        autoHide: Duration(seconds: 2), // Auto close after 2 seconds
+      ).show();
+    });
+  }
+
+
 
   Future<void> _updateProfileWithImage() async {
     try {
