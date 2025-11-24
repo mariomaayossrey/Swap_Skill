@@ -4,7 +4,6 @@ import '../../auth/models/user_model.dart';
 class FriendRequestRepository {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
-  /// إرسال طلب صداقة
   Future<void> sendFriendRequest({required String senderId, required String receiverId}) async {
     await firestore.collection('friend_requests').add({
       'senderId': senderId,
@@ -14,7 +13,6 @@ class FriendRequestRepository {
     });
   }
 
-  /// قبول طلب صداقة وإنشاء connection + chat_room
   Future<void> acceptFriendRequest(String requestId, String senderId, String receiverId) async {
     await firestore.collection('friend_requests').doc(requestId).update({
       'status': 'accepted',
@@ -32,7 +30,6 @@ class FriendRequestRepository {
     });
   }
 
-  /// التحقق إذا الاثنين أصدقاء
   Future<bool> isFriend(String userId1, String userId2) async {
     final query = await firestore.collection('connections')
         .where('user1Id', whereIn: [userId1, userId2])
@@ -42,7 +39,6 @@ class FriendRequestRepository {
     return query.docs.isNotEmpty;
   }
 
-  /// التحقق إذا فيه طلب صداقة معلق
   Future<bool> isRequestPending(String senderId, String receiverId) async {
     final query = await firestore.collection('friend_requests')
         .where('senderId', isEqualTo: senderId)
@@ -53,7 +49,6 @@ class FriendRequestRepository {
     return query.docs.isNotEmpty;
   }
 
-  /// جلب بيانات مستخدم من Firestore
   Future<UserModel> getUserById(String userId) async {
     final doc = await firestore.collection('users').doc(userId).get();
     if (!doc.exists) throw Exception('User not found');

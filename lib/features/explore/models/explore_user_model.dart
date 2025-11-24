@@ -1,6 +1,6 @@
 class ExploreUser {
   final String id;
-  final String name;
+  final String username;
   final String email;
   final String? profileImage;
   final String city;
@@ -12,7 +12,7 @@ class ExploreUser {
 
   ExploreUser({
     required this.id,
-    required this.name,
+    required this.username,
     required this.email,
     this.profileImage,
     required this.city,
@@ -26,7 +26,7 @@ class ExploreUser {
   factory ExploreUser.fromMap(Map<String, dynamic> map, String id) {
     return ExploreUser(
       id: id,
-      name: map['name'] ?? '',
+      username: map['username'] ?? '',
       email: map['email'] ?? '',
       profileImage: map['profileImage'],
       city: map['city'] ?? '',
@@ -40,7 +40,7 @@ class ExploreUser {
 
   Map<String, dynamic> toMap() {
     return {
-      'name': name,
+      'username': username,
       'email': email,
       'profileImage': profileImage,
       'city': city,

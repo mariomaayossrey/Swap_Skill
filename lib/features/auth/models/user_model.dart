@@ -3,7 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class UserModel {
   final String id;
   final String email;
-  final String name;
   final String? username;
   final String? bio;
   final List<String>? skillsList;
@@ -17,7 +16,6 @@ class UserModel {
   UserModel({
     required this.id,
     required this.email,
-    required this.name,
     this.username,
     this.bio,
     this.skillsList,
@@ -37,7 +35,6 @@ class UserModel {
     return {
       'id': id,
       'email': email,
-      'name': name,
       'username': username,
       'bio': bio,
       'skills': skillsList,
@@ -86,7 +83,6 @@ class UserModel {
     return UserModel(
       id: map['id'] ?? '',
       email: map['email'] ?? '',
-      name: map['name'] ?? '',
       username: map['username'],
       bio: map['bio'],
       skillsList: skillsList,
@@ -122,8 +118,7 @@ class UserModel {
     return UserModel(
       id: id,
       email: email,
-      name: name,
-      username: username ?? this.username,
+      username: username,
       bio: bio ?? this.bio,
       skillsList: skillsList ?? this.skillsList,
       skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
@@ -176,7 +171,7 @@ class UserModel {
 
   @override
   String toString() {
-    return 'UserModel(id: $id, name: $name, email: $email, connections: ${connections.length})';
+    return 'UserModel(id: $id, username: $username, email: $email, connections: ${connections.length})';
   }
 
   @override

@@ -24,7 +24,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       if (user != null) {
         _currentUser = user;
         print('✅ Profile loaded successfully from Firestore');
-        print('📊 User data - Name: ${user.name}, Username: ${user.username}');
+        print('📊 User data - Username: ${user.username}');
         print('📊 User data - Bio: ${user.bio}, Skills: ${user.skillsList}');
         print('📊 User data - Skills Want to Learn: ${user.skillsWantToLearn}');
         print('🖼️ User data - Profile Image URL: ${user.profileImageUrl}');
@@ -40,7 +40,7 @@ class ProfileCubit extends Cubit<ProfileState> {
           final localUser = UserModel(
             id: userId,
             email: currentUser.email ?? 'Unknown',
-            name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
+            username: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -64,7 +64,7 @@ class ProfileCubit extends Cubit<ProfileState> {
           final localUser = UserModel(
             id: userId,
             email: currentUser.email ?? 'Unknown',
-            name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
+            username: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -364,8 +364,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       final clearedUser = UserModel(
         id: userId,
         email: _currentUser?.email ?? 'Unknown',
-        name: _currentUser?.name ?? 'User',
-        username: null,
+        username: _currentUser?.username ?? 'User',
         bio: null,
         skillsList: null,
         skillsWantToLearn: null,

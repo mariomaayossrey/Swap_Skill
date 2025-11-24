@@ -235,7 +235,7 @@ class FriendRequestsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        user.name,
+                        user.username!,
                         style: TextStyle(
                           color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                           fontSize: 18,

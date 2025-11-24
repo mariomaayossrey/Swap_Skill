@@ -471,6 +471,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 // Enhanced Header with Parallax
                 SliverAppBar(
                   expandedHeight: 180,
+                  automaticallyImplyLeading: false,
                   floating: false,
                   pinned: true,
                   flexibleSpace: FlexibleSpaceBar(

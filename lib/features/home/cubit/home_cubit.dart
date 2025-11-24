@@ -43,7 +43,7 @@ class HomeCubit extends Cubit<HomeState> {
         _lastFetchTime = DateTime.now();
 
         print('✅ Home data loaded successfully from Firestore');
-        print('📊 Home data - Name: ${user.name}, Username: ${user.username}');
+        print('📊 Home data - Name: ${user.username}, Username: ${user.username}');
         print('📊 Home data - Bio: ${user.bio}, Skills: ${user.skillsList}');
         print('🖼️ Home data - Profile Image: ${user.profileImageUrl}');
 
@@ -58,7 +58,7 @@ class HomeCubit extends Cubit<HomeState> {
           final localUser = UserModel(
             id: userId,
             email: currentUser.email ?? 'Unknown',
-            name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
+            username: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -83,7 +83,7 @@ class HomeCubit extends Cubit<HomeState> {
           final localUser = UserModel(
             id: userId,
             email: currentUser.email ?? 'Unknown',
-            name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
+            username: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );

@@ -361,7 +361,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                     child: Column(
                       children: [
                         Text(
-                          widget.user.name,
+                          widget.user.username!,
                           style: TextStyle(
                             color: themeProvider.isDarkMode
                                 ? AppColors.darkText

@@ -21,7 +21,6 @@ class ExploreCubit extends Cubit<ExploreState> {
     currentUserId = userId;
   }
 
-  /// تحميل كل المستخدمين
   Future<void> loadUsers() async {
     emit(ExploreLoading());
     try {
@@ -32,7 +31,6 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// تحميل المستخدمين المتطابقين مع المهارات
   Future<void> loadSkillMatches(List<String> mySkills) async {
     if (mySkills.isEmpty) {
       await loadUsers();
@@ -48,7 +46,6 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// البحث بين المستخدمين
   void searchUsers(String query) {
     if (state is ExploreLoaded) {
       final currentState = state as ExploreLoaded;
@@ -56,7 +53,6 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// فلترة حسب المدينة
   void filterByCity(String city) {
     if (state is ExploreLoaded) {
       final currentState = state as ExploreLoaded;
@@ -64,7 +60,6 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// فلترة حسب المهارة
   void filterBySkill(String skill) {
     if (state is ExploreLoaded) {
       final currentState = state as ExploreLoaded;
@@ -72,7 +67,6 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// مسح كل الفلاتر
   void clearFilters() {
     if (state is ExploreLoaded) {
       final currentState = state as ExploreLoaded;
@@ -84,31 +78,27 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// قائمة المستخدمين بعد تطبيق الفلاتر والبحث
   List<ExploreUser> get filteredUsers {
     if (state is! ExploreLoaded) return [];
 
     final currentState = state as ExploreLoaded;
     List<ExploreUser> filtered = currentState.users;
 
-    // البحث
     if (currentState.searchQuery.isNotEmpty) {
       filtered = filtered.where((user) =>
-      user.name.toLowerCase().contains(currentState.searchQuery.toLowerCase()) ||
+      user.username.toLowerCase().contains(currentState.searchQuery.toLowerCase()) ||
           user.skills.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase())) ||
           user.desiredSkills.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase())) ||
           user.city.toLowerCase().contains(currentState.searchQuery.toLowerCase())
       ).toList();
     }
 
-    // فلترة حسب المدينة
     if (currentState.selectedCity.isNotEmpty) {
       filtered = filtered.where((user) =>
       user.city.toLowerCase() == currentState.selectedCity.toLowerCase()
       ).toList();
     }
 
-    // فلترة حسب المهارة
     if (currentState.selectedSkill.isNotEmpty) {
       filtered = filtered.where((user) =>
       user.skills.any((skill) => skill.toLowerCase() == currentState.selectedSkill.toLowerCase()) ||
@@ -119,11 +109,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     return filtered;
   }
 
-  /// =========================
-  /// Friend Request Logic
-  /// =========================
 
-  /// إرسال طلب صداقة
   Future<void> sendFriendRequest(String receiverId) async {
     if (currentUserId == null) return;
 
@@ -139,7 +125,6 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// قبول طلب صداقة
   Future<void> acceptFriendRequest(String requestId, String senderId, String receiverId) async {
     try {
       emit(ExploreLoading());
@@ -150,13 +135,11 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  /// التحقق إذا المستخدمين أصدقاء
   Future<bool> isConnected(String otherUserId) async {
     if (currentUserId == null) return false;
     return await friendRequestRepository.isFriend(currentUserId!, otherUserId);
   }
 
-  /// التحقق إذا فيه طلب صداقة معلق
   Future<bool> isRequestPending(String otherUserId) async {
     if (currentUserId == null) return false;
     return await friendRequestRepository.isRequestPending(currentUserId!, otherUserId);
