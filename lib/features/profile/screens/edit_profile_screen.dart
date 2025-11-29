@@ -12,7 +12,6 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
-import 'package:image/image.dart' as img;
 import 'package:swapskill/features/profile/screens/profile_screen.dart';
 
 import '../../../widgets/custom_button.dart';
@@ -160,22 +159,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       // Read the file bytes
       final bytes = await file.readAsBytes();
 
-      // Decode image to check dimensions and potentially resize
-      final image = img.decodeImage(bytes);
-
-      // Resize if too large (max 500x500 pixels to keep base64 size manageable)
-      img.Image? resizedImage;
-      if (image != null && (image.width > 500 || image.height > 500)) {
-        resizedImage = img.copyResize(image, width: 500, height: 500);
-      }
-
-      // Convert to bytes (use resized if available)
-      final imageBytes = resizedImage != null
-          ? img.encodeJpg(resizedImage, quality: 80)
-          : bytes;
-
       // Convert to base64
-      final base64String = base64Encode(imageBytes);
+      final base64String = base64Encode(bytes);
 
       return base64String;
     } catch (e) {

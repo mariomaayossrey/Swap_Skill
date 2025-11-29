@@ -13,15 +13,19 @@ import 'package:swapskill/features/auth/cubit/auth_state.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/screens/explore_screen.dart' as explore;
-import 'package:swapskill/features/chat/screens/chat_list_screen.dart' as chat;
-import 'package:swapskill/features/profile/screens/profile_screen.dart' as profile;
+import 'package:swapskill/features/profile/screens/settings_screen.dart' as setting;
+import 'package:swapskill/features/chat/screens/chat_list_screen.dart' as chat_list;
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
+import 'package:swapskill/features/profile/screens/profile_screen.dart' as profile;
+
+import '../widgets/bottom_nav_bar.dart';
+
+
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  // Mobile-optimized responsive sizing methods
   double _getMobileWidth(BuildContext context, {double percentage = 1.0}) {
     return MediaQuery.of(context).size.width * percentage;
   }
@@ -32,7 +36,6 @@ class HomeScreen extends StatelessWidget {
 
   double _getMobileFontSize(BuildContext context, {double baseSize = 14}) {
     final double screenWidth = MediaQuery.of(context).size.width;
-    final double screenHeight = MediaQuery.of(context).size.height;
 
     // Scale font size based on screen width
     if (screenWidth < 360) return baseSize * 0.9; // Small phones
@@ -194,6 +197,374 @@ class _HomeScreenContent extends StatefulWidget {
 }
 
 class __HomeScreenContentState extends State<_HomeScreenContent> {
+  int _currentIndex = 1;
+  final PageController _pageController = PageController(initialPage: 1);
+  double _bottomNavOpacity = 1.0;
+
+  // Mobile-optimized responsive methods
+  double _getMobileWidth(BuildContext context, {double percentage = 1.0}) {
+    return MediaQuery.of(context).size.width * percentage;
+  }
+
+  double _getMobileHeight(BuildContext context, {double percentage = 0.1}) {
+    return MediaQuery.of(context).size.height * percentage;
+  }
+
+  double _getMobileFontSize(BuildContext context, {double baseSize = 14}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return baseSize * 0.9;
+    if (screenWidth < 400) return baseSize * 0.95;
+    return baseSize;
+  }
+
+  double _getMobileIconSize(BuildContext context, {double baseSize = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return baseSize * 0.9;
+    if (screenWidth < 400) return baseSize * 0.95;
+    return baseSize;
+  }
+
+  double _getMobilePadding(BuildContext context, {double basePadding = 20}) {
+    final double screenWidth = MediaQuery.of(context).size.width;
+
+    if (screenWidth < 360) return basePadding * 0.8;
+    if (screenWidth < 400) return basePadding * 0.9;
+    return basePadding;
+  }
+
+  double _getScreenWidth(BuildContext context) => MediaQuery.of(context).size.width;
+  double _getScreenHeight(BuildContext context) => MediaQuery.of(context).size.height;
+  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
+  bool _isMediumMobile(BuildContext context) =>
+      MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController.addListener(_onPageScroll);
+  }
+
+  void _onPageScroll() {
+    final page = _pageController.page ?? 1;
+    final opacity = 1.0 - (page % 1).abs() * 0.3;
+    setState(() {
+      _bottomNavOpacity = opacity;
+    });
+  }
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+    _pageController.animateToPage(
+      index,
+      duration: 400.ms,
+      curve: Curves.easeInOutCubic,
+    );
+  }
+
+  final List<Widget> _pages = [
+    const setting.SettingsScreen(),
+    const _HomeContent(),
+    const explore.ExploreScreen(),
+  ];
+
+  @override
+  void dispose() {
+    _pageController.removeListener(_onPageScroll);
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final authState = context.read<AuthCubit>().state;
+    if (authState is AuthAuthenticated) {
+      context.read<ExploreCubit>().setCurrentUser(authState.user.id);
+    }
+  }
+
+  Widget _buildEnhancedLoadingState(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final screenWidth = _getScreenWidth(context);
+    final screenHeight = _getScreenHeight(context);
+    final isSmallMobile = _isSmallMobile(context);
+
+    return Scaffold(
+      body: Container(
+        width: screenWidth,
+        height: screenHeight,
+        decoration: BoxDecoration(
+          gradient: isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkBackground, AppColors.darkSurface],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+              : const LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
+                height: isSmallMobile ? screenWidth * 0.25 : screenWidth * 0.3,
+                decoration: BoxDecoration(
+                  gradient: isDarkMode
+                      ? const LinearGradient(
+                    colors: [AppColors.darkCard, AppColors.darkSurface],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  )
+                      : const LinearGradient(
+                    colors: [Colors.white, Color(0xFFE3F2FD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: isDarkMode
+                          ? Colors.black.withOpacity(0.3)
+                          : Colors.white.withOpacity(0.3),
+                      blurRadius: 15,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.rocket_launch_rounded,
+                  color: isDarkMode ? Colors.white : AppColors.primaryColor,
+                  size: isSmallMobile ? screenWidth * 0.12 : screenWidth * 0.15,
+                ),
+              ).animate(
+                onPlay: (controller) => controller.repeat(reverse: true),
+              ).scale(duration: 1500.ms, curve: Curves.elasticOut),
+              SizedBox(height: screenHeight * 0.04),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: _getMobilePadding(context)),
+                child: Text(
+                  AppLocalizations.of(context)!.translate('loading_profile'),
+                  style: TextStyle(
+                    color: isDarkMode ? AppColors.darkText : Colors.white,
+                    fontSize: _getMobileFontSize(context, baseSize: 20),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              SizedBox(height: screenHeight * 0.03),
+              SizedBox(
+                width: _getMobileWidth(context, percentage: 0.6),
+                child: LinearProgressIndicator(
+                  backgroundColor: isDarkMode
+                      ? Colors.white.withOpacity(0.1)
+                      : Colors.white.withOpacity(0.2),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isDarkMode
+                        ? Colors.white.withOpacity(0.6)
+                        : Colors.white.withOpacity(0.8),
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedErrorState(BuildContext context, String message) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final screenWidth = _getScreenWidth(context);
+    final screenHeight = _getScreenHeight(context);
+    final isSmallMobile = _isSmallMobile(context);
+
+    return Scaffold(
+      body: Container(
+        width: screenWidth,
+        height: screenHeight,
+        decoration: BoxDecoration(
+          gradient: isDarkMode
+              ? LinearGradient(
+            colors: [AppColors.darkBackground, AppColors.darkSurface],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
+              : const LinearGradient(
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(_getMobilePadding(context)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: isSmallMobile ? screenWidth * 0.3 : screenWidth * 0.35,
+                  height: isSmallMobile ? screenWidth * 0.3 : screenWidth * 0.35,
+                  decoration: BoxDecoration(
+                    color: isDarkMode
+                        ? Colors.white.withOpacity(0.05)
+                        : Colors.white.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: isDarkMode
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.white.withOpacity(0.2),
+                      width: 2,
+                    ),
+                  ),
+                  child: Icon(
+                    Icons.error_outline_rounded,
+                    color: isDarkMode ? AppColors.darkText : Colors.white,
+                    size: isSmallMobile ? screenWidth * 0.15 : screenWidth * 0.18,
+                  ),
+                ).animate().shake(duration: 600.ms),
+                SizedBox(height: screenHeight * 0.04),
+                Text(
+                  AppLocalizations.of(context)!.translate('error_title'),
+                  style: TextStyle(
+                    color: isDarkMode ? AppColors.darkText : Colors.white,
+                    fontSize: _getMobileFontSize(context, baseSize: 24),
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+                SizedBox(height: screenHeight * 0.02),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: _getMobilePadding(context)),
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      color: isDarkMode
+                          ? AppColors.darkText.withOpacity(0.7)
+                          : Colors.white70,
+                      fontSize: _getMobileFontSize(context, baseSize: 16),
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                SizedBox(height: screenHeight * 0.04),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton(
+                      onPressed: () {
+                        context.read<HomeCubit>().fetchUserData();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: isDarkMode ? AppColors.darkCard : Colors.white,
+                        foregroundColor: isDarkMode ? Colors.white : AppColors.primaryColor,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: _getMobilePadding(context, basePadding: 25),
+                          vertical: _getMobilePadding(context, basePadding: 14),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        elevation: 5,
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)!.translate('try_again'),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: _getMobileFontSize(context, baseSize: 14),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: screenHeight * 0.02),
+                    TextButton(
+                      onPressed: () {
+                        // Add support or help functionality
+                      },
+                      style: TextButton.styleFrom(
+                        foregroundColor: isDarkMode ? AppColors.darkText : Colors.white,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: _getMobilePadding(context, basePadding: 20),
+                          vertical: _getMobilePadding(context, basePadding: 12),
+                        ),
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)!.translate('get_help'),
+                        style: TextStyle(
+                          fontSize: _getMobileFontSize(context, baseSize: 14),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
+    return BlocBuilder<HomeCubit, HomeState>(
+      builder: (context, state) {
+        if (state is HomeLoaded) {
+          return Scaffold(
+            backgroundColor: isDarkMode ? AppColors.darkBackground : Colors.white,
+            body: Stack(
+              children: [
+                PageView(
+                  controller: _pageController,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: _pages,
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  // Use the extracted EnhancedBottomNavBar widget
+                  child: BottomNavBar(
+                    currentIndex: _currentIndex,
+                    onItemTapped: _onItemTapped,
+                    opacity: _bottomNavOpacity,
+                  ),
+                ),
+              ],
+            ),
+          );
+        } else if (state is HomeError) {
+          return _buildEnhancedErrorState(context, state.message);
+        } else {
+          return _buildEnhancedLoadingState(context);
+        }
+      },
+    );
+  }
+}
+
+
+class HomeScreenContent extends StatefulWidget {
+  const HomeScreenContent();
+
+  @override
+  State<HomeScreenContent> createState() => _HomeScreenContentState();
+}
+
+class _HomeScreenContentState extends State<HomeScreenContent> {
   int _currentIndex = 0;
   final PageController _pageController = PageController();
   double _bottomNavOpacity = 1.0;
@@ -263,9 +634,9 @@ class __HomeScreenContentState extends State<_HomeScreenContent> {
   }
 
   final List<Widget> _pages = [
+    const setting.SettingsScreen(),
     const _HomeContent(),
     const explore.ExploreScreen(),
-    const chat.ChatListScreen(),
   ];
 
   @override
@@ -841,17 +1212,13 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     super.dispose();
   }
 
-  // UPDATED: Get profile image with base64 priority
   ImageProvider? _getProfileImage(dynamic user) {
-    // Priority 1: Base64 image from database
     if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
       try {
-        print('🖼️ [Home] Loading profile image from base64 (length: ${user.profileImageBase64!.length})');
-        final bytes = base64Decode(user.profileImageBase64!);
+        final bytes = base64Decode(user.profileImageBase64);
         return MemoryImage(bytes);
       } catch (e) {
         print('❌ [Home] Error decoding base64 image: $e');
-        // Fall back to URL if base64 fails
       }
     }
 
@@ -1268,8 +1635,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
   }
 
   Widget _buildStatsOverview(bool isSmallMobile, bool isDarkMode) {
-    final connectionsCount = _getConnectionsCount();
-    final skillsHaveCount = _countSkills(_getSkillsList(widget.user.skills));
+    final skillsHaveCount = _countSkills(_getSkillsList(widget.user.skillsList));
     final skillsWantCount = _countSkills(_getSkillsList(widget.user.skillsWantToLearn));
 
     final stats = [
@@ -1279,24 +1645,14 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         'icon': Icons.check_circle_outline,
         'color': Colors.green
       },
-      {
-        'value': connectionsCount.toString(),
-        'label': AppLocalizations.of(context)!.translate('connections'),
-        'icon': Icons.people_alt_rounded,
-        'color': Colors.blue
-      },
+
       {
         'value': skillsWantCount.toString(),
         'label': AppLocalizations.of(context)!.translate('skills_want_to_learn'),
         'icon': Icons.school_outlined,
         'color': Colors.orange
       },
-      {
-        'value': '95%',
-        'label': AppLocalizations.of(context)!.translate('profile_complete'),
-        'icon': Icons.star_rounded,
-        'color': Colors.purple
-      },
+
     ];
 
     return Column(
@@ -1329,21 +1685,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     );
   }
 
-  int _getConnectionsCount() {
-    try {
-      if (widget.user.connections != null && widget.user.connections is List) {
-        return (widget.user.connections as List).length;
-      } else if (widget.user.friends != null && widget.user.friends is List) {
-        return (widget.user.friends as List).length;
-      } else if (widget.user.following != null && widget.user.following is List) {
-        return (widget.user.following as List).length;
-      }
-      return 0;
-    } catch (e) {
-      print('Error getting connections count: $e');
-      return 0;
-    }
-  }
+
 
   List<String> _getSkillsList(dynamic skillsData) {
     if (skillsData == null) {
@@ -1443,35 +1785,10 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     ).animate().scale(delay: (index * 100).ms).fadeIn();
   }
 
+  // Update the _buildEnhancedQuickActions method
   Widget _buildEnhancedQuickActions(bool isSmallMobile, bool isDarkMode) {
     final screenWidth = _getScreenWidth(context);
-
-    final actions = [
-      {
-        'icon': Icons.people_rounded,
-        'title': AppLocalizations.of(context)!.translate('connect'),
-        'subtitle': AppLocalizations.of(context)!.translate('meet_people'),
-        'color': Colors.lightBlue,
-        'gradient': isDarkMode
-            ? [Color(0xFF2B6CB0), Color(0xFF3182CE)]
-            : [Colors.blue, Colors.lightBlue],
-        'onTap': () {
-          context.findAncestorStateOfType<__HomeScreenContentState>()?._onItemTapped(1);
-        }
-      },
-      {
-        'icon': Icons.chat_bubble_rounded,
-        'title': AppLocalizations.of(context)!.translate('messages'),
-        'subtitle': AppLocalizations.of(context)!.translate('chat_now'),
-        'color': Colors.green,
-        'gradient': isDarkMode
-            ? [Color(0xFF276749), Color(0xFF38A169)]
-            : [Colors.green, Colors.lightGreen],
-        'onTap': () {
-          context.findAncestorStateOfType<__HomeScreenContentState>()?._onItemTapped(2);
-        }
-      },
-    ];
+    final screenHeight = _getScreenHeight(context);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1486,40 +1803,68 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         ),
         SizedBox(height: _getMobilePadding(context, basePadding: 15)),
 
-        Column(
+        // Row with two containers side by side
+        Row(
           children: [
-            _buildEnhancedActionCard(actions[0], 0, isSmallMobile),
-            SizedBox(height: _getMobilePadding(context, basePadding: 12)),
-            _buildEnhancedActionCard(actions[1], 1, isSmallMobile),
+
+            Expanded(
+              child: _buildQuickActionContainer(
+                context: context,
+                title: AppLocalizations.of(context)!.translate('messages'),
+                subtitle: AppLocalizations.of(context)!.translate('chat_now'),
+                icon: Icons.chat_bubble_rounded,
+                color: Colors.green,
+                gradient: isDarkMode
+                    ? [Color(0xFF276749), Color(0xFF38A169)]
+                    : [Colors.green, Colors.lightGreen],
+                onTap: () {
+                  Navigator.push(context, MaterialPageRoute(builder: (context) => chat_list.ChatListScreen(),));
+                },
+                isSmallMobile: isSmallMobile,
+                isDarkMode: isDarkMode,
+              ),
+            ),
           ],
         ),
       ],
     );
   }
 
-  Widget _buildEnhancedActionCard(Map<String, dynamic> action, int index, bool isSmallMobile) {
+  Widget _buildQuickActionContainer({
+    required BuildContext context,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required List<Color> gradient,
+    required VoidCallback onTap,
+    required bool isSmallMobile,
+    required bool isDarkMode,
+  }) {
     return GestureDetector(
-      onTap: action['onTap'] as VoidCallback?,
+      onTap: onTap,
       child: Container(
-        width: _getScreenWidth(context),
+        height: isSmallMobile ? 100 : 120,
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: action['gradient'].cast<Color>(),
+            colors: gradient,
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: action['color'].withOpacity(0.4),
+              color: color.withOpacity(0.4),
               blurRadius: 15,
               offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Padding(
-          padding: EdgeInsets.all(_getMobilePadding(context, basePadding: 20)),
-          child: Row(
+          padding: EdgeInsets.all(_getMobilePadding(context, basePadding: 16)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Container(
                 width: isSmallMobile ? 40 : 45,
@@ -1529,46 +1874,41 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  action['icon'],
+                  icon,
                   color: Colors.white,
                   size: _getMobileIconSize(context, baseSize: 20),
                 ),
               ),
-              SizedBox(width: _getMobilePadding(context, basePadding: 15)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      action['title'],
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: _getMobileFontSize(context, baseSize: 16),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      action['subtitle'],
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.8),
-                        fontSize: _getMobileFontSize(context, baseSize: 12),
-                      ),
-                    ),
-                  ],
+              SizedBox(height: _getMobilePadding(context, basePadding: 8)),
+              Text(
+                title,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: _getMobileFontSize(context, baseSize: 14),
+                  fontWeight: FontWeight.bold,
                 ),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              Icon(
-                Icons.arrow_forward_ios_rounded,
-                color: Colors.white.withOpacity(0.7),
-                size: _getMobileIconSize(context, baseSize: 16),
+              SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: TextStyle(
+                  color: Colors.white.withOpacity(0.8),
+                  fontSize: _getMobileFontSize(context, baseSize: 10),
+                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
         ),
-      ).animate().scale(delay: (index * 150).ms).fadeIn(),
+      ).animate().scale(duration: 300.ms).fadeIn(),
     );
   }
+
 
   Widget _buildFeaturedSkills(bool isSmallMobile, bool isDarkMode) {
     final featuredSkills = [

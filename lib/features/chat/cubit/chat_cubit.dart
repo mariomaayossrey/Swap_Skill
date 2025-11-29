@@ -125,6 +125,41 @@ class ChatCubit extends Cubit<ChatState> {
     return _chatRepository.getCurrentUserId();
   }
 
+  // Fixed deleteChatRoom method
+  Future<void> deleteChatRoom(String chatRoomId, String currentUserId) async {
+    try {
+      emit(ChatLoading());
+
+      // Delete the chat room from database
+      await _chatRepository.deleteChatRoom(chatRoomId);
+
+      // Option 1: Reload chat rooms using the stream (remove await)
+      loadChatRooms(currentUserId);
+
+      // The stream listener will automatically emit ChatRoomsLoaded with updated list
+
+    } catch (e) {
+      emit(ChatError('Failed to delete chat: $e'));
+    }
+  }
+
+  // Alternative delete method if you prefer direct approach:
+  Future<void> deleteChatRoomAlternative(String chatRoomId, String currentUserId) async {
+    try {
+      emit(ChatLoading());
+
+      // Delete the chat room from database
+      await _chatRepository.deleteChatRoom(chatRoomId);
+
+      // Get updated chat rooms list directly
+      final updatedChatRooms = await _chatRepository.getAllChatRoomsForCurrentUser(currentUserId);
+      emit(ChatRoomsLoaded(updatedChatRooms));
+
+    } catch (e) {
+      emit(ChatError('Failed to delete chat: $e'));
+    }
+  }
+
   @override
   Future<void> close() {
     _chatRoomsSub?.cancel();

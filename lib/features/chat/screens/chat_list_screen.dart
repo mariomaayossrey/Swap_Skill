@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
-import 'package:swapskill/core/constants/styles.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import '../../../core/providers/theme_provider.dart';
 import '../../auth/cubit/auth_state.dart';
@@ -265,24 +264,24 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Messages',
-                      style: TextStyle(
-                        color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                    Container(
+                      decoration: BoxDecoration(
+                        color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                            color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
+                        ),
                       ),
-                    ).animate().fadeIn(duration: 500.ms),
+                      child: IconButton(
+                        icon: Icon(Icons.arrow_back, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
+                        onPressed:(){ Navigator.pop(context);},
+                      ),
+                    ).animate().scale(duration: 600.ms),
+                    const SizedBox(width: 8),
+
+
                     Row(
                       children: [
-                        // New Icon: All Connected People
                         Container(
                           decoration: BoxDecoration(
                             color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
@@ -319,21 +318,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Your Conversations',
+                  'Messages',
                   style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.9) : Colors.white.withOpacity(0.9),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
-                const SizedBox(height: 8),
-                Text(
-                  'Connect and collaborate with your network',
-                  style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                  ),
-                ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
+                ).animate().fadeIn(duration: 500.ms),
+
               ],
             ),
           ),
@@ -470,7 +469,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
               slivers: [
                 // Enhanced Header with Parallax
                 SliverAppBar(
-                  expandedHeight: 180,
+                  expandedHeight: 150,
                   automaticallyImplyLeading: false,
                   floating: false,
                   pinned: true,
@@ -491,6 +490,41 @@ class _ChatListScreenState extends State<ChatListScreen> {
             );
           },
         ),
+      ),
+      // Add floating action button with three dots
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+    );
+  }
+
+
+  void _handleDeleteOption() {
+    // Placeholder function for delete option
+    // You can implement the actual delete functionality here
+    print('Delete option tapped');
+
+    // Show a snackbar to indicate the delete action
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Row(
+          children: [
+            Icon(Icons.info_outline_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white, size: 20),
+            const SizedBox(width: 8),
+            Text(
+              'Delete functionality will be implemented here',
+              style: TextStyle(
+                color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : AppColors.primaryColor,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(15),
+        ),
+        margin: const EdgeInsets.all(16),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -575,14 +609,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             _buildEnhancedUnreadCounter(unreadCount),
                             const SizedBox(width: 8),
                           ],
-                          Text(
-                            _formatTime(chatRoom.updatedAt),
-                            style: TextStyle(
-                              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
-                              fontSize: 12,
-                              fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
-                            ),
-                          ),
+                              _buildChatItemMenu(chatRoom, otherUser),
+                              const SizedBox(width: 8),
+                              Text(
+                                _formatTime(chatRoom.updatedAt),
+                                style: TextStyle(
+                                  color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
+                                  fontSize: 12,
+                                  fontWeight: hasUnread ? FontWeight.w600 : FontWeight.normal,
+                                ),
+                              ),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -614,6 +650,162 @@ class _ChatListScreenState extends State<ChatListScreen> {
       ),
     );
   }
+
+  Widget _buildChatItemMenu(ChatRoom chatRoom, ChatUser otherUser) {
+    return PopupMenuButton<String>(
+      onSelected: (value) => _handleChatItemMenuSelection(value, chatRoom, otherUser),
+      itemBuilder: (BuildContext context) => [
+        PopupMenuItem<String>(
+          value: 'delete',
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline_rounded, color: Colors.red.shade400, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Delete Chat',
+                style: TextStyle(
+                  color: Colors.red.shade400,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+
+      ],
+      icon: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(
+          Icons.more_vert_rounded,
+          color: Colors.grey.shade500,
+          size: 18,
+        ),
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+      ),
+      elevation: 4,
+      padding: EdgeInsets.zero,
+    );
+  }
+
+  void _handleChatItemMenuSelection(String value, ChatRoom chatRoom, ChatUser otherUser) {
+    switch (value) {
+      case 'delete':
+        _showDeleteConfirmation(chatRoom, otherUser);
+        break;
+
+    }
+  }
+
+
+  void _showDeleteConfirmation(ChatRoom chatRoom, ChatUser otherUser) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        final themeProvider = Provider.of<AppThemeProvider>(context);
+
+        return AlertDialog(
+          backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Delete Chat?',
+            style: TextStyle(
+              color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Text(
+            'This will permanently delete your chat history with ${otherUser.name}. This action cannot be undone.',
+            style: TextStyle(
+              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey.shade600,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _deleteChat(chatRoom);
+              },
+              child: Text(
+                'Delete',
+                style: TextStyle(
+                  color: Colors.red.shade400,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+
+  void _deleteChat(ChatRoom chatRoom) {
+    try {
+      if (currentUserId != null) {
+        // Call the cubit to delete the chat room
+        context.read<ChatCubit>().deleteChatRoom(chatRoom.id, currentUserId!);
+
+        final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.delete_rounded, color: Colors.white, size: 20),
+                const SizedBox(width: 8),
+                const Text(
+                  'Chat deleted successfully',
+                  style: TextStyle(color: Colors.white),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            margin: const EdgeInsets.all(16),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    } catch (e) {
+      final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.error_rounded, color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Failed to delete chat',
+                style: TextStyle(color: Colors.white),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          margin: const EdgeInsets.all(16),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+    }
+  }
+
 
   Widget _buildEnhancedUnreadCounter(int count) {
     return Container(
@@ -1272,6 +1464,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
       return 'now';
     }
   }
+
+
 
   @override
   void dispose() {

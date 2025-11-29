@@ -27,11 +27,6 @@ class UserModel {
     this.connections = const [],
   });
 
-  // Backward compatibility for old field
-  String? get skills => skillsList?.join(', ');
-
-  // New Getter: desiredSkills (fix for your error)
-  List<String>? get desiredSkills => skillsWantToLearn;
 
   // Convert to Map for Firestore
   Map<String, dynamic> toMap() {

@@ -256,5 +256,7 @@
   "verify": "Verify",
   "sent_to": "Sent to",
   "change_phone_number": "Change phone number",
-  "email": "Email"
+  "email": "Email",
+  "friends": "Friends",
+  "setting": "Setting"
 }

@@ -8,7 +8,7 @@ class ExploreInitial extends ExploreState {}
 class ExploreLoading extends ExploreState {}
 
 class ExploreLoaded extends ExploreState {
-  final List<ExploreUser> users;
+  final List<UserModel> users;
   final String searchQuery;
   final String selectedCity;
   final String selectedSkill;
@@ -21,7 +21,7 @@ class ExploreLoaded extends ExploreState {
   });
 
   ExploreLoaded copyWith({
-    List<ExploreUser>? users,
+    List<UserModel>? users,
     String? searchQuery,
     String? selectedCity,
     String? selectedSkill,

@@ -10,7 +10,7 @@ class SearchFilterSection extends StatefulWidget {
   final Function(String) onCitySelected;
   final Function(String) onSkillSelected;
   final Function() onClearFilters;
-  final Function(List<String>)? onLoadSkillMatches; // Make this optional
+  final Function(List<String>)? onLoadSkillMatches;
 
   const SearchFilterSection({
     Key? key,
@@ -19,7 +19,7 @@ class SearchFilterSection extends StatefulWidget {
     required this.onCitySelected,
     required this.onSkillSelected,
     required this.onClearFilters,
-    this.onLoadSkillMatches, // Add this as optional
+    this.onLoadSkillMatches,
   }) : super(key: key);
 
   @override
@@ -35,7 +35,6 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        // Search Bar
         Container(
           decoration: BoxDecoration(
             color: AppColors.white,
@@ -80,7 +79,6 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
           ),
         ),
 
-        // Filters Section
         if (showFilters) ...[
           const SizedBox(height: 16),
           _buildFiltersSection(),
@@ -115,7 +113,6 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
           ),
           const SizedBox(height: 16),
 
-          // City Filter
           _buildFilterField(
             'City',
             selectedCity,
@@ -124,7 +121,6 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
           ),
           const SizedBox(height: 12),
 
-          // Skill Filter
           _buildFilterField(
             'Skill',
             selectedSkill,
@@ -132,7 +128,6 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
             _showSkillSelection,
           ),
 
-          // Skill Matches Button (only show if callback is provided)
           if (widget.onLoadSkillMatches != null) ...[
             const SizedBox(height: 16),
             SizedBox(
@@ -197,17 +192,13 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
   }
 
   void _loadSkillMatches() {
-    // This would typically get the current user's skills from somewhere
-    // For now, using a placeholder
-    final mySkills = ['Flutter', 'Dart', 'UI/UX Design']; // Replace with actual user skills
+    final mySkills = ['Flutter', 'Dart', 'UI/UX Design'];
     if (widget.onLoadSkillMatches != null) {
       widget.onLoadSkillMatches!(mySkills);
     }
   }
 
   void _showCitySelection() {
-    // TODO: Show city selection dialog with available cities
-    // For now, using a simple dialog
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -224,8 +215,6 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
   }
 
   void _showSkillSelection() {
-    // TODO: Show skill selection dialog with available skills
-    // For now, using a simple dialog
     showDialog(
       context: context,
       builder: (context) => AlertDialog(

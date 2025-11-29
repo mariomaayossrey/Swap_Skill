@@ -53,7 +53,14 @@ dependencies:
   focus_detector: ^2.0.1
   flutter_screenutil: ^5.9.3
   foundation: ^0.0.5
-  image: ^4.5.4
+  flutter_launcher_icons: ^0.14.4
+
+
+flutter_launcher_icons:
+    android: true
+    ios: true
+    image_path: "assets/images/Logo_luncher2-removebg-preview.png"
+
 
 dev_dependencies:
   flutter_test:

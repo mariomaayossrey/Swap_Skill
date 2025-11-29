@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../auth/models/user_model.dart';
 import '../models/chat_room.dart';
 import '../models/message.dart';
 import '../models/chat_user.dart';
@@ -129,7 +130,7 @@ class ChatRepository {
       for (final userId in connectedUserIds) {
         try {
           final userData = await _getUserData(userId);
-          final chatUser = ChatUser.fromFirestore(userData, userId);
+          final chatUser = ChatUser.fromFirestore(userData!, userId);
           connectedPeople.add(chatUser);
           print('✅ Loaded user: ${chatUser.name} ($userId) - Online: ${chatUser.isOnline} - Last Seen: ${chatUser.lastSeen}');
         } catch (e) {
@@ -240,56 +241,98 @@ class ChatRepository {
     }
   }
 
-  // Helper: get user data with proper lastSeen handling
-  Future<Map<String, dynamic>> _getUserData(String userId) async {
+  Future<Map<String, dynamic>?> _getUserData(String userId) async {
     try {
       final doc = await _firestore.collection('users').doc(userId).get();
       if (doc.exists) {
-        final data = doc.data() ?? {};
+        final data = doc.data() as Map<String, dynamic>? ?? {};
 
-        // Handle lastSeen properly - it could be Timestamp, DateTime, or null
-        dynamic lastSeenData = data['lastSeen'];
-        Timestamp? lastSeenTimestamp;
-
+        // Handle lastSeen
+        DateTime? lastSeenDate;
+        final lastSeenData = data['lastSeen'];
         if (lastSeenData is Timestamp) {
-          lastSeenTimestamp = lastSeenData;
+          lastSeenDate = lastSeenData.toDate();
         } else if (lastSeenData is DateTime) {
-          lastSeenTimestamp = Timestamp.fromDate(lastSeenData);
-        } else if (lastSeenData != null) {
-          // Try to parse if it's a string or other format
-          try {
-            lastSeenTimestamp = Timestamp.now();
-          } catch (e) {
-            print('Error parsing lastSeen for user $userId: $e');
-            lastSeenTimestamp = null;
-          }
+          lastSeenDate = lastSeenData;
+        } else {
+          lastSeenDate = null;
         }
 
         return {
-          'name': data['name'] ?? 'Unknown User',
+          'id': doc.id,
           'email': data['email'] ?? '',
-          'photoUrl': data['profileImage'] ?? data['photoUrl'],
-          'skillsToTeach': data['skills'] ?? [],
-          'skillsToLearn': data['desiredSkills'] ?? [],
-          'city': data['city'] ?? '',
+          'name': data['username'] ?? 'Unknown User',
+          'bio': data['bio'],
+          'skills': List<String>.from(data['skills'] ?? []),
+          'skillsWantToLearn': List<String>.from(data['skillsWantToLearn'] ?? []),
+          'profileImageUrl': data['profileImageUrl'],
+          'profileImageBase64': data['profileImageBase64'],
+          'createdAt': (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+          'updatedAt': (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+          'connections': List<String>.from(data['connections'] ?? []),
+          'lastSeen': lastSeenDate,
           'isOnline': data['isOnline'] ?? false,
-          'lastSeen': lastSeenTimestamp,
         };
+
       }
     } catch (e) {
-      print('Error getting user data: $e');
+      print('Error getting user data for $userId: $e');
     }
 
-    // Return default data if user not found or error
-    return {
-      'name': 'Unknown User',
-      'email': '',
-      'photoUrl': null,
-      'skillsToTeach': [],
-      'skillsToLearn': [],
-      'city': '',
-      'isOnline': false,
-      'lastSeen': Timestamp.now(),
-    };
+    return null;
   }
+
+  Future<ChatUser?> getUserById(String userId) async {
+    try {
+      final doc = await _firestore.collection('users').doc(userId).get();
+      if (!doc.exists) return null;
+
+      final data = doc.data();
+      if (data == null) return null;
+
+      return ChatUser.fromFirestore(data, userId);
+    } catch (e) {
+      print('❌ Error fetching user $userId: $e');
+      return null;
+    }
+  }
+
+
+  Future<List<ChatRoom>> getAllChatRoomsForCurrentUser(String userId) async {
+    final snapshot = await _firestore
+        .collection('chatRooms')
+        .where('participants', arrayContains: userId)
+        .get();
+
+    return snapshot.docs
+        .map((doc) => ChatRoom.fromFirestore(doc))
+        .toList();
+  }
+
+  Future<void> deleteChatRoom(String chatRoomId) async {
+    try {
+      // Delete the chat room document
+      await _firestore.collection('chatRooms').doc(chatRoomId).delete();
+
+      // Also delete all messages in this chat room
+      final messagesSnapshot = await _firestore
+          .collection('chatRooms')
+          .doc(chatRoomId)
+          .collection('messages')
+          .get();
+
+      // Delete each message individually
+      final batch = _firestore.batch();
+      for (final doc in messagesSnapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+
+    } catch (e) {
+      print('Error deleting chat room: $e');
+      throw e;
+    }
+  }
+
+
 }

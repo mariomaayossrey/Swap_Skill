@@ -1,8 +1,13 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:bloc/bloc.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:swapskill/features/explore/models/explore_user_model.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
 import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
+
+import '../../auth/models/user_model.dart';
 
 part 'explore_state.dart';
 
@@ -11,6 +16,15 @@ class ExploreCubit extends Cubit<ExploreState> {
   final FriendRequestRepository friendRequestRepository;
 
   String? currentUserId;
+  List<UserModel> _cachedUsers = [];
+  bool _hasLoaded = false;
+  DateTime? _lastLoadTime;
+
+  // Image cache to prevent repeated base64 decoding
+  final Map<String, ImageProvider> _imageCache = {};
+
+  // Cache duration in minutes
+  static const int cacheDurationMinutes = 5;
 
   ExploreCubit({
     required this.userService,
@@ -21,25 +35,99 @@ class ExploreCubit extends Cubit<ExploreState> {
     currentUserId = userId;
   }
 
-  Future<void> loadUsers() async {
+  bool get shouldReload {
+    return !_hasLoaded ||
+        _lastLoadTime == null ||
+        DateTime.now().difference(_lastLoadTime!).inMinutes > cacheDurationMinutes;
+  }
+
+  Future<void> loadUsers({bool forceRefresh = false}) async {
+    // Return cached data if available and not forcing refresh
+    if (!forceRefresh && _hasLoaded && _cachedUsers.isNotEmpty) {
+      emit(ExploreLoaded(users: _cachedUsers));
+      return;
+    }
+
     emit(ExploreLoading());
     try {
       final users = await userService.getAllUsers(currentUserId: currentUserId);
+
+      // Cache the results
+      _cachedUsers = users;
+      _hasLoaded = true;
+      _lastLoadTime = DateTime.now();
+
+      // Pre-cache images
+      _preCacheImages(users);
+
       emit(ExploreLoaded(users: users));
     } catch (e) {
       emit(ExploreError('Failed to load users: $e'));
     }
   }
 
-  Future<void> loadSkillMatches(List<String> mySkills) async {
+  // Pre-cache images to prevent repeated decoding
+  void _preCacheImages(List<UserModel> users) {
+    for (final user in users) {
+      getCachedImageProvider(user);
+    }
+  }
+
+  // Get cached image provider or create and cache it
+  ImageProvider? getCachedImageProvider(UserModel user) {
+    final cacheKey = user.id;
+
+    // Return from cache if exists
+    if (_imageCache.containsKey(cacheKey)) {
+      return _imageCache[cacheKey];
+    }
+
+    // Create and cache new image provider
+    final imageProvider = _createImageProvider(user);
+    if (imageProvider != null) {
+      _imageCache[cacheKey] = imageProvider;
+    }
+
+    return imageProvider;
+  }
+
+  ImageProvider? _createImageProvider(UserModel user) {
+    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
+      try {
+        final bytes = base64Decode(user.profileImageBase64!);
+        return MemoryImage(bytes);
+      } catch (e) {
+        debugPrint('Error decoding base64 image: $e');
+        // Fall back to URL if base64 fails
+      }
+    }
+
+    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
+      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
+        try {
+          return FileImage(File(user.profileImageUrl!));
+        } catch (_) {
+          debugPrint('Error loading local file image');
+        }
+      } else {
+        return NetworkImage(user.profileImageUrl!);
+      }
+    }
+    return null;
+  }
+
+  Future<void> loadSkillMatches(List<String> mySkills, {bool forceRefresh = false}) async {
     if (mySkills.isEmpty) {
-      await loadUsers();
+      await loadUsers(forceRefresh: forceRefresh);
       return;
     }
 
+    // For skill matches, we'll always fetch fresh data since it's a different query
     emit(ExploreLoading());
     try {
       final users = await userService.getUsersBySkillMatch(mySkills, currentUserId: currentUserId);
+      // Cache images for skill matches too
+      _preCacheImages(users);
       emit(ExploreLoaded(users: users));
     } catch (e) {
       emit(ExploreError('Failed to load skill matches: $e'));
@@ -53,12 +141,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  void filterByCity(String city) {
-    if (state is ExploreLoaded) {
-      final currentState = state as ExploreLoaded;
-      emit(currentState.copyWith(selectedCity: city));
-    }
-  }
+
 
   void filterBySkill(String skill) {
     if (state is ExploreLoaded) {
@@ -78,52 +161,51 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  List<ExploreUser> get filteredUsers {
+  List<UserModel> get filteredUsers {
     if (state is! ExploreLoaded) return [];
 
     final currentState = state as ExploreLoaded;
-    List<ExploreUser> filtered = currentState.users;
+    List<UserModel> filtered = currentState.users;
 
     if (currentState.searchQuery.isNotEmpty) {
       filtered = filtered.where((user) =>
-      user.username.toLowerCase().contains(currentState.searchQuery.toLowerCase()) ||
-          user.skills.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase())) ||
-          user.desiredSkills.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase()))
+      user.username!.toLowerCase().contains(currentState.searchQuery.toLowerCase()) ||
+          user.skillsList!.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase())) ||
+          user.skillsWantToLearn!.any((skill) => skill.toLowerCase().contains(currentState.searchQuery.toLowerCase()))
       ).toList();
     }
 
-
     if (currentState.selectedSkill.isNotEmpty) {
       filtered = filtered.where((user) =>
-      user.skills.any((skill) => skill.toLowerCase() == currentState.selectedSkill.toLowerCase()) ||
-          user.desiredSkills.any((skill) => skill.toLowerCase() == currentState.selectedSkill.toLowerCase())
+      user.skillsList!.any((skill) => skill.toLowerCase() == currentState.selectedSkill.toLowerCase()) ||
+          user.skillsWantToLearn!.any((skill) => skill.toLowerCase() == currentState.selectedSkill.toLowerCase())
       ).toList();
     }
 
     return filtered;
   }
 
-
   Future<void> sendFriendRequest(String receiverId) async {
     if (currentUserId == null) return;
 
     try {
-      emit(ExploreLoading());
+      // Don't emit loading state for better UX
       await friendRequestRepository.sendFriendRequest(
         senderId: currentUserId!,
         receiverId: receiverId,
       );
-      emit(ExploreLoaded(users: filteredUsers));
+      // Keep current state, just update the UI through the FutureBuilder
     } catch (e) {
-      emit(ExploreError('Failed to send friend request: $e'));
+      // Handle error silently or show snackbar
+      debugPrint('Failed to send friend request: $e');
     }
   }
 
   Future<void> acceptFriendRequest(String requestId, String senderId, String receiverId) async {
     try {
-      emit(ExploreLoading());
       await friendRequestRepository.acceptFriendRequest(requestId, senderId, receiverId);
-      emit(ExploreLoaded(users: filteredUsers));
+      // Refresh data after accepting friend request
+      await loadUsers(forceRefresh: true);
     } catch (e) {
       emit(ExploreError('Failed to accept friend request: $e'));
     }
@@ -138,4 +220,43 @@ class ExploreCubit extends Cubit<ExploreState> {
     if (currentUserId == null) return false;
     return await friendRequestRepository.isRequestPending(currentUserId!, otherUserId);
   }
+
+  // In your ExploreCubit, add a method to check for pending requests
+  Future<int> getPendingRequestsCount() async {
+    try {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) return 0;
+
+      final requestsSnapshot = await FirebaseFirestore.instance
+          .collection('friendRequests')
+          .where('receiverId', isEqualTo: currentUser.uid)
+          .where('status', isEqualTo: 'pending')
+          .get();
+
+      return requestsSnapshot.docs.length;
+    } catch (e) {
+      print('Error getting pending requests count: $e');
+      return 0;
+    }
+  }
+
+  // Clear cache when needed (like on logout)
+  void clearCache() {
+    _cachedUsers = [];
+    _hasLoaded = false;
+    _lastLoadTime = null;
+    _imageCache.clear();
+  }
+
+  // Get cached users count for debugging
+  int get cachedUsersCount => _cachedUsers.length;
+
+  // Check if data is stale
+  bool get isDataStale {
+    return _lastLoadTime == null ||
+        DateTime.now().difference(_lastLoadTime!).inMinutes > cacheDurationMinutes;
+  }
+
+  // Get image cache size for debugging
+  int get imageCacheSize => _imageCache.length;
 }
