@@ -20,11 +20,12 @@ class ExploreScreen extends StatefulWidget {
   State<ExploreScreen> createState() => _ExploreScreenState();
 }
 
-class _ExploreScreenState extends State<ExploreScreen> {
+class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   double _scrollOffset = 0.0;
   bool _isRefreshing = false;
+  bool _isFirstLoad = true;
 
   // Responsive breakpoints
   bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
@@ -68,9 +69,43 @@ class _ExploreScreenState extends State<ExploreScreen> {
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
+    WidgetsBinding.instance.addObserver(this);
+
+    // Load data only on first initialization
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<ExploreCubit>().loadUsers();
+      if (_isFirstLoad) {
+        print('🚀 First load - fetching users from Firestore');
+        context.read<ExploreCubit>().loadUsers();
+        _isFirstLoad = false;
+      } else {
+        print('📱 Returning to screen - using cached data');
+      }
     });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    _searchController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Listen to app lifecycle changes
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // App came back to foreground
+      print('🔄 App resumed - checking cache status');
+      final cubit = context.read<ExploreCubit>();
+      if (cubit.isDataStale) {
+        print('🕒 Data is stale, refreshing...');
+        _refreshData(forceRefresh: true);
+      } else {
+        print('✅ Using fresh cached data');
+      }
+    }
   }
 
   void _onScroll() {
@@ -79,13 +114,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
     });
   }
 
-  Future<void> _refreshData() async {
+  Future<void> _refreshData({bool forceRefresh = false}) async {
     setState(() {
       _isRefreshing = true;
     });
 
-    print('🔄 Refreshing explore data...');
-    await context.read<ExploreCubit>().loadUsers();
+    if (forceRefresh) {
+      print('🔄 Force refreshing explore data...');
+    } else {
+      print('🔄 Refreshing explore data...');
+    }
+
+    await context.read<ExploreCubit>().loadUsers(forceRefresh: forceRefresh);
 
     setState(() {
       _isRefreshing = false;
@@ -269,7 +309,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   children: [
                     ElevatedButton(
                       onPressed: () {
-                        context.read<ExploreCubit>().loadUsers();
+                        context.read<ExploreCubit>().loadUsers(forceRefresh: true);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: themeProvider.isDarkMode
@@ -467,35 +507,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         overflow: TextOverflow.ellipsis,
                       ).animate().fadeIn(duration: 500.ms),
                     ),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: themeProvider.isDarkMode
-                            ? AppColors.darkText.withOpacity(0.2)
-                            : Colors.white.withOpacity(0.2),
-                        borderRadius: BorderRadius.circular(screenWidth * 0.04),
-                        border: Border.all(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.3)
-                                : Colors.white.withOpacity(0.3)),
-                      ),
-                      child: IconButton(
-                        icon: Icon(Icons.person_add_alt_1,
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText
-                                : Colors.white),
-                        iconSize: screenWidth * 0.06,
-                        tooltip:
-                        AppLocalizations.of(context)!.translate('friend_requests'),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const FriendRequestsScreen(),
-                            ),
-                          ).then((_) => _refreshData());
-                        },
-                      ),
-                    ).animate().scale(duration: 600.ms),
+
+                    // Updated Friend Request Button with Badge
+                    _buildFriendRequestButtonWithBadge(context),
                   ],
                 ),
                 SizedBox(height: screenWidth * 0.05),
@@ -536,6 +550,76 @@ class _ExploreScreenState extends State<ExploreScreen> {
     );
   }
 
+  Widget _buildFriendRequestButtonWithBadge(BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenWidth = MediaQuery.of(context).size.width;
+
+    return BlocBuilder<ExploreCubit, ExploreState>(
+      builder: (context, state) {
+        return FutureBuilder<int>(
+          future: context.read<ExploreCubit>().getPendingRequestsCount(),
+          builder: (context, snapshot) {
+            final pendingCount = snapshot.data ?? 0;
+            final hasNotifications = pendingCount > 0;
+
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText.withOpacity(0.2)
+                        : Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(screenWidth * 0.04),
+                    border: Border.all(
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.3)
+                            : Colors.white.withOpacity(0.3)),
+                  ),
+                  child: IconButton(
+                    icon: Icon(Icons.person_add_alt_1,
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText
+                            : Colors.white),
+                    iconSize: screenWidth * 0.06,
+                    tooltip: AppLocalizations.of(context)!.translate('friend_requests'),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const FriendRequestsScreen(),
+                        ),
+                      ).then((_) => _refreshData(forceRefresh: true));
+                    },
+                  ),
+                ).animate().scale(duration: 600.ms),
+
+                // Red notification badge
+                if (hasNotifications)
+                  NotificationBadge(
+                    count: pendingCount,
+                    size: screenWidth * 0.04,
+                    right: -4,
+                    top: -4,
+                  ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+  Widget _buildRefreshIndicator(Widget child) {
+    return RefreshIndicator(
+      onRefresh: () => _refreshData(forceRefresh: true),
+      backgroundColor: Provider.of<AppThemeProvider>(context).isDarkMode
+          ? AppColors.darkSurface
+          : Colors.white,
+      color: AppColors.primaryColor,
+      child: child,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
@@ -562,7 +646,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
         child: BlocBuilder<ExploreCubit, ExploreState>(
           builder: (context, state) {
-            if (state is ExploreLoading && !_isRefreshing) {
+            if (state is ExploreLoading && !_isRefreshing && _isFirstLoad) {
               return _buildEnhancedLoadingState(context);
             }
 
@@ -570,70 +654,74 @@ class _ExploreScreenState extends State<ExploreScreen> {
               return _buildEnhancedErrorState(context, state.message);
             }
 
-            return CustomScrollView(
-              controller: _scrollController,
-              slivers: [
-                // Enhanced Header with Parallax
-                SliverAppBar(
-                  expandedHeight: _isSmallMobile(context) ? screenWidth * 0.4 : screenWidth * 0.5,
-                  automaticallyImplyLeading: false,
-                  floating: false,
-                  pinned: true,
-                  flexibleSpace: FlexibleSpaceBar(
-                    collapseMode: CollapseMode.pin,
-                    background: _buildEnhancedHeader(context),
+            return _buildRefreshIndicator(
+              CustomScrollView(
+                controller: _scrollController,
+                slivers: [
+                  // Enhanced Header with Parallax
+                  SliverAppBar(
+                    expandedHeight: _isSmallMobile(context) ? screenWidth * 0.4 : screenWidth * 0.5,
+                    automaticallyImplyLeading: false,
+                    floating: false,
+                    pinned: true,
+                    flexibleSpace: FlexibleSpaceBar(
+                      collapseMode: CollapseMode.pin,
+                      background: _buildEnhancedHeader(context),
+                    ),
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
                   ),
-                  backgroundColor: Colors.transparent,
-                  elevation: 0,
-                ),
 
-                // Search and Filters Section
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.all(screenWidth * 0.05),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: themeProvider.isDarkMode
-                            ? AppColors.darkCard
-                            : Colors.white.withOpacity(0.95),
-                        borderRadius: BorderRadius.circular(screenWidth * 0.06),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 20,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: SearchFilterSection(
-                        searchController: _searchController,
-                        onSearchChanged: (query) {
-                          context.read<ExploreCubit>().searchUsers(query);
-                        },
-                        onCitySelected: (city) {
-                          context.read<ExploreCubit>().filterByCity(city);
-                        },
-                        onSkillSelected: (skill) {
-                          context.read<ExploreCubit>().filterBySkill(skill);
-                        },
-                        onClearFilters: () {
-                          _searchController.clear();
-                          context.read<ExploreCubit>().clearFilters();
-                        },
-                        onLoadSkillMatches: (skills) {
-                          context.read<ExploreCubit>().loadSkillMatches(skills);
-                        },
-                      ),
-                    ).animate().scale(duration: 600.ms).fadeIn(),
+                  // Search and Filters Section
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(screenWidth * 0.05),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: themeProvider.isDarkMode
+                              ? AppColors.darkCard
+                              : Colors.white.withOpacity(0.95),
+                          borderRadius: BorderRadius.circular(screenWidth * 0.06),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 20,
+                              offset: const Offset(0, 10),
+                            ),
+                          ],
+                        ),
+                        child: SearchFilterSection(
+                          searchController: _searchController,
+                          onSearchChanged: (query) {
+                            context.read<ExploreCubit>().searchUsers(query);
+                          },
+
+                          onSkillSelected: (skill) {
+                            context.read<ExploreCubit>().filterBySkill(skill);
+                          },
+                          onClearFilters: () {
+                            _searchController.clear();
+                            context.read<ExploreCubit>().clearFilters();
+                          },
+                          onLoadSkillMatches: (skills) {
+                            context.read<ExploreCubit>().loadSkillMatches(skills, forceRefresh: true);
+                          }, onCitySelected: (String p1) {  },
+                        ),
+                      ).animate().scale(duration: 600.ms).fadeIn(),
+                    ),
                   ),
-                ),
 
-                // Users List
-                if (state is ExploreLoaded)
-                  _buildUsersList(context, state)
-                else
-                  const SliverToBoxAdapter(child: SizedBox.shrink()),
-              ],
+                  // Users List
+                  if (state is ExploreLoaded)
+                    _buildUsersList(context, state)
+                  else if (state is ExploreLoaded && _isRefreshing)
+                    const SliverToBoxAdapter(
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else
+                    const SliverToBoxAdapter(child: SizedBox.shrink()),
+                ],
+              ),
             );
           },
         ),
@@ -677,15 +765,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ),
     );
   }
-
-  @override
-  void dispose() {
-    _scrollController.removeListener(_onScroll);
-    _scrollController.dispose();
-    _searchController.dispose();
-    super.dispose();
-  }
 }
+
+
 
 class SimplifiedUserCard extends StatefulWidget {
   final dynamic user;
@@ -698,6 +780,7 @@ class SimplifiedUserCard extends StatefulWidget {
 
 class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   late Future<Map<String, bool>> _connectionStatusFuture;
+   ImageProvider? _cachedImageProvider;
 
   // Responsive breakpoints
   bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
@@ -708,6 +791,8 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   void initState() {
     super.initState();
     _connectionStatusFuture = _loadConnectionStatus();
+    // Get cached image provider from cubit
+    _cachedImageProvider = context.read<ExploreCubit>().getCachedImageProvider(widget.user);
   }
 
   Future<Map<String, bool>> _loadConnectionStatus() async {
@@ -743,6 +828,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final screenWidth = MediaQuery.of(context).size.width;
+    final imageProvider = _cachedImageProvider ?? context.read<ExploreCubit>().getCachedImageProvider(widget.user);
 
     return GestureDetector(
       onTap: _navigateToUserDetails,
@@ -765,9 +851,9 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
               // Top Section - Profile Image and Name
               Row(
                 children: [
-                  // Responsive Profile Image
+                  // Responsive Profile Image - using cached image provider
                   _buildEnhancedProfileImage(
-                      widget.user.profileImage,
+                      imageProvider: imageProvider,
                       size: _isSmallMobile(context) ? screenWidth * 0.10 :
                       (_isMediumMobile(context) ? screenWidth * 0.11 : screenWidth * 0.12)
                   ),
@@ -792,7 +878,6 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         SizedBox(height: screenWidth * 0.01),
-
                       ],
                     ),
                   ),
@@ -847,92 +932,44 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     );
   }
 
-  Widget _buildEnhancedProfileImage(String? profileImageUrl, {required double size}) {
+  Widget _buildEnhancedProfileImage({required ImageProvider? imageProvider, double? size}) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final imageProvider = _getProfileImage(widget.user);
+    final isDarkMode = themeProvider.isDarkMode;
+
+    // Use the provided size or default to 80.0
+    final radius = size ?? 80.0;
 
     return Container(
+      width: radius * 2,
+      height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(
-          color: AppColors.primaryColor.withOpacity(0.2),
-          width: 1.5,
-        ),
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 8,
+            spreadRadius: 1,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: CircleAvatar(
-        radius: size,
-        backgroundColor:
-        themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade100,
-        child: imageProvider != null
-            ? CircleAvatar(
-          radius: size - 1,
-          backgroundColor: themeProvider.isDarkMode
-              ? AppColors.darkSurface
-              : Colors.grey.shade200,
-          backgroundImage: imageProvider,
+        radius: radius,
+        backgroundColor: Colors.white,
+        backgroundImage: imageProvider,
+        child: imageProvider == null
+            ? Icon(
+          Icons.person,
+          size: radius * 0.6,
+          color: Colors.grey.shade400,
         )
-            : Container(
-          width: (size - 1) * 2,
-          height: (size - 1) * 2,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [AppColors.primaryColor, AppColors.secondaryColor],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(Icons.person,
-              color: Colors.white,
-              size: size * 0.5),
-        ),
+            : null,
       ),
     );
   }
 
-  ImageProvider? _getProfileImage(dynamic user) {
-    // Priority 1: Check if user has profileImage property (base64 or URL)
-    if (user.profileImage != null && user.profileImage!.isNotEmpty) {
-      // Check if it's a base64 string (typically starts with data:image or is a long string)
-      if (user.profileImage!.startsWith('data:image') ||
-          user.profileImage!.length > 100) { // Base64 images are usually long
-        try {
-          print('🖼️ [Explore] Loading profile image from base64 (length: ${user.profileImage!.length})');
-
-          // Extract base64 data if it's in data URI format
-          String base64Data = user.profileImage!;
-          if (base64Data.startsWith('data:image')) {
-            final parts = base64Data.split(',');
-            if (parts.length > 1) {
-              base64Data = parts[1];
-            }
-          }
-
-          final bytes = base64Decode(base64Data);
-          return MemoryImage(bytes);
-        } catch (e) {
-          print('❌ [Explore] Error decoding base64 image: $e');
-          // Fall back to URL if base64 fails
-        }
-      }
-
-      // Priority 2: URL image or file path
-      print('🖼️ [Explore] Loading profile image from path/URL: ${user.profileImage}');
-      if (user.profileImage!.contains('/') && !user.profileImage!.startsWith('http')) {
-        try {
-          final file = File(user.profileImage!);
-          if (file.existsSync()) return FileImage(file);
-        } catch (_) {
-          print('❌ [Explore] Error loading local file image');
-        }
-      } else {
-        return NetworkImage(user.profileImage!);
-      }
-    }
-
-    // Fallback: No image available
-    return null;
-  }
+  // Remove the old _getProfileImage method since we're using cached images now
 
   Widget _buildLoadingButton(double screenWidth) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
@@ -1021,3 +1058,83 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     );
   }
 }
+
+class NotificationBadge extends StatelessWidget {
+  final int count;
+  final double size;
+  final double? right;
+  final double? top;
+
+  const NotificationBadge({
+    Key? key,
+    required this.count,
+    this.size = 16,
+    this.right,
+    this.top,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      right: right ?? 0,
+      top: top ?? 0,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Colors.red,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white,
+            width: 1.5,
+          ),
+        ),
+        child: Center(
+          child: Text(
+            count > 9 ? '9+' : count.toString(),
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: size * 0.6,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Simple dot badge
+class NotificationDot extends StatelessWidget {
+  final double size;
+  final double? right;
+  final double? top;
+
+  const NotificationDot({
+    Key? key,
+    this.size = 12,
+    this.right,
+    this.top,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned(
+      right: right ?? 0,
+      top: top ?? 0,
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: Colors.red,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white,
+            width: 1.5,
+          ),
+        ),
+      ),
+    );
+  }
+}
+

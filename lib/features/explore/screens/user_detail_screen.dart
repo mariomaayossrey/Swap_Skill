@@ -402,13 +402,12 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   // Skills Sections
                   _buildSkillsSection(
                     AppLocalizations.of(context)!.translate('skills_i_have'),
-                    _getSkillsList(widget.user.skills),
+                    _getSkillsList(widget.user.skillsList),
                   ),
                   SizedBox(height: screenWidth * 0.05),
                   _buildSkillsSection(
                     AppLocalizations.of(context)!.translate('skills_i_want'),
-                    _getSkillsList(widget.user.desiredSkills ??
-                        widget.user.skillsWantToLearn),
+                    _getSkillsList(widget.user.skillsWantToLearn),
                   ),
                   SizedBox(height: screenWidth * 0.06),
 
