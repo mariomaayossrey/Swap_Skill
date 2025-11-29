@@ -295,7 +295,7 @@ class FriendRequestsScreen extends StatelessWidget {
 
             // Skills Preview (if available)
             _buildSkillsPreview(
-                context, _getSkillsList(user.skills), isDarkMode),
+                context, _getSkillsList(user.skillsList), isDarkMode),
 
             const SizedBox(height: 20),
 

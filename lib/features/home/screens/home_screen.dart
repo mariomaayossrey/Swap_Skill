@@ -1269,7 +1269,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
 
   Widget _buildStatsOverview(bool isSmallMobile, bool isDarkMode) {
     final connectionsCount = _getConnectionsCount();
-    final skillsHaveCount = _countSkills(_getSkillsList(widget.user.skills));
+    final skillsHaveCount = _countSkills(_getSkillsList(widget.user.skillsList));
     final skillsWantCount = _countSkills(_getSkillsList(widget.user.skillsWantToLearn));
 
     final stats = [
@@ -1279,24 +1279,14 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         'icon': Icons.check_circle_outline,
         'color': Colors.green
       },
-      {
-        'value': connectionsCount.toString(),
-        'label': AppLocalizations.of(context)!.translate('connections'),
-        'icon': Icons.people_alt_rounded,
-        'color': Colors.blue
-      },
+
       {
         'value': skillsWantCount.toString(),
         'label': AppLocalizations.of(context)!.translate('skills_want_to_learn'),
         'icon': Icons.school_outlined,
         'color': Colors.orange
       },
-      {
-        'value': '95%',
-        'label': AppLocalizations.of(context)!.translate('profile_complete'),
-        'icon': Icons.star_rounded,
-        'color': Colors.purple
-      },
+
     ];
 
     return Column(

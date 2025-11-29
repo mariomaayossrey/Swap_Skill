@@ -476,20 +476,7 @@ class _ChatScreenState extends State<ChatScreen> {
               // Action Buttons
               Row(
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(
-                          color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
-                      ),
-                    ),
-                    child: IconButton(
-                      icon: Icon(Icons.videocam_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white, size: 22),
-                      onPressed: () => _startVideoCall(otherUser),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
+
                   Container(
                     decoration: BoxDecoration(
                       color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
@@ -911,15 +898,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       // Implement document picker
                     },
                   ),
-                  _buildEnhancedAttachmentOption(
-                    icon: Icons.location_on_rounded,
-                    label: 'Location',
-                    color: Colors.red,
-                    onTap: () {
-                      Navigator.pop(context);
-                      // Implement location sharing
-                    },
-                  ),
+
                 ],
               ),
               const SizedBox(height: 24),
@@ -1244,11 +1223,7 @@ class _ChatScreenState extends State<ChatScreen> {
         date1.day != date2.day;
   }
 
-  // Action methods
-  void _startVideoCall(ChatUser user) {
-    // Implement video call
-    print('Starting video call with ${user.name}');
-  }
+
 
   void _startVoiceCall(ChatUser user) {
     // Implement voice call
