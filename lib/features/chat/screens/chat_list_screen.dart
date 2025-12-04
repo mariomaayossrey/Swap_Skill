@@ -264,24 +264,24 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Messages',
-                      style: TextStyle(
-                        color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 4,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+                    Container(
+                      decoration: BoxDecoration(
+                        color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                            color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
+                        ),
                       ),
-                    ).animate().fadeIn(duration: 500.ms),
+                      child: IconButton(
+                        icon: Icon(Icons.arrow_back, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
+                        onPressed:(){ Navigator.pop(context);},
+                      ),
+                    ).animate().scale(duration: 600.ms),
+                    const SizedBox(width: 8),
+
+
                     Row(
                       children: [
-                        // New Icon: All Connected People
                         Container(
                           decoration: BoxDecoration(
                             color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
@@ -318,21 +318,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'Your Conversations',
+                  'Messages',
                   style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.9) : Colors.white.withOpacity(0.9),
-                    fontSize: 18,
-                    fontWeight: FontWeight.w500,
+                    color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    shadows: [
+                      Shadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
                   ),
-                ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
-                const SizedBox(height: 8),
-                Text(
-                  'Connect and collaborate with your network',
-                  style: TextStyle(
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white.withOpacity(0.7),
-                    fontSize: 14,
-                  ),
-                ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
+                ).animate().fadeIn(duration: 500.ms),
+
               ],
             ),
           ),
@@ -403,23 +403,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 30),
-              ElevatedButton(
-                onPressed: _findMatches,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-                  foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-                  padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  elevation: 5,
-                ),
-                child: const Text(
-                  'Explore People',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
+
+
             ],
           ),
         ),
@@ -469,7 +454,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
               slivers: [
                 // Enhanced Header with Parallax
                 SliverAppBar(
-                  expandedHeight: 180,
+                  expandedHeight: 150,
                   automaticallyImplyLeading: false,
                   floating: false,
                   pinned: true,
@@ -492,114 +477,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
       ),
       // Add floating action button with three dots
-      floatingActionButton: _buildMoreOptionsButton(),
       floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
     );
   }
 
-  Widget _buildMoreOptionsButton() {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16, right: 16),
-      child: FloatingActionButton(
-        onPressed: _showMoreOptionsBottomSheet,
-        backgroundColor: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-        foregroundColor: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-        elevation: 8,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: const Icon(Icons.more_vert_rounded),
-      ).animate().scale(delay: 300.ms, duration: 500.ms),
-    );
-  }
-
-  void _showMoreOptionsBottomSheet() {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) {
-        return Container(
-          margin: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Spacer to push content to bottom
-              const Spacer(),
-              // Bottom Sheet Content
-              Container(
-                decoration: BoxDecoration(
-                  color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-                  borderRadius: BorderRadius.circular(25),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Delete Option
-                    ListTile(
-                      leading: Icon(
-                        Icons.delete_outline_rounded,
-                        color: Colors.red.shade400,
-                      ),
-                      title: Text(
-                        'Delete',
-                        style: TextStyle(
-                          color: Colors.red.shade400,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                        _handleDeleteOption();
-                      },
-                    ),
-                    // Divider
-                    Divider(
-                      height: 1,
-                      color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.grey.shade300,
-                      indent: 20,
-                      endIndent: 20,
-                    ),
-                    // Close Option
-                    ListTile(
-                      leading: Icon(
-                        Icons.close_rounded,
-                        color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                      ),
-                      title: Text(
-                        'Close',
-                        style: TextStyle(
-                          color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      onTap: () {
-                        Navigator.pop(context);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ).animate().scale(
-          duration: 400.ms,
-          curve: Curves.easeOutBack,
-        );
-      },
-    );
-  }
 
   void _handleDeleteOption() {
     // Placeholder function for delete option

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -64,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 AppLocalizations.of(context)!.translate('english'),
                 'en'
             ),
-            const SizedBox(height: 15),
+             SizedBox(height: 15.h),
             _buildLanguageOption(
                 AppLocalizations.of(context)!.translate('arabic'),
                 'ar'
@@ -136,22 +137,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   fontFamily: 'Tajawal',
                 ),
               ),
-              const SizedBox(height: 15),
+               SizedBox(height: 15.h),
               _buildAboutItem('🎯', 'Purpose', 'Connect people who want to learn new skills with those who can teach them.'),
-              const SizedBox(height: 12),
+               SizedBox(height: 12.h),
               _buildAboutItem('💡', 'How it Works', 'Offer skills you have and find people who can teach you skills you want to learn.'),
-              const SizedBox(height: 12),
+               SizedBox(height: 12.h),
               _buildAboutItem('🌟', 'Features',
                   '• Create your skill profile\n'
                       '• Find skill exchange partners\n'
                       '• Track your learning progress\n'
                       '• Build your skill network'
               ),
-              const SizedBox(height: 12),
+               SizedBox(height: 12.h),
               _buildAboutItem('📱', 'Version', '1.0.0'),
-              const SizedBox(height: 12),
+               SizedBox(height: 12.h),
               _buildAboutItem('🏢', 'Developed By', 'SwapSkill Team'),
-              const SizedBox(height: 15),
+               SizedBox(height: 15.h),
               Text(
                 '${AppLocalizations.of(context)!.translate('thank_you')} ${AppLocalizations.of(context)!.translate('app_title')}! 🌟',
                 style: const TextStyle(
@@ -182,7 +183,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           emoji,
           style: const TextStyle(fontSize: 16),
         ),
-        const SizedBox(width: 12),
+         SizedBox(width: 12.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,7 +197,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   fontFamily: 'Tajawal',
                 ),
               ),
-              const SizedBox(height: 4),
+               SizedBox(height: 4.h),
               Text(
                 content,
                 style: TextStyle(
@@ -237,8 +238,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
       child: ListTile(
         leading: Container(
-          width: 45,
-          height: 45,
+          width: 45.w,
+          height: 45.h,
           decoration: BoxDecoration(
             color: AppColors.primaryColor.withOpacity(0.1),
             shape: BoxShape.circle,
@@ -300,18 +301,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       backgroundColor: appThemeProvider.isDarkMode ? AppColors.darkBackground : AppColors.primaryColor, // Updated
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         backgroundColor: appThemeProvider.isDarkMode ? AppColors.darkSurface : Colors.transparent, // Updated
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.white), // Updated
-          onPressed: () {
-            Navigator.pop(context);
-          },
-        ),
+
         title: Text(
           AppLocalizations.of(context)!.translate('settings'),
           style: TextStyle(
-            fontSize: 24,
+            fontSize: 24.sp,
             fontWeight: FontWeight.w700,
             color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.white, // Updated
             fontFamily: 'Tajawal',
@@ -374,7 +371,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontFamily: 'Tajawal',
                         ),
                       ),
-                      const SizedBox(width: 8),
+                       SizedBox(width: 8.w),
                       Icon(Icons.chevron_right,
                           color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey), // Updated
                     ],
@@ -412,12 +409,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                 ),
 
-                const SizedBox(height: 30),
+                 SizedBox(height: 30.h),
 
                 // Action Buttons
                 Row(
                   children: [
-                    const SizedBox(width: 15),
+                     SizedBox(width: 15.w),
                     Expanded(
                       child: CustomButton(
                         text: AppLocalizations.of(context)!.translate('log_out'),
@@ -430,7 +427,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                 SizedBox(height: 20.h),
 
                 // App Info
                 Container(
@@ -451,7 +448,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontFamily: 'Tajawal',
                         ),
                       ),
-                      const SizedBox(height: 8),
+                       SizedBox(height: 8.h),
                       Text(
                         'Version 1.0.0',
                         style: TextStyle(
@@ -460,7 +457,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontFamily: 'Tajawal',
                         ),
                       ),
-                      const SizedBox(height: 4),
+                       SizedBox(height: 4.h),
                       Text(
                         'Build 2025.11.01',
                         style: TextStyle(
