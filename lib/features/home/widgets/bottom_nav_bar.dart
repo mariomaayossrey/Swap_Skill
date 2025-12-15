@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -22,82 +23,42 @@ class BottomNavBar extends StatefulWidget {
 }
 
 class _BottomNavBarState extends State<BottomNavBar> {
-  double _getMobileWidth(BuildContext context, {double percentage = 1.0}) {
-    return MediaQuery.of(context).size.width * percentage;
-  }
-
-  double _getMobileHeight(BuildContext context, {double percentage = 0.1}) {
-    return MediaQuery.of(context).size.height * percentage;
-  }
-
-  double _getMobileFontSize(BuildContext context, {double baseSize = 14}) {
-    final double screenWidth = MediaQuery.of(context).size.width;
-
-    if (screenWidth < 360) return baseSize * 0.9;
-    if (screenWidth < 400) return baseSize * 0.95;
-    return baseSize;
-  }
-
-  double _getMobileIconSize(BuildContext context, {double baseSize = 20}) {
-    final double screenWidth = MediaQuery.of(context).size.width;
-
-    if (screenWidth < 360) return baseSize * 0.9;
-    if (screenWidth < 400) return baseSize * 0.95;
-    return baseSize;
-  }
-
-  double _getMobilePadding(BuildContext context, {double basePadding = 20}) {
-    final double screenWidth = MediaQuery.of(context).size.width;
-
-    if (screenWidth < 360) return basePadding * 0.8;
-    if (screenWidth < 400) return basePadding * 0.9;
-    return basePadding;
-  }
-
-  double _getScreenWidth(BuildContext context) => MediaQuery.of(context).size.width;
-  double _getScreenHeight(BuildContext context) => MediaQuery.of(context).size.height;
-  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
-  bool _isMediumMobile(BuildContext context) =>
-      MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
-
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = context.watch<AppThemeProvider>();
     final isDarkMode = themeProvider.isDarkMode;
-    final screenHeight = _getScreenHeight(context);
-    final isSmallMobile = _isSmallMobile(context);
 
     return AnimatedOpacity(
       opacity: widget.opacity,
       duration: 300.ms,
       child: Container(
         margin: EdgeInsets.fromLTRB(
-          _getMobilePadding(context, basePadding: 16),
-          8,
-          _getMobilePadding(context, basePadding: 16),
-          16 + MediaQuery.of(context).padding.bottom,
+          16.w,
+          8.h,
+          16.w,
+          16.h + MediaQuery.of(context).padding.bottom,
         ),
-        height: isSmallMobile ? 65 : 70,
+        height: 70.h,
         decoration: BoxDecoration(
           color: isDarkMode
               ? AppColors.darkCard.withOpacity(0.95)
               : Colors.white.withOpacity(0.95),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20.r),
           boxShadow: [
             BoxShadow(
               color: isDarkMode
                   ? Colors.black.withOpacity(0.3)
                   : AppColors.primaryColor.withOpacity(0.2),
-              blurRadius: 20,
-              spreadRadius: 2,
-              offset: const Offset(0, 5),
+              blurRadius: 20.r,
+              spreadRadius: 2.r,
+              offset: Offset(0, 5.h),
             ),
           ],
           border: Border.all(
             color: isDarkMode
                 ? AppColors.darkSurface.withOpacity(0.5)
                 : Colors.white.withOpacity(0.5),
-            width: 1,
+            width: 1.w,
           ),
         ),
         child: Row(
@@ -133,9 +94,8 @@ class _BottomNavBarState extends State<BottomNavBar> {
     required String labelKey,
     required bool isActive,
   }) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final themeProvider = context.watch<AppThemeProvider>();
     final isDarkMode = themeProvider.isDarkMode;
-    final isSmallMobile = _isSmallMobile(context);
     final label = AppLocalizations.of(context)!.translate(labelKey);
 
     return GestureDetector(
@@ -144,8 +104,8 @@ class _BottomNavBarState extends State<BottomNavBar> {
         duration: 400.ms,
         curve: Curves.easeInOutCubic,
         padding: EdgeInsets.symmetric(
-          horizontal: isSmallMobile ? 14 : 16,
-          vertical: isSmallMobile ? 10 : 12,
+          horizontal: 16.w,
+          vertical: 12.h,
         ),
         decoration: BoxDecoration(
           gradient: isActive
@@ -156,20 +116,23 @@ class _BottomNavBarState extends State<BottomNavBar> {
             end: Alignment.bottomRight,
           )
               : const LinearGradient(
-            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            colors: [
+              AppColors.primaryColor,
+              AppColors.secondaryColor
+            ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ))
               : null,
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(15.r),
           boxShadow: isActive
               ? [
             BoxShadow(
               color: isDarkMode
                   ? Colors.black.withOpacity(0.4)
                   : AppColors.primaryColor.withOpacity(0.4),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+              blurRadius: 12.r,
+              offset: Offset(0, 4.h),
             ),
           ]
               : null,
@@ -179,18 +142,20 @@ class _BottomNavBarState extends State<BottomNavBar> {
           children: [
             Icon(
               icon,
-              size: _getMobileIconSize(context, baseSize: 22),
+              size: 22.sp,
               color: isActive
                   ? Colors.white
-                  : (isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey.shade600),
+                  : (isDarkMode
+                  ? AppColors.darkText.withOpacity(0.7)
+                  : Colors.grey.shade600),
             ),
             if (isActive) ...[
-              SizedBox(width: isSmallMobile ? 4 : 6),
+              SizedBox(width: 6.w),
               Text(
                 label,
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: _getMobileFontSize(context, baseSize: 12),
+                  fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
                 ),
               ),
