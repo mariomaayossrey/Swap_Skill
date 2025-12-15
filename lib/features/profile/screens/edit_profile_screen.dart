@@ -1,18 +1,19 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
-import 'package:image/image.dart' as img;
 import 'package:swapskill/features/profile/screens/profile_screen.dart';
 
 import '../../../widgets/custom_button.dart';
@@ -46,59 +47,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final List<String> _selectedSkillsHave = [];
   final List<String> _selectedSkillsWant = [];
 
-  final List<String> _availableSkills = [
-    'Flutter', 'Dart', 'UI/UX Design', 'Graphic Design', 'Web Development',
-    'Mobile Development', 'Photography', 'Video Editing', 'Content Writing',
-    'Digital Marketing', 'Social Media Management', 'Project Management',
-    'Data Analysis', 'Machine Learning', 'Artificial Intelligence',
-    'Cloud Computing', 'Cybersecurity', 'Blockchain', 'Game Development',
-    '3D Modeling', 'Animation', 'Music Production', 'Language Teaching',
-    'Fitness Training', 'Yoga', 'Meditation', 'Life Coaching',
-  ];
+  List<String> _availableSkills = [];
   List<String> _filteredSkills = [];
-
-  // Responsive breakpoints
-  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
-  bool _isMediumMobile(BuildContext context) => MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
-  bool _isLargeMobile(BuildContext context) => MediaQuery.of(context).size.width >= 400 && MediaQuery.of(context).size.width < 600;
-  bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600;
-
-  // Responsive scaling
-  double _getScaleFactor(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    if (width < 360) return 0.85;
-    if (width < 400) return 0.9;
-    if (width < 600) return 1.0;
-    return 1.2;
-  }
-
-  double _getVerticalSpacing(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 12.0 * scale;
-    if (_isMediumMobile(context)) return 16.0 * scale;
-    if (_isLargeMobile(context)) return 20.0 * scale;
-    return 24.0 * scale;
-  }
-
-  double _getHorizontalSpacing(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 10.0 * scale;
-    if (_isMediumMobile(context)) return 12.0 * scale;
-    if (_isLargeMobile(context)) return 16.0 * scale;
-    return 20.0 * scale;
-  }
-
-  EdgeInsets _getScreenPadding(BuildContext context) {
-    if (_isSmallMobile(context)) return const EdgeInsets.all(16.0);
-    if (_isMediumMobile(context)) return const EdgeInsets.all(18.0);
-    if (_isLargeMobile(context)) return const EdgeInsets.all(20.0);
-    return const EdgeInsets.all(24.0);
-  }
 
   @override
   void initState() {
     super.initState();
     _initializeData();
+    _loadAvailableSkills();
+  }
+
+  Future<void> _loadAvailableSkills() async {
+    final String response = await rootBundle.loadString('assets/data/skills.json');
+    final List<dynamic> data = json.decode(response);
+
+    setState(() {
+      _availableSkills = data.map((e) => e.toString()).toList();
+    });
   }
 
   void _initializeData() {
@@ -160,22 +125,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       // Read the file bytes
       final bytes = await file.readAsBytes();
 
-      // Decode image to check dimensions and potentially resize
-      final image = img.decodeImage(bytes);
-
-      // Resize if too large (max 500x500 pixels to keep base64 size manageable)
-      img.Image? resizedImage;
-      if (image != null && (image.width > 500 || image.height > 500)) {
-        resizedImage = img.copyResize(image, width: 500, height: 500);
-      }
-
-      // Convert to bytes (use resized if available)
-      final imageBytes = resizedImage != null
-          ? img.encodeJpg(resizedImage, quality: 80)
-          : bytes;
-
       // Convert to base64
-      final base64String = base64Encode(imageBytes);
+      final base64String = base64Encode(bytes);
 
       return base64String;
     } catch (e) {
@@ -325,16 +276,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       dialogType: DialogType.noHeader,
       animType: AnimType.scale,
       body: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           children: [
             CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
             ),
-            SizedBox(height: 20),
+            SizedBox(height: 20.h),
             Text(
               AppLocalizations.of(context)!.translate('updating_profile'),
-              style: TextStyle(fontSize: 16),
+              style: TextStyle(fontSize: 16.sp),
             ),
           ],
         ),
@@ -423,19 +374,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       dialogType: DialogType.noHeader,
       animType: AnimType.scale,
       body: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: 20.h),
             Text(
               AppLocalizations.of(context)!.translate('updating_profile'),
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.grey,
-                fontSize: 16,
+                fontSize: 16.sp,
                 fontFamily: 'Tajawal',
               ),
             ),
@@ -488,15 +439,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w500,
-          fontSize: _isSmallMobile(context) ? 10 : 12,
+          fontSize: 11.sp,
           fontFamily: 'Tajawal',
         ),
       ),
-      deleteIcon: Icon(Icons.close, size: _isSmallMobile(context) ? 14 : 16, color: color),
+      deleteIcon: Icon(Icons.close, size: 14.sp, color: color),
       onDeleted: () => _removeSkill(skill, skillList),
       backgroundColor: color.withOpacity(0.1),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
         side: BorderSide(color: color.withOpacity(0.3)),
       ),
     ).animate().scale(duration: 300.ms);
@@ -513,15 +464,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
 
-    final padding = _isSmallMobile(context) ? 12.0 : 16.0;
-    final borderRadius = _isSmallMobile(context) ? 12.0 : 16.0;
-    final titleFontSize = _isSmallMobile(context) ? 14.0 : 16.0;
-
     return Container(
-      padding: EdgeInsets.all(padding),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : color.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Column(
@@ -530,17 +477,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(_isSmallMobile(context) ? 6.0 : 8.0),
+                padding: EdgeInsets.all(8.r),
                 decoration: BoxDecoration(
                   color: color.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(icon,
                     color: color,
-                    size: _isSmallMobile(context) ? 16.0 : 20.0
+                    size: 18.sp
                 ),
               ),
-              SizedBox(width: _isSmallMobile(context) ? 8.0 : 12.0),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -548,18 +495,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Text(
                       AppLocalizations.of(context)!.translate(titleKey),
                       style: TextStyle(
-                        fontSize: titleFontSize,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w600,
                         color: color,
                         fontFamily: 'Tajawal',
                       ),
                     ),
-                    SizedBox(height: 2.0),
+                    SizedBox(height: 2.h),
                     Text(
                       AppLocalizations.of(context)!.translate(subtitleKey),
                       style: TextStyle(
                         color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
-                        fontSize: _isSmallMobile(context) ? 10.0 : 12.0,
+                        fontSize: 12.sp,
                         fontFamily: 'Tajawal',
                       ),
                     ),
@@ -569,27 +516,27 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ],
           ),
 
-          SizedBox(height: _isSmallMobile(context) ? 12.0 : 16.0),
+          SizedBox(height: 16.h),
 
           // Selected skills chips
           if (selectedSkills.isNotEmpty) ...[
             Wrap(
-              spacing: 6.0,
-              runSpacing: 6.0,
+              spacing: 6.w,
+              runSpacing: 6.h,
               children: selectedSkills.map((skill) => _buildSkillChip(skill, selectedSkills, color)).toList(),
             ),
-            SizedBox(height: _isSmallMobile(context) ? 12.0 : 16.0),
+            SizedBox(height: 16.h),
           ],
 
           // Skills search input
           Container(
             decoration: BoxDecoration(
               color: isDarkMode ? AppColors.darkSurface : Colors.white,
-              borderRadius: BorderRadius.circular(_isSmallMobile(context) ? 10.0 : 12.0),
+              borderRadius: BorderRadius.circular(12.r),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.05),
-                  blurRadius: 6.0,
+                  blurRadius: 6.r,
                   offset: const Offset(0, 2),
                 ),
               ],
@@ -603,33 +550,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     hintStyle: TextStyle(
                       color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
                       fontFamily: 'Tajawal',
-                      fontSize: _isSmallMobile(context) ? 12.0 : 14.0,
+                      fontSize: 14.sp,
                     ),
                     border: InputBorder.none,
                     prefixIcon: Icon(Icons.search,
                         color: color,
-                        size: _isSmallMobile(context) ? 18.0 : 20.0
+                        size: 20.sp
                     ),
                     suffixIcon: Icon(Icons.arrow_drop_down,
                         color: color,
-                        size: _isSmallMobile(context) ? 18.0 : 20.0
+                        size: 20.sp
                     ),
                     contentPadding: EdgeInsets.symmetric(
-                        horizontal: _isSmallMobile(context) ? 12.0 : 16.0,
-                        vertical: _isSmallMobile(context) ? 12.0 : 14.0
+                        horizontal: 16.w,
+                        vertical: 14.h
                     ),
                   ),
                   style: TextStyle(
                     fontFamily: 'Tajawal',
                     color: isDarkMode ? AppColors.darkText : Colors.black87,
-                    fontSize: _isSmallMobile(context) ? 12.0 : 14.0,
+                    fontSize: 14.sp,
                   ),
                 ),
 
                 // Dropdown list
                 if (skillController.text.isNotEmpty && _filteredSkills.isNotEmpty)
                   Container(
-                    height: _isSmallMobile(context) ? 120.0 : 150.0,
+                    height: 150.h,
                     decoration: BoxDecoration(
                       color: isDarkMode ? AppColors.darkCard : Colors.white,
                       border: Border(top: BorderSide(color: isDarkMode ? AppColors.darkSurface : Colors.grey[300]!)),
@@ -644,21 +591,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         final skill = _filteredSkills[index];
                         return ListTile(
                           leading: Container(
-                            width: _isSmallMobile(context) ? 24.0 : 30.0,
-                            height: _isSmallMobile(context) ? 24.0 : 30.0,
+                            width: 30.r,
+                            height: 30.r,
                             decoration: BoxDecoration(
                               color: color.withOpacity(0.1),
                               shape: BoxShape.circle,
                             ),
                             child: Icon(Icons.add,
-                                size: _isSmallMobile(context) ? 12.0 : 16.0,
+                                size: 16.sp,
                                 color: color
                             ),
                           ),
                           title: Text(
                             skill,
                             style: TextStyle(
-                              fontSize: _isSmallMobile(context) ? 12.0 : 14.0,
+                              fontSize: 14.sp,
                               fontFamily: 'Tajawal',
                               color: isDarkMode ? AppColors.darkText : Colors.black87,
                             ),
@@ -666,7 +613,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           onTap: () => _addSkill(skill, selectedSkills),
                           dense: true,
                           contentPadding: EdgeInsets.symmetric(
-                              horizontal: _isSmallMobile(context) ? 12.0 : 16.0
+                              horizontal: 16.w
                           ),
                         );
                       },
@@ -692,7 +639,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           color: Colors.green,
         ),
 
-        SizedBox(height: _getVerticalSpacing(context)),
+        SizedBox(height: 20.h),
 
         _buildSkillsSubsection(
           titleKey: 'skills_i_want_to_learn',
@@ -708,27 +655,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Widget _buildProfileImage() {
     final imageProvider = _buildProfileImageProvider();
-    final profileSize = _isSmallMobile(context) ? 80.0 :
-    (_isMediumMobile(context) ? 100.0 : 120.0);
-    final editButtonSize = _isSmallMobile(context) ? 28.0 :
-    (_isMediumMobile(context) ? 32.0 : 36.0);
-    final removeButtonSize = _isSmallMobile(context) ? 22.0 :
-    (_isMediumMobile(context) ? 24.0 : 28.0);
 
     return Stack(
       children: [
         // Profile Image Container
         Container(
-          width: profileSize,
-          height: profileSize,
+          width: 120.r,
+          height: 120.r,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.0),
+            border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.2),
-                blurRadius: 12.0,
-                spreadRadius: 1.0,
+                blurRadius: 12.r,
+                spreadRadius: 1.r,
                 offset: const Offset(0, 3),
               ),
             ],
@@ -738,7 +679,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             backgroundImage: imageProvider,
             child: imageProvider == null
                 ? Icon(Icons.person,
-                size: _isSmallMobile(context) ? 30.0 : 40.0,
+                size: 40.sp,
                 color: Colors.grey.shade400
             )
                 : null,
@@ -750,8 +691,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           bottom: 0,
           right: 0,
           child: Container(
-            width: editButtonSize,
-            height: editButtonSize,
+            width: 36.r,
+            height: 36.r,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [AppColors.primaryColor, AppColors.accentColor],
@@ -759,18 +700,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 end: Alignment.bottomRight,
               ),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.5),
+              border: Border.all(color: Colors.white, width: 1.5.w),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.2),
-                  blurRadius: 6.0,
+                  blurRadius: 6.r,
                   offset: const Offset(0, 2),
                 ),
               ],
             ),
             child: IconButton(
               icon: Icon(Icons.edit,
-                  size: _isSmallMobile(context) ? 12.0 : 16.0,
+                  size: 16.sp,
                   color: Colors.white
               ),
               onPressed: _showImagePickerDialog,
@@ -785,23 +726,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             top: 0,
             right: 0,
             child: Container(
-              width: removeButtonSize,
-              height: removeButtonSize,
+              width: 28.r,
+              height: 28.r,
               decoration: BoxDecoration(
                 color: Colors.red,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5),
+                border: Border.all(color: Colors.white, width: 1.5.w),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.2),
-                    blurRadius: 4.0,
+                    blurRadius: 4.r,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
               child: IconButton(
                 icon: Icon(Icons.close,
-                    size: _isSmallMobile(context) ? 10.0 : 12.0,
+                    size: 12.sp,
                     color: Colors.white
                 ),
                 onPressed: _showRemovePhotoDialog,
@@ -828,7 +769,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
-            fontSize: _isSmallMobile(context) ? 18.0 : 20.0,
+            fontSize: 20.sp,
             fontFamily: 'Tajawal',
           ),
         ),
@@ -836,7 +777,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           icon: Icon(
               Icons.arrow_back_ios_new_rounded,
               color: Colors.white,
-              size: _isSmallMobile(context) ? 16.0 : 20.0
+              size: 20.sp
           ),
           onPressed: () {
             if (_hasChanges()) {
@@ -875,7 +816,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
           child: SafeArea(
             child: SingleChildScrollView(
-              padding: _getScreenPadding(context),
+              padding: EdgeInsets.all(20.w),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -883,19 +824,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     // Profile Image Section
                     _buildProfileImage().animate().scale(duration: 600.ms).fadeIn(),
 
-                    SizedBox(height: _getVerticalSpacing(context)),
+                    SizedBox(height: 20.h),
 
                     // Edit Form Card
                     Container(
-                      padding: EdgeInsets.all(_isSmallMobile(context) ? 16.0 : 24.0),
+                      padding: EdgeInsets.all(24.w),
                       decoration: BoxDecoration(
                         color: isDarkMode ? AppColors.darkCard : Colors.white,
-                        borderRadius: BorderRadius.circular(_isSmallMobile(context) ? 20.0 : 24.0),
+                        borderRadius: BorderRadius.circular(24.r),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.1),
-                            blurRadius: 20.0,
-                            spreadRadius: 1.0,
+                            blurRadius: 20.r,
+                            spreadRadius: 1.r,
                             offset: const Offset(0, 8),
                           ),
                         ],
@@ -918,7 +859,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             },
                           ).animate().slideX(begin: -0.3, duration: 400.ms).fadeIn(),
 
-                          SizedBox(height: _getVerticalSpacing(context)),
+                          SizedBox(height: 20.h),
 
                           // Bio Field
                           CustomTextField(
@@ -934,7 +875,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             },
                           ).animate().slideX(begin: -0.3, duration: 500.ms).fadeIn(),
 
-                          SizedBox(height: _getVerticalSpacing(context) + 4.0),
+                          SizedBox(height: 24.h),
 
                           // Skills Section
                           Column(
@@ -943,18 +884,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               Text(
                                 AppLocalizations.of(context)!.translate('skills'),
                                 style: TextStyle(
-                                  fontSize: _isSmallMobile(context) ? 14.0 : 16.0,
+                                  fontSize: 16.sp,
                                   fontWeight: FontWeight.w600,
                                   color: isDarkMode ? AppColors.darkText : Colors.black87,
                                   fontFamily: 'Tajawal',
                                 ),
                               ),
-                              SizedBox(height: _isSmallMobile(context) ? 8.0 : 12.0),
+                              SizedBox(height: 12.h),
                               _buildSkillsSection(),
                             ],
                           ),
 
-                          SizedBox(height: _getVerticalSpacing(context) + 8.0),
+                          SizedBox(height: 28.h),
 
                           // Action Buttons
                           BlocBuilder<ProfileCubit, ProfileState>(
@@ -983,7 +924,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                     ),
                                   ).animate().scale(duration: 400.ms).fadeIn(),
 
-                                  SizedBox(height: _getVerticalSpacing(context)),
+                                  SizedBox(height: 16.h),
 
                                   SizedBox(
                                     width: double.infinity,
@@ -1010,7 +951,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ).animate().slideY(begin: 0.3, duration: 600.ms).fadeIn(),
 
                     // Bottom spacing
-                    SizedBox(height: _getVerticalSpacing(context)),
+                    SizedBox(height: 20.h),
                   ],
                 ),
               ),

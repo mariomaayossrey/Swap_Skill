@@ -5,12 +5,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
+import 'package:swapskill/features/auth/screens/login_screen.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/features/profile/screens/edit_profile_screen.dart';
-import 'package:swapskill/features/profile/screens/settings_screen.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 import '../../../../core/services/firebase_user_service.dart';
 import '../../../../widgets/custom_button.dart';
@@ -35,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
           );
         } else if (authState is AuthUnauthenticated) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.pushReplacementNamed(context, '/login');
+            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => LoginScreen()));
           });
         }
 
@@ -49,95 +50,6 @@ class ProfileScreen extends StatelessWidget {
 
 class _ProfileScreenContent extends StatelessWidget {
   const _ProfileScreenContent();
-
-  // Enhanced responsive breakpoints for mobile devices
-  double _getScreenWidth(BuildContext context) => MediaQuery.of(context).size.width;
-  double _getScreenHeight(BuildContext context) => MediaQuery.of(context).size.height;
-
-  bool _isSmallMobile(BuildContext context) => _getScreenWidth(context) < 360;
-  bool _isMediumMobile(BuildContext context) => _getScreenWidth(context) >= 360 && _getScreenWidth(context) < 400;
-  bool _isLargeMobile(BuildContext context) => _getScreenWidth(context) >= 400 && _getScreenWidth(context) < 600;
-  bool _isTablet(BuildContext context) => _getScreenWidth(context) >= 600;
-
-  // Smart responsive scaling based on screen size
-  double _getScaleFactor(BuildContext context) {
-    final width = _getScreenWidth(context);
-    if (width < 360) return 0.85; // Small phones
-    if (width < 400) return 0.9;  // Medium phones
-    if (width < 600) return 1.0;  // Large phones
-    return 1.2; // Tablets
-  }
-
-  // Responsive spacing that adapts to screen size
-  double _getVerticalSpacing(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 12.0 * scale;
-    if (_isMediumMobile(context)) return 16.0 * scale;
-    if (_isLargeMobile(context)) return 20.0 * scale;
-    return 24.0 * scale;
-  }
-
-  double _getHorizontalSpacing(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 10.0 * scale;
-    if (_isMediumMobile(context)) return 12.0 * scale;
-    if (_isLargeMobile(context)) return 16.0 * scale;
-    return 20.0 * scale;
-  }
-
-  // Adaptive padding for different screen sizes
-  EdgeInsets _getScreenPadding(BuildContext context) {
-    final width = _getScreenWidth(context);
-    final height = _getScreenHeight(context);
-    final isPortrait = height > width;
-
-    if (_isSmallMobile(context)) {
-      return EdgeInsets.symmetric(
-        horizontal: 16.0,
-        vertical: isPortrait ? 12.0 : 8.0,
-      );
-    } else if (_isMediumMobile(context)) {
-      return EdgeInsets.symmetric(
-        horizontal: 20.0,
-        vertical: isPortrait ? 16.0 : 12.0,
-      );
-    } else if (_isLargeMobile(context)) {
-      return EdgeInsets.symmetric(
-        horizontal: 24.0,
-        vertical: isPortrait ? 20.0 : 16.0,
-      );
-    } else {
-      return EdgeInsets.symmetric(
-        horizontal: 32.0,
-        vertical: isPortrait ? 24.0 : 20.0,
-      );
-    }
-  }
-
-  // Responsive font sizes that ensure readability
-  double _getTitleFontSize(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 20.0 * scale;
-    if (_isMediumMobile(context)) return 22.0 * scale;
-    if (_isLargeMobile(context)) return 24.0 * scale;
-    return 28.0 * scale;
-  }
-
-  double _getBodyFontSize(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 13.0 * scale;
-    if (_isMediumMobile(context)) return 14.0 * scale;
-    if (_isLargeMobile(context)) return 15.0 * scale;
-    return 16.0 * scale;
-  }
-
-  double _getSmallFontSize(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 11.0 * scale;
-    if (_isMediumMobile(context)) return 12.0 * scale;
-    if (_isLargeMobile(context)) return 13.0 * scale;
-    return 14.0 * scale;
-  }
 
   void _showErrorDialog(BuildContext context, String message) {
     AwesomeDialog(
@@ -176,17 +88,11 @@ class _ProfileScreenContent extends StatelessWidget {
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final scale = _getScaleFactor(context);
-
-    final fontSize = _getBodyFontSize(context);
-    final verticalPadding = _isSmallMobile(context) ? 14.0 : (_isMediumMobile(context) ? 16.0 : 18.0);
-    final horizontalPadding = _isSmallMobile(context) ? 12.0 : (_isMediumMobile(context) ? 14.0 : 16.0);
-    final borderRadius = _isSmallMobile(context) ? 12.0 : (_isMediumMobile(context) ? 14.0 : 16.0);
 
     return Container(
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkSurface : AppColors.lightGrey,
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
           color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.grey[300]!),
           width: borderColor != null ? 1.5 : 0.8,
@@ -198,19 +104,19 @@ class _ProfileScreenContent extends StatelessWidget {
           labelStyle: TextStyle(
             color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!),
             fontWeight: FontWeight.w500,
-            fontSize: fontSize * 0.9,
+            fontSize: 14.sp,
             fontFamily: 'Tajawal',
           ),
           prefixIcon: Icon(icon,
             color: borderColor ?? AppColors.primaryColor,
-            size: 20 * scale,
+            size: 20.sp,
           ),
           filled: true,
           fillColor: Colors.transparent,
           border: InputBorder.none,
           contentPadding: EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: verticalPadding,
+            horizontal: 14.w,
+            vertical: 16.h,
           ),
         ),
         controller: TextEditingController(text: value),
@@ -218,7 +124,7 @@ class _ProfileScreenContent extends StatelessWidget {
         style: TextStyle(
           fontFamily: 'Tajawal',
           color: isDarkMode ? AppColors.darkText : Colors.black87,
-          fontSize: fontSize,
+          fontSize: 16.sp,
         ),
       ),
     );
@@ -233,36 +139,18 @@ class _ProfileScreenContent extends StatelessWidget {
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final scale = _getScaleFactor(context);
-
-    final width = _isSmallMobile(context) ? 140.0 :
-    (_isMediumMobile(context) ? 150.0 :
-    (_isLargeMobile(context) ? 160.0 : 180.0));
-    final height = _isSmallMobile(context) ? 100.0 :
-    (_isMediumMobile(context) ? 110.0 :
-    (_isLargeMobile(context) ? 120.0 : 140.0));
-    final iconSize = _isSmallMobile(context) ? 20.0 :
-    (_isMediumMobile(context) ? 22.0 :
-    (_isLargeMobile(context) ? 24.0 : 28.0));
-    final labelFontSize = _getSmallFontSize(context);
-    final countFontSize = _isSmallMobile(context) ? 16.0 :
-    (_isMediumMobile(context) ? 18.0 :
-    (_isLargeMobile(context) ? 20.0 : 22.0));
-    final borderRadius = _isSmallMobile(context) ? 16.0 :
-    (_isMediumMobile(context) ? 18.0 :
-    (_isLargeMobile(context) ? 20.0 : 24.0));
 
     return Container(
-      width: width,
-      height: height,
-      margin: EdgeInsets.all(_getHorizontalSpacing(context) * 0.5),
+      width: 150.w,
+      height: 120.h,
+      margin: EdgeInsets.all(8.w),
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 12.0,
+            blurRadius: 12.w,
             offset: const Offset(0, 4),
           ),
         ],
@@ -271,17 +159,17 @@ class _ProfileScreenContent extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: iconSize * 2,
-            height: iconSize * 2,
+            width: 48.r,
+            height: 48.r,
             decoration: BoxDecoration(
               color: color.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: color, size: iconSize),
+            child: Icon(icon, color: color, size: 24.sp),
           ),
-          SizedBox(height: _isSmallMobile(context) ? 6.0 : 8.0),
+          SizedBox(height: 8.h),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8.0),
+            padding: EdgeInsets.symmetric(horizontal: 8.w),
             child: Text(
               AppLocalizations.of(context)!.translate(labelKey),
               textAlign: TextAlign.center,
@@ -289,19 +177,19 @@ class _ProfileScreenContent extends StatelessWidget {
               style: TextStyle(
                 color: isDarkMode ? AppColors.darkText : Colors.black87,
                 fontWeight: FontWeight.w600,
-                fontSize: labelFontSize,
+                fontSize: 12.sp,
                 fontFamily: 'Tajawal',
                 height: 1.2,
               ),
             ),
           ),
-          SizedBox(height: _isSmallMobile(context) ? 2.0 : 4.0),
+          SizedBox(height: 4.h),
           Text(
             count,
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.w700,
-              fontSize: countFontSize,
+              fontSize: 20.sp,
               fontFamily: 'Tajawal',
             ),
           ),
@@ -321,19 +209,12 @@ class _ProfileScreenContent extends StatelessWidget {
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final scale = _getScaleFactor(context);
-
-    final padding = _isSmallMobile(context) ? 12.0 :
-    (_isMediumMobile(context) ? 14.0 : 16.0);
-    final borderRadius = _isSmallMobile(context) ? 12.0 :
-    (_isMediumMobile(context) ? 14.0 : 16.0);
-    final titleFontSize = _getBodyFontSize(context);
 
     return Container(
-      padding: EdgeInsets.all(padding),
+      padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : color.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(borderRadius),
+        borderRadius: BorderRadius.circular(16.r),
         border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Column(
@@ -342,17 +223,18 @@ class _ProfileScreenContent extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(_isSmallMobile(context) ? 6.0 : 8.0),
+                padding: EdgeInsets.all(8.r),
                 decoration: BoxDecoration(
                   color: color.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon,
+                child: Icon(
+                    icon,
                     color: color,
-                    size: _isSmallMobile(context) ? 16.0 : 18.0
+                    size: 18.sp
                 ),
               ),
-              SizedBox(width: _isSmallMobile(context) ? 8.0 : 12.0),
+              SizedBox(width: 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,18 +242,18 @@ class _ProfileScreenContent extends StatelessWidget {
                     Text(
                       AppLocalizations.of(context)!.translate(titleKey),
                       style: TextStyle(
-                        fontSize: titleFontSize,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w600,
                         color: color,
                         fontFamily: 'Tajawal',
                       ),
                     ),
-                    SizedBox(height: 2.0),
+                    SizedBox(height: 2.h),
                     Text(
                       '${skills.length} ${AppLocalizations.of(context)!.translate('skills')}',
                       style: TextStyle(
                         color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!,
-                        fontSize: _getSmallFontSize(context),
+                        fontSize: 12.sp,
                         fontFamily: 'Tajawal',
                       ),
                     ),
@@ -381,35 +263,35 @@ class _ProfileScreenContent extends StatelessWidget {
             ],
           ),
 
-          SizedBox(height: _isSmallMobile(context) ? 12.0 : 16.0),
+          SizedBox(height: 16.h),
 
           // Skills chips with responsive layout
           if (skills.isNotEmpty)
             Wrap(
-              spacing: 6.0,
-              runSpacing: 6.0,
+              spacing: 6.w,
+              runSpacing: 6.h,
               children: skills.map((skill) => _buildSkillChip(skill, color, context)).toList(),
             )
           else
             Container(
-              padding: EdgeInsets.all(_isSmallMobile(context) ? 12.0 : 16.0),
+              padding: EdgeInsets.all(12.r),
               decoration: BoxDecoration(
                 color: isDarkMode ? AppColors.darkSurface : Colors.white,
-                borderRadius: BorderRadius.circular(10.0),
+                borderRadius: BorderRadius.circular(10.r),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.info_outline,
                       color: color.withOpacity(0.7),
-                      size: _isSmallMobile(context) ? 14.0 : 16.0
+                      size: 16.sp
                   ),
-                  SizedBox(width: _isSmallMobile(context) ? 6.0 : 8.0),
+                  SizedBox(width: 8.w),
                   Text(
                     AppLocalizations.of(context)!.translate('no_skills_added'),
                     style: TextStyle(
                       color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!,
-                      fontSize: _getSmallFontSize(context),
+                      fontSize: 12.sp,
                       fontFamily: 'Tajawal',
                     ),
                   ),
@@ -424,7 +306,7 @@ class _ProfileScreenContent extends StatelessWidget {
   Widget _buildSkillChip(String skill, Color color, BuildContext context) {
     return Chip(
       labelPadding: EdgeInsets.symmetric(
-        horizontal: _isSmallMobile(context) ? 6.0 : 8.0,
+        horizontal: 8.w,
         vertical: 0.0,
       ),
       label: Text(
@@ -432,13 +314,13 @@ class _ProfileScreenContent extends StatelessWidget {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w500,
-          fontSize: _getSmallFontSize(context) - 1.0,
+          fontSize: 11.sp,
           fontFamily: 'Tajawal',
         ),
       ),
       backgroundColor: color.withOpacity(0.1),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16.0),
+        borderRadius: BorderRadius.circular(16.r),
         side: BorderSide(color: color.withOpacity(0.3)),
       ),
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -471,35 +353,31 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
   Widget _buildProfileImage(UserModel user, BuildContext context) {
-    final scale = _getScaleFactor(context);
-    final radius = _isSmallMobile(context) ? 50.0 :
-    (_isMediumMobile(context) ? 55.0 :
-    (_isLargeMobile(context) ? 60.0 : 70.0));
     final imageProvider = _getProfileImage(user);
 
     return Container(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.0),
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
-            blurRadius: 10.0,
-            spreadRadius: 1.0,
+            blurRadius: 10.r,
+            spreadRadius: 1.r,
             offset: const Offset(0, 3),
           ),
         ],
       ),
       child: CircleAvatar(
-        radius: radius,
+        radius: 60.r,
         backgroundColor: Colors.white,
         child: CircleAvatar(
-          radius: radius - 2.0,
+          radius: 58.r,
           backgroundColor: Colors.grey.shade300,
           backgroundImage: imageProvider,
           child: imageProvider == null
               ? Icon(Icons.person,
-              size: _isSmallMobile(context) ? 30.0 : 36.0,
+              size: 36.sp,
               color: Colors.grey.shade400
           )
               : null,
@@ -513,27 +391,22 @@ class _ProfileScreenContent extends StatelessWidget {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    final size = _isSmallMobile(context) ? 40.0 :
-    (_isMediumMobile(context) ? 44.0 : 48.0);
-    final iconSize = _isSmallMobile(context) ? 20.0 :
-    (_isMediumMobile(context) ? 22.0 : 24.0);
-
     return Container(
-      width: size,
-      height: size,
+      width: 44.r,
+      height: 44.r,
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.2),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 6.0,
+            blurRadius: 6.r,
             offset: const Offset(0, 2),
           ),
         ],
       ),
       child: IconButton(
-        icon: Icon(icon, color: Colors.white, size: iconSize),
+        icon: Icon(icon, color: Colors.white, size: 24.sp),
         onPressed: onTap,
         padding: EdgeInsets.zero,
       ),
@@ -569,7 +442,8 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
   Widget _buildActionButtons(BuildContext context, UserModel user, ProfileCubit cubit) {
-    final isSmallScreen = _isSmallMobile(context) || _isMediumMobile(context);
+    // Simple check for screen width
+    final isSmallScreen = 1.sw < 400;
 
     if (isSmallScreen) {
       // Stacked layout for small screens
@@ -593,7 +467,7 @@ class _ProfileScreenContent extends StatelessWidget {
               backgroundColor: AppColors.primaryColor,
             ),
           ),
-          SizedBox(height: _getVerticalSpacing(context)),
+          SizedBox(height: 16.h),
           SizedBox(
             width: double.infinity,
             child: CustomButton(
@@ -625,7 +499,7 @@ class _ProfileScreenContent extends StatelessWidget {
               backgroundColor: AppColors.primaryColor,
             ),
           ),
-          SizedBox(width: _getHorizontalSpacing(context)),
+          SizedBox(width: 16.w),
           Expanded(
             child: CustomButton(
               text: AppLocalizations.of(context)!.translate('log_out'),
@@ -671,49 +545,39 @@ class _ProfileScreenContent extends StatelessWidget {
               ),
               child: SafeArea(
                 child: SingleChildScrollView(
-                  padding: _getScreenPadding(context),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 20.w,
+                    vertical: 16.h,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Top navigation icons
+
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           _buildIconButton(
                             context: context,
                             icon: Icons.arrow_back,
                             onTap: () => Navigator.pop(context),
                           ).animate().fadeIn(duration: 300.ms),
-                          _buildIconButton(
-                            context: context,
-                            icon: Icons.settings,
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const SettingsScreen(),
-                              ),
-                            ),
-                          ).animate().fadeIn(duration: 300.ms),
                         ],
                       ),
-                      SizedBox(height: _getVerticalSpacing(context)),
-
+                      SizedBox(height: 16.h),
                       // Profile image
                       _buildProfileImage(user, context)
                           .animate()
                           .scale(duration: 500.ms)
                           .fadeIn(),
-
-                      SizedBox(height: _getVerticalSpacing(context)),
-
+                      SizedBox(height: 16.h),
                       // User name
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16.0),
+                        padding: EdgeInsets.symmetric(horizontal: 16.w),
                         child: Text(
                           user.username ?? 'User',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: _getTitleFontSize(context),
+                            fontSize: 24.sp,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                             fontFamily: 'Tajawal',
@@ -722,24 +586,23 @@ class _ProfileScreenContent extends StatelessWidget {
                         ),
                       ),
 
-                      SizedBox(height: _getVerticalSpacing(context) + 8.0),
+                      SizedBox(height: 24.h),
 
                       // Stats cards
                       _buildStatsSection(user, context),
 
-                      SizedBox(height: _getVerticalSpacing(context) + 12.0),
+                      SizedBox(height: 28.h),
 
                       // Profile details container
                       Container(
-                        padding: EdgeInsets.all(_isSmallMobile(context) ? 16.0 :
-                        (_isMediumMobile(context) ? 20.0 : 24.0)),
+                        padding: EdgeInsets.all(20.w),
                         decoration: BoxDecoration(
                           color: isDarkMode ? AppColors.darkCard : Colors.white,
-                          borderRadius: BorderRadius.circular(_isSmallMobile(context) ? 20.0 : 24.0),
+                          borderRadius: BorderRadius.circular(24.r),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.1),
-                              blurRadius: 15.0,
+                              blurRadius: 15.r,
                               offset: const Offset(0, 6),
                             ),
                           ],
@@ -753,7 +616,7 @@ class _ProfileScreenContent extends StatelessWidget {
                               labelKey: 'email',
                               value: user.email ?? '—',
                             ),
-                            SizedBox(height: _getVerticalSpacing(context)),
+                            SizedBox(height: 16.h),
 
                             // Bio field
                             _buildTextField(
@@ -762,7 +625,7 @@ class _ProfileScreenContent extends StatelessWidget {
                               labelKey: 'bio',
                               value: user.bio ?? '—',
                             ),
-                            SizedBox(height: _getVerticalSpacing(context) + 4.0),
+                            SizedBox(height: 20.h),
 
                             // Skills sections
                             Column(
@@ -774,7 +637,7 @@ class _ProfileScreenContent extends StatelessWidget {
                                   color: Colors.green,
                                   icon: Icons.check_circle_outline,
                                 ),
-                                SizedBox(height: _getVerticalSpacing(context)),
+                                SizedBox(height: 16.h),
                                 _buildSkillsChipsSection(
                                   context: context,
                                   titleKey: 'skills_i_want_to_learn',
@@ -785,7 +648,7 @@ class _ProfileScreenContent extends StatelessWidget {
                               ],
                             ),
 
-                            SizedBox(height: _getVerticalSpacing(context) + 8.0),
+                            SizedBox(height: 24.h),
 
                             // Action buttons
                             _buildActionButtons(context, user, cubit),
@@ -794,7 +657,7 @@ class _ProfileScreenContent extends StatelessWidget {
                       ),
 
                       // Add bottom padding for better scrolling
-                      SizedBox(height: _getVerticalSpacing(context)),
+                      SizedBox(height: 16.h),
                     ],
                   ),
                 ),

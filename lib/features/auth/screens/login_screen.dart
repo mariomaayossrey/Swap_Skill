@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/styles.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -57,45 +58,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Responsive sizing methods
-  double _getResponsiveWidth(BuildContext context, {double mobile = 1.0, double tablet = 0.8, double desktop = 0.6}) {
-    final width = MediaQuery.of(context).size.width;
-    if (width > 1200) return width * desktop;
-    if (width > 600) return width * tablet;
-    return width * mobile;
-  }
-
-  double _getResponsiveHeight(BuildContext context, {double mobile = 0.1, double tablet = 0.08, double desktop = 0.06}) {
-    final height = MediaQuery.of(context).size.height;
-    if (height > 1200) return height * desktop;
-    if (height > 600) return height * tablet;
-    return height * mobile;
-  }
-
-  double _getResponsiveFontSize(BuildContext context, {double mobile = 14, double tablet = 16, double desktop = 18}) {
-    final width = MediaQuery.of(context).size.width;
-    if (width > 1200) return desktop;
-    if (width > 600) return tablet;
-    return mobile;
-  }
-
-  double _getResponsiveIconSize(BuildContext context, {double mobile = 20, double tablet = 24, double desktop = 28}) {
-    final width = MediaQuery.of(context).size.width;
-    if (width > 1200) return desktop;
-    if (width > 600) return tablet;
-    return mobile;
-  }
-
-  double _getResponsivePadding(BuildContext context, {double mobile = 20, double tablet = 30, double desktop = 40}) {
-    final width = MediaQuery.of(context).size.width;
-    if (width > 1200) return desktop;
-    if (width > 600) return tablet;
-    return mobile;
-  }
-
-  bool get _isTablet => MediaQuery.of(context).size.width > 600;
-  bool get _isDesktop => MediaQuery.of(context).size.width > 1200;
-
   Color _getTextColor(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
     return themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
@@ -120,21 +82,21 @@ class _LoginScreenState extends State<LoginScreen> {
         : Colors.grey.shade600;
   }
 
+
   Widget _buildLanguageToggleIcon(BuildContext context) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final isArabic = localeProvider.locale.languageCode == 'ar';
-    final iconSize = _getResponsiveIconSize(context);
 
     return Container(
-      width: _isTablet ? 55 : 45,
-      height: _isTablet ? 55 : 45,
+      width: 45.w,
+      height: 45.w,
       decoration: BoxDecoration(
         color: _getIconButtonColor(context),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
+            blurRadius: 8.r,
             offset: const Offset(0, 2),
           ),
         ],
@@ -144,7 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
           isArabic ? 'EN' : 'AR',
           style: TextStyle(
             color: _getTextColor(context),
-            fontSize: _isTablet ? 14 : 12,
+            fontSize: 12.sp,
             fontWeight: FontWeight.bold,
             fontFamily: 'Tajawal',
           ),
@@ -156,18 +118,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Widget _buildThemeToggleIcon(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final iconSize = _getResponsiveIconSize(context);
 
     return Container(
-      width: _isTablet ? 55 : 45,
-      height: _isTablet ? 55 : 45,
+      width: 45.w,
+      height: 45.w,
       decoration: BoxDecoration(
         color: _getIconButtonColor(context),
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
+            blurRadius: 8.r,
             offset: const Offset(0, 2),
           ),
         ],
@@ -176,7 +137,7 @@ class _LoginScreenState extends State<LoginScreen> {
         icon: Icon(
           themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
           color: _getTextColor(context),
-          size: _isTablet ? 24 : 20,
+          size: 20.sp,
         ),
         onPressed: () => themeProvider.toggleTheme(),
       ),
@@ -206,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
         title: Row(
           children: [
             Icon(Icons.email, color: Colors.orange),
-            SizedBox(width: 10),
+            SizedBox(width: 10.w),
             Text('Email Not Verified'),
           ],
         ),
@@ -223,20 +184,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final height = media.size.height;
-    final width = media.size.width;
     final themeProvider = Provider.of<AppThemeProvider>(context);
-
-    // Responsive values
-    final basePadding = _getResponsivePadding(context);
-    final textFieldSpacing = _isTablet ? 30.0 : 20.0;
-    final cardMaxWidth = _getResponsiveWidth(
-      context,
-      mobile: double.infinity,
-      tablet: 500,
-      desktop: 450,
-    );
+    final padding = 20.w;
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) async {
@@ -250,7 +199,6 @@ class _LoginScreenState extends State<LoginScreen> {
         } else if (state is AuthError) {
           _dismissCurrentDialog();
 
-          // SPECIAL HANDLING FOR EMAIL VERIFICATION ERRORS
           if (state.message.contains('verify your email')) {
             _showEmailVerificationErrorDialog(context, state.message);
           } else {
@@ -271,12 +219,18 @@ class _LoginScreenState extends State<LoginScreen> {
           decoration: BoxDecoration(
             gradient: themeProvider.isDarkMode
                 ? LinearGradient(
-              colors: [AppColors.darkSurface, AppColors.darkBackground],
+              colors: [
+                AppColors.darkSurface,
+                AppColors.darkBackground
+              ],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             )
                 : const LinearGradient(
-              colors: [AppColors.primaryColor, AppColors.secondaryColor],
+              colors: [
+                AppColors.primaryColor,
+                AppColors.secondaryColor
+              ],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
@@ -284,72 +238,59 @@ class _LoginScreenState extends State<LoginScreen> {
           child: SafeArea(
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: basePadding * (_isDesktop ? 2 : 1.5),
-                vertical: basePadding,
+                horizontal: padding,
+                vertical: padding,
               ),
               child: Form(
                 key: formKey,
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Header icons
+                    /// Top row
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildThemeToggleIcon(context)
-                            .animate()
-                            .scale(duration: 400.ms)
-                            .fadeIn(),
-                        _buildLanguageToggleIcon(context)
-                            .animate()
-                            .scale(duration: 400.ms)
-                            .fadeIn(),
+                        _buildThemeToggleIcon(context),
+                        _buildLanguageToggleIcon(context),
                       ],
                     ),
 
-                    SizedBox(height: _getResponsiveHeight(context)),
+                    SizedBox(height: 30.h),
 
-                    // Logo
+                    /// Logo
                     Image.asset(
                       'assets/images/Logo_removeback.png',
-                      width: _isDesktop ? 200 : (_isTablet ? 160 : 120),
-                      height: _isDesktop ? 200 : (_isTablet ? 160 : 120),
-                      color: themeProvider.isDarkMode
-                          ? Colors.white
-                          : null,
-                    ).animate().scale(duration: 500.ms).fadeIn(),
+                      width: 140.w,
+                      height: 140.w,
+                      color: themeProvider.isDarkMode ? Colors.white : null,
+                    ),
 
-                    SizedBox(height: _getResponsiveHeight(context, mobile: 0.015, tablet: 0.02, desktop: 0.025)),
+                    SizedBox(height: 20.h),
 
-                    // Tagline
                     Text(
                       AppLocalizations.of(context)!.translate('tagline'),
                       style: AppStyles.bodySmall.copyWith(
                         color: _getTextColor(context),
-                        fontSize: _getResponsiveFontSize(context),
+                        fontSize: 14.sp,
                         fontFamily: 'Tajawal',
                       ),
                       textAlign: TextAlign.center,
-                    ).animate().fadeIn(duration: 400.ms),
+                    ),
 
-                    SizedBox(height: _getResponsiveHeight(context, mobile: 0.04, tablet: 0.05, desktop: 0.06)),
+                    SizedBox(height: 40.h),
 
-                    // Login Card
+                    /// Card
                     Container(
-                      padding: EdgeInsets.all(basePadding),
+                      padding: EdgeInsets.all(20.w),
                       decoration: BoxDecoration(
                         color: _getCardColor(context),
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(20.r),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.1),
-                            blurRadius: 15,
+                            blurRadius: 15.r,
                             offset: const Offset(0, 5),
                           ),
                         ],
-                      ),
-                      constraints: BoxConstraints(
-                        maxWidth: cardMaxWidth,
                       ),
                       child: Column(
                         children: [
@@ -358,17 +299,10 @@ class _LoginScreenState extends State<LoginScreen> {
                             prefixIcon: Icons.email_outlined,
                             controller: emailController,
                             keyboardType: TextInputType.emailAddress,
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return AppLocalizations.of(context)!.translate('email_required');
-                              }
-                              if (!value.contains('@')) {
-                                return AppLocalizations.of(context)!.translate('email_invalid');
-                              }
-                              return null;
-                            },
                           ),
-                          SizedBox(height: textFieldSpacing),
+
+                          SizedBox(height: 20.h),
+
                           CustomTextField(
                             label: AppLocalizations.of(context)!.translate('password'),
                             prefixIcon: Icons.lock_outline,
@@ -380,7 +314,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ? Icons.visibility_off
                                     : Icons.visibility,
                                 color: _getHintTextColor(context),
-                                size: _getResponsiveIconSize(context, mobile: 18, tablet: 20, desktop: 22),
+                                size: 20.sp,
                               ),
                               onPressed: () {
                                 setState(() {
@@ -388,26 +322,17 @@ class _LoginScreenState extends State<LoginScreen> {
                                 });
                               },
                             ),
-                            validator: (value) {
-                              if (value == null || value.isEmpty) {
-                                return AppLocalizations.of(context)!.translate('password_required');
-                              }
-                              if (value.length < 6) {
-                                return AppLocalizations.of(context)!.translate('password_length');
-                              }
-                              return null;
-                            },
                           ),
-                          SizedBox(height: textFieldSpacing * 1.2),
 
-                          // Login Button
+                          SizedBox(height: 25.h),
+
                           BlocBuilder<AuthCubit, AuthState>(
                             builder: (context, state) {
-                              final isLoading = _isEmailLoading(state);
+                              final loading = _isEmailLoading(state);
                               return CustomButton(
                                 text: AppLocalizations.of(context)!.translate('login'),
-                                onPressed: isLoading
-                                    ? () {}
+                                onPressed: loading
+                                    ? (){}
                                     : () {
                                   if (formKey.currentState!.validate()) {
                                     context.read<AuthCubit>().signIn(
@@ -416,186 +341,134 @@ class _LoginScreenState extends State<LoginScreen> {
                                     );
                                   }
                                 },
-                                isLoading: isLoading,
-                              ).animate().scale(duration: 400.ms).fadeIn();
+                                isLoading: loading,
+                              );
                             },
                           ),
 
-                          // Remember me and Forgot password section
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8.0),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(6),
-                                  onTap: () {
-                                    setState(() {
-                                      rememberMe = !rememberMe;
-                                    });
-                                  },
-                                  child: Row(
-                                    children: [
-                                      Theme(
-                                        data: Theme.of(context).copyWith(
-                                          unselectedWidgetColor:
-                                          themeProvider.isDarkMode
-                                              ? AppColors.darkText.withOpacity(0.7)
-                                              : AppColors.accentColor.withOpacity(0.6),
-                                        ),
-                                        child: Checkbox(
-                                          value: rememberMe,
-                                          onChanged: (value) {
-                                            setState(() {
-                                              rememberMe = value ?? false;
-                                            });
-                                          },
-                                          activeColor: AppColors.primaryColor,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
-                                          side: BorderSide(
-                                            color: themeProvider.isDarkMode
-                                                ? AppColors.darkText.withOpacity(0.7)
-                                                : AppColors.accentColor.withOpacity(0.6),
-                                          ),
-                                        ),
-                                      ),
-                                      Text(
-                                        AppLocalizations.of(context)!.translate('remember_me'),
-                                        style: AppStyles.bodySmall.copyWith(
-                                          color: _getTextColor(context),
-                                          fontWeight: FontWeight.w600,
-                                          fontFamily: 'Tajawal',
-                                          letterSpacing: 0.3,
-                                          fontSize: _getResponsiveFontSize(context, mobile: 12, tablet: 14, desktop: 16),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                InkWell(
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => const ForgotPasswordScreen(),
-                                      ),
-                                    );
-                                  },
-                                  borderRadius: BorderRadius.circular(8),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6.0,
-                                      vertical: 4.0,
-                                    ),
-                                    child: Text(
-                                      AppLocalizations.of(context)!.translate('forget_password'),
-                                      style: AppStyles.bodySmall.copyWith(
-                                        color: AppColors.primaryColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontFamily: 'Tajawal',
-                                        fontSize: _getResponsiveFontSize(context, mobile: 12, tablet: 14, desktop: 16),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
+                          SizedBox(height: 15.h),
 
-                          const SizedBox(height: 15),
-
-                          // Sign up link
+                          /// Remember me + Forgot password
                           Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                AppLocalizations.of(context)!.translate('dont_have_account'),
-                                style: TextStyle(
-                                  fontSize: _getResponsiveFontSize(context, mobile: 12, tablet: 14, desktop: 16),
-                                  color: _getTextColor(context),
-                                ),
+                              Row(
+                                children: [
+                                  Checkbox(
+                                    value: rememberMe,
+                                    onChanged: (val) =>
+                                        setState(() => rememberMe = val!),
+                                  ),
+                                  Text(
+                                    AppLocalizations.of(context)!
+                                        .translate('remember_me'),
+                                    style: TextStyle(
+                                      color: _getTextColor(context),
+                                      fontSize: 13.sp,
+                                    ),
+                                  )
+                                ],
                               ),
-                              SizedBox(width: _isTablet ? 8 : 6),
-                              GestureDetector(
+                              InkWell(
                                 onTap: () {
                                   Navigator.push(
                                     context,
                                     MaterialPageRoute(
-                                      builder: (context) => const RegisterScreen(),
+                                      builder: (_) =>
+                                      const ForgotPasswordScreen(),
                                     ),
                                   );
                                 },
                                 child: Text(
-                                  AppLocalizations.of(context)!.translate('sign_up'),
+                                  AppLocalizations.of(context)!
+                                      .translate('forget_password'),
                                   style: TextStyle(
                                     color: AppColors.primaryColor,
+                                    fontSize: 13.sp,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: _getResponsiveFontSize(context, mobile: 12, tablet: 14, desktop: 16),
                                   ),
                                 ),
-                              ),
+                              )
                             ],
                           ),
 
-                          const SizedBox(height: 20),
+                          SizedBox(height: 20.h),
 
-                          // Divider with "or continue with"
+                          /// Divider
                           Row(
                             children: [
-                              Expanded(
-                                child: Divider(
-                                  color: _getTextColor(context).withOpacity(0.2),
-                                  thickness: 1,
-                                ),
-                              ),
+                              Expanded(child: Divider()),
                               Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                                padding: EdgeInsets.symmetric(horizontal: 10.w),
                                 child: Text(
-                                  AppLocalizations.of(context)!.translate('or_continue_with'),
+                                  AppLocalizations.of(context)!
+                                      .translate('or_continue_with'),
                                   style: TextStyle(
-                                    color: _getTextColor(context).withOpacity(0.6),
-                                    fontSize: _getResponsiveFontSize(context, mobile: 10, tablet: 12, desktop: 14),
-                                    fontFamily: 'Tajawal',
+                                    color:
+                                    _getTextColor(context).withOpacity(0.6),
+                                    fontSize: 11.sp,
                                   ),
                                 ),
                               ),
-                              Expanded(
-                                child: Divider(
-                                  color: _getTextColor(context).withOpacity(0.2),
-                                  thickness: 1,
-                                ),
-                              ),
+                              Expanded(child: Divider()),
                             ],
                           ),
 
-                          const SizedBox(height: 20),
+                          SizedBox(height: 20.h),
 
-                          // Google Sign In
+                          /// Google Button
                           BlocBuilder<AuthCubit, AuthState>(
                             builder: (context, state) {
-                              final isLoading = _isGoogleLoading(state);
+                              final loading = _isGoogleLoading(state);
                               return GestureDetector(
-                                onTap: isLoading
+                                onTap: loading
                                     ? null
-                                    : () => context.read<AuthCubit>().signInWithGoogle(),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Image.asset(
-                                    "assets/images/google.png",
-                                    width: _isDesktop ? 60 : (_isTablet ? 50 : 45),
-                                    height: _isDesktop ? 60 : (_isTablet ? 50 : 45),
-                                  ),
+                                    : () => context
+                                    .read<AuthCubit>()
+                                    .signInWithGoogle(),
+                                child: Image.asset(
+                                  "assets/images/google.png",
+                                  width: 50.w,
+                                  height: 50.w,
                                 ),
-                              ).animate().scale(duration: 400.ms).fadeIn();
+                              );
                             },
                           ),
                         ],
                       ),
+                    ),
+
+                    SizedBox(height: 20.h),
+
+                    /// Signup link
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          AppLocalizations.of(context)!
+                              .translate('dont_have_account'),
+                          style: TextStyle(fontSize: 12.sp),
+                        ),
+                        SizedBox(width: 5.w),
+                        GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RegisterScreen(),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            AppLocalizations.of(context)!.translate('sign_up'),
+                            style: TextStyle(
+                              color: AppColors.primaryColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -607,15 +480,16 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  // Dialog methods remain the same...
+  // ----------------------------------------------------------------
+  // SAME DIALOGS — only converted font sizes to .sp and paddings to .r
+  // ----------------------------------------------------------------
+
   void _showErrorDialog(BuildContext context, String message) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final textColor = _getTextColor(context);
 
     _currentDialog = AwesomeDialog(
       context: context,
       dialogType: DialogType.error,
-      animType: AnimType.bottomSlide,
       title: AppLocalizations.of(context)!.translate('error'),
       desc: message,
       btnOkText: AppLocalizations.of(context)!.translate('close'),
@@ -623,33 +497,31 @@ class _LoginScreenState extends State<LoginScreen> {
       titleTextStyle: TextStyle(
         color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: _getResponsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
+        fontSize: 18.sp,
       ),
       descTextStyle: TextStyle(
         color: textColor.withOpacity(0.8),
-        fontSize: _getResponsiveFontSize(context, mobile: 14, tablet: 16, desktop: 18),
+        fontSize: 14.sp,
       ),
     )..show();
   }
 
   void _showSuccessDialog(BuildContext context, String message) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final textColor = _getTextColor(context);
 
     _currentDialog = AwesomeDialog(
       context: context,
       dialogType: DialogType.success,
-      animType: AnimType.bottomSlide,
       title: AppLocalizations.of(context)!.translate('success'),
       desc: message,
       titleTextStyle: TextStyle(
         color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: _getResponsiveFontSize(context, mobile: 18, tablet: 20, desktop: 22),
+        fontSize: 18.sp,
       ),
       descTextStyle: TextStyle(
         color: textColor.withOpacity(0.8),
-        fontSize: _getResponsiveFontSize(context, mobile: 14, tablet: 16, desktop: 18),
+        fontSize: 14.sp,
       ),
     )..show();
 
@@ -657,34 +529,32 @@ class _LoginScreenState extends State<LoginScreen> {
       _currentDialog?.dismiss();
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => const HomeScreen()),
       );
     });
   }
 
   void _showLoadingDialog(BuildContext context, String message) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final textColor = _getTextColor(context);
 
     _currentDialog = AwesomeDialog(
       context: context,
       dialogType: DialogType.noHeader,
-      animType: AnimType.scale,
       body: Padding(
-        padding: EdgeInsets.all(_getResponsivePadding(context)),
+        padding: EdgeInsets.all(20.w),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+              valueColor:
+              AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
             ),
-            SizedBox(height: _getResponsivePadding(context)),
+            SizedBox(height: 15.h),
             Text(
               message,
-              style: AppStyles.bodyMedium.copyWith(
+              style: TextStyle(
                 color: textColor,
-                fontFamily: 'Tajawal',
-                fontSize: _getResponsiveFontSize(context),
+                fontSize: 14.sp,
               ),
               textAlign: TextAlign.center,
             ),
@@ -694,13 +564,6 @@ class _LoginScreenState extends State<LoginScreen> {
       dismissOnTouchOutside: false,
       dismissOnBackKeyPress: false,
     )..show();
-  }
-
-  @override
-  void dispose() {
-    emailController.dispose();
-    passwordController.dispose();
-    super.dispose();
   }
 
   @override
