@@ -258,5 +258,25 @@
   "change_phone_number": "Change phone number",
   "email": "Email",
   "friends": "Friends",
-  "setting": "Setting"
+  "setting": "Setting",
+  "old_password": "Old Password",
+  "new_password": "New Password",
+  "confirm_password": "Confirm Password",
+  "old_password_required": "Current password is required",
+  "new_password_required": "New password is required",
+  "confirm_password_required": "Please confirm your password",
+  "passwords_not_match": "Passwords do not match",
+  "password_min_length": "Password must be at least 6 characters",
+  "same_as_old_password": "New password cannot be the same as old password",
+  "password_reset_success": "Password reset successfully!",
+  "weak_password": "Password is too weak. Please choose a stronger password",
+  "recent_login_required": "Please login again to continue",
+  "wrong_old_password": "Incorrect old password. Please try again",
+  "update_password": "Update Password",
+  "password_change_warning": "You need to enter your old password to verify your identity",
+  "something_went_wrong": "Something went wrong. Please try again",
+  "reset_email_error": "Unable to send reset email. Please try again.",
+  "email_not_found": "Email address not found.",
+  "email_invalid": "Please enter a valid email address."
+
 }

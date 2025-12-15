@@ -189,14 +189,19 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) async {
-        if (state is AuthLoading) {
+        if (state is AuthLoading &&
+            (state.type == 'email' || state.type == 'google')) {
+
           _showLoadingDialog(
             context,
             AppLocalizations.of(context)!.translate(
-              state.type == 'email' ? 'signing_in' : 'connecting_google',
+              state.type == 'email'
+                  ? 'signing_in'
+                  : 'connecting_google',
             ),
           );
-        } else if (state is AuthError) {
+        }
+        else if (state is AuthError) {
           _dismissCurrentDialog();
 
           if (state.message.contains('verify your email')) {
@@ -210,6 +215,8 @@ class _LoginScreenState extends State<LoginScreen> {
             context,
             AppLocalizations.of(context)!.translate('login_success'),
           );
+        } else if (state is AuthUnauthenticated) {
+          _dismissCurrentDialog();
         }
       },
       child: Scaffold(
@@ -245,7 +252,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 key: formKey,
                 child: Column(
                   children: [
-                    /// Top row
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [

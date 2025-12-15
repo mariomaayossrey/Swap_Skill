@@ -431,7 +431,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return null;
   }
 
-  // UI Components
+  // Responsive helper methods
+  bool get _isSmallScreen => 1.sw < 400;
+  bool get _isMediumScreen => 1.sw >= 400 && 1.sw < 600;
+  bool get _isLargeScreen => 1.sw >= 600;
+
   Widget _buildSkillChip(String skill, List<String> skillList, Color color) {
     return Chip(
       label: Text(
@@ -439,11 +443,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w500,
-          fontSize: 11.sp,
+          fontSize: _isSmallScreen ? 10.sp : 11.sp,
           fontFamily: 'Tajawal',
         ),
       ),
-      deleteIcon: Icon(Icons.close, size: 14.sp, color: color),
+      deleteIcon: Icon(
+        Icons.close,
+        size: _isSmallScreen ? 12.sp : 14.sp,
+        color: color,
+      ),
       onDeleted: () => _removeSkill(skill, skillList),
       backgroundColor: color.withOpacity(0.1),
       shape: RoundedRectangleBorder(
@@ -465,7 +473,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final isDarkMode = themeProvider.isDarkMode;
 
     return Container(
-      padding: EdgeInsets.all(16.w),
+      padding: EdgeInsets.all(_isSmallScreen ? 12.w : 16.w),
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : color.withOpacity(0.05),
         borderRadius: BorderRadius.circular(16.r),
@@ -475,6 +483,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: _isSmallScreen ? CrossAxisAlignment.start : CrossAxisAlignment.center,
             children: [
               Container(
                 padding: EdgeInsets.all(8.r),
@@ -482,12 +491,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   color: color.withOpacity(0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(icon,
-                    color: color,
-                    size: 18.sp
+                child: Icon(
+                  icon,
+                  color: color,
+                  size: _isSmallScreen ? 16.sp : 18.sp,
                 ),
               ),
-              SizedBox(width: 12.w),
+              SizedBox(width: _isSmallScreen ? 8.w : 12.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -495,7 +505,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     Text(
                       AppLocalizations.of(context)!.translate(titleKey),
                       style: TextStyle(
-                        fontSize: 16.sp,
+                        fontSize: _isSmallScreen ? 14.sp : 16.sp,
                         fontWeight: FontWeight.w600,
                         color: color,
                         fontFamily: 'Tajawal',
@@ -506,7 +516,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       AppLocalizations.of(context)!.translate(subtitleKey),
                       style: TextStyle(
                         color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
-                        fontSize: 12.sp,
+                        fontSize: _isSmallScreen ? 10.sp : 12.sp,
                         fontFamily: 'Tajawal',
                       ),
                     ),
@@ -516,16 +526,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ],
           ),
 
-          SizedBox(height: 16.h),
+          SizedBox(height: _isSmallScreen ? 12.h : 16.h),
 
           // Selected skills chips
           if (selectedSkills.isNotEmpty) ...[
             Wrap(
-              spacing: 6.w,
-              runSpacing: 6.h,
-              children: selectedSkills.map((skill) => _buildSkillChip(skill, selectedSkills, color)).toList(),
+              spacing: 4.w,
+              runSpacing: 4.h,
+              children: selectedSkills
+                  .map((skill) => _buildSkillChip(skill, selectedSkills, color))
+                  .toList(),
             ),
-            SizedBox(height: 16.h),
+            SizedBox(height: _isSmallScreen ? 12.h : 16.h),
           ],
 
           // Skills search input
@@ -550,71 +562,75 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     hintStyle: TextStyle(
                       color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey,
                       fontFamily: 'Tajawal',
-                      fontSize: 14.sp,
+                      fontSize: _isSmallScreen ? 12.sp : 14.sp,
                     ),
                     border: InputBorder.none,
-                    prefixIcon: Icon(Icons.search,
-                        color: color,
-                        size: 20.sp
+                    prefixIcon: Icon(
+                      Icons.search,
+                      color: color,
+                      size: _isSmallScreen ? 18.sp : 20.sp,
                     ),
-                    suffixIcon: Icon(Icons.arrow_drop_down,
-                        color: color,
-                        size: 20.sp
+                    suffixIcon: Icon(
+                      Icons.arrow_drop_down,
+                      color: color,
+                      size: _isSmallScreen ? 18.sp : 20.sp,
                     ),
                     contentPadding: EdgeInsets.symmetric(
-                        horizontal: 16.w,
-                        vertical: 14.h
+                      horizontal: 12.w,
+                      vertical: _isSmallScreen ? 12.h : 14.h,
                     ),
                   ),
                   style: TextStyle(
                     fontFamily: 'Tajawal',
                     color: isDarkMode ? AppColors.darkText : Colors.black87,
-                    fontSize: 14.sp,
+                    fontSize: _isSmallScreen ? 12.sp : 14.sp,
                   ),
                 ),
 
                 // Dropdown list
                 if (skillController.text.isNotEmpty && _filteredSkills.isNotEmpty)
                   Container(
-                    height: 150.h,
+                    height: _isSmallScreen ? 120.h : 150.h,
                     decoration: BoxDecoration(
                       color: isDarkMode ? AppColors.darkCard : Colors.white,
-                      border: Border(top: BorderSide(color: isDarkMode ? AppColors.darkSurface : Colors.grey[300]!)),
+                      border: Border(
+                        top: BorderSide(color: isDarkMode ? AppColors.darkSurface : Colors.grey[300]!),
+                      ),
                       borderRadius: const BorderRadius.only(
                         bottomLeft: Radius.circular(12),
                         bottomRight: Radius.circular(12),
                       ),
                     ),
                     child: ListView.builder(
+                      shrinkWrap: true,
                       itemCount: _filteredSkills.length,
                       itemBuilder: (context, index) {
                         final skill = _filteredSkills[index];
                         return ListTile(
                           leading: Container(
-                            width: 30.r,
-                            height: 30.r,
+                            width: 24.r,
+                            height: 24.r,
                             decoration: BoxDecoration(
                               color: color.withOpacity(0.1),
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(Icons.add,
-                                size: 16.sp,
-                                color: color
+                            child: Icon(
+                              Icons.add,
+                              size: _isSmallScreen ? 12.sp : 14.sp,
+                              color: color,
                             ),
                           ),
                           title: Text(
                             skill,
                             style: TextStyle(
-                              fontSize: 14.sp,
+                              fontSize: _isSmallScreen ? 12.sp : 14.sp,
                               fontFamily: 'Tajawal',
                               color: isDarkMode ? AppColors.darkText : Colors.black87,
                             ),
                           ),
                           onTap: () => _addSkill(skill, selectedSkills),
                           dense: true,
-                          contentPadding: EdgeInsets.symmetric(
-                              horizontal: 16.w
-                          ),
+                          contentPadding: EdgeInsets.symmetric(horizontal: 12.w),
                         );
                       },
                     ),
@@ -628,29 +644,81 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Widget _buildSkillsSection() {
-    return Column(
-      children: [
-        _buildSkillsSubsection(
-          titleKey: 'skills_i_have',
-          subtitleKey: 'skills_have_desc',
-          selectedSkills: _selectedSkillsHave,
-          skillController: _skillHaveController,
-          icon: Icons.check_circle_outline,
-          color: Colors.green,
-        ),
-
-        SizedBox(height: 20.h),
-
-        _buildSkillsSubsection(
-          titleKey: 'skills_i_want_to_learn',
-          subtitleKey: 'skills_want_desc',
-          selectedSkills: _selectedSkillsWant,
-          skillController: _skillWantController,
-          icon: Icons.school_outlined,
-          color: Colors.blue,
-        ),
-      ],
-    );
+    if (_isSmallScreen) {
+      // Vertical layout for small screens
+      return Column(
+        children: [
+          _buildSkillsSubsection(
+            titleKey: 'skills_i_have',
+            subtitleKey: 'skills_have_desc',
+            selectedSkills: _selectedSkillsHave,
+            skillController: _skillHaveController,
+            icon: Icons.check_circle_outline,
+            color: Colors.green,
+          ),
+          SizedBox(height: 12.h),
+          _buildSkillsSubsection(
+            titleKey: 'skills_i_want_to_learn',
+            subtitleKey: 'skills_want_desc',
+            selectedSkills: _selectedSkillsWant,
+            skillController: _skillWantController,
+            icon: Icons.school_outlined,
+            color: Colors.blue,
+          ),
+        ],
+      );
+    } else if (_isMediumScreen) {
+      // Vertical layout with more spacing for medium screens
+      return Column(
+        children: [
+          _buildSkillsSubsection(
+            titleKey: 'skills_i_have',
+            subtitleKey: 'skills_have_desc',
+            selectedSkills: _selectedSkillsHave,
+            skillController: _skillHaveController,
+            icon: Icons.check_circle_outline,
+            color: Colors.green,
+          ),
+          SizedBox(height: 16.h),
+          _buildSkillsSubsection(
+            titleKey: 'skills_i_want_to_learn',
+            subtitleKey: 'skills_want_desc',
+            selectedSkills: _selectedSkillsWant,
+            skillController: _skillWantController,
+            icon: Icons.school_outlined,
+            color: Colors.blue,
+          ),
+        ],
+      );
+    } else {
+      // Horizontal layout for large screens
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _buildSkillsSubsection(
+              titleKey: 'skills_i_have',
+              subtitleKey: 'skills_have_desc',
+              selectedSkills: _selectedSkillsHave,
+              skillController: _skillHaveController,
+              icon: Icons.check_circle_outline,
+              color: Colors.green,
+            ),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            child: _buildSkillsSubsection(
+              titleKey: 'skills_i_want_to_learn',
+              subtitleKey: 'skills_want_desc',
+              selectedSkills: _selectedSkillsWant,
+              skillController: _skillWantController,
+              icon: Icons.school_outlined,
+              color: Colors.blue,
+            ),
+          ),
+        ],
+      );
+    }
   }
 
   Widget _buildProfileImage() {
@@ -660,15 +728,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       children: [
         // Profile Image Container
         Container(
-          width: 120.r,
-          height: 120.r,
+          width: _isSmallScreen ? 100.r : 120.r,
+          height: _isSmallScreen ? 100.r : 120.r,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.8),
+              width: _isSmallScreen ? 1.5.w : 2.w,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.2),
-                blurRadius: 12.r,
+                blurRadius: _isSmallScreen ? 8.r : 12.r,
                 spreadRadius: 1.r,
                 offset: const Offset(0, 3),
               ),
@@ -678,9 +749,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             backgroundColor: Colors.white,
             backgroundImage: imageProvider,
             child: imageProvider == null
-                ? Icon(Icons.person,
-                size: 40.sp,
-                color: Colors.grey.shade400
+                ? Icon(
+              Icons.person,
+              size: _isSmallScreen ? 32.sp : 40.sp,
+              color: Colors.grey.shade400,
             )
                 : null,
           ),
@@ -691,8 +763,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           bottom: 0,
           right: 0,
           child: Container(
-            width: 36.r,
-            height: 36.r,
+            width: _isSmallScreen ? 32.r : 36.r,
+            height: _isSmallScreen ? 32.r : 36.r,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [AppColors.primaryColor, AppColors.accentColor],
@@ -700,7 +772,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 end: Alignment.bottomRight,
               ),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 1.5.w),
+              border: Border.all(
+                color: Colors.white,
+                width: _isSmallScreen ? 1.w : 1.5.w,
+              ),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.2),
@@ -710,9 +785,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ],
             ),
             child: IconButton(
-              icon: Icon(Icons.edit,
-                  size: 16.sp,
-                  color: Colors.white
+              icon: Icon(
+                Icons.edit,
+                size: _isSmallScreen ? 14.sp : 16.sp,
+                color: Colors.white,
               ),
               onPressed: _showImagePickerDialog,
               padding: EdgeInsets.zero,
@@ -726,12 +802,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             top: 0,
             right: 0,
             child: Container(
-              width: 28.r,
-              height: 28.r,
+              width: _isSmallScreen ? 24.r : 28.r,
+              height: _isSmallScreen ? 24.r : 28.r,
               decoration: BoxDecoration(
                 color: Colors.red,
                 shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 1.5.w),
+                border: Border.all(
+                  color: Colors.white,
+                  width: _isSmallScreen ? 1.w : 1.5.w,
+                ),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withOpacity(0.2),
@@ -741,9 +820,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ],
               ),
               child: IconButton(
-                icon: Icon(Icons.close,
-                    size: 12.sp,
-                    color: Colors.white
+                icon: Icon(
+                  Icons.close,
+                  size: _isSmallScreen ? 10.sp : 12.sp,
+                  color: Colors.white,
                 ),
                 onPressed: _showRemovePhotoDialog,
                 padding: EdgeInsets.zero,
@@ -754,14 +834,139 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
+  Widget _buildIconButton({
+    required IconData icon,
+    required VoidCallback onTap,
+    Color? backgroundColor,
+  }) {
+    return Container(
+      width: 44.r,
+      height: 44.r,
+      decoration: BoxDecoration(
+        color: backgroundColor ?? Colors.white.withOpacity(0.2),
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 6.r,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: Icon(
+          icon,
+          color: Colors.white,
+          size: 20.sp,
+        ),
+        onPressed: onTap,
+        padding: EdgeInsets.zero,
+      ),
+    );
+  }
+
+  Widget _buildActionButtons(ProfileState state) {
+    final isSmallScreen = _isSmallScreen;
+
+    if (isSmallScreen) {
+      // Stacked layout for small screens
+      return Column(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            child: CustomButton(
+              text: AppLocalizations.of(context)!.translate('save_changes'),
+              onPressed: state is ProfileUpdating
+                  ? () {}
+                  : () {
+                if (_formKey.currentState!.validate()) {
+                  if (_selectedSkillsHave.isEmpty && _selectedSkillsWant.isEmpty) {
+                    _showErrorDialog(
+                      AppLocalizations.of(context)!.translate('add_at_least_one_skill'),
+                    );
+                  } else {
+                    _showConfirmUpdateDialog();
+                  }
+                }
+              },
+              isLoading: state is ProfileUpdating,
+              backgroundColor: AppColors.primaryColor,
+            ),
+          ),
+          SizedBox(height: 12.h),
+          SizedBox(
+            width: double.infinity,
+            child: CustomButton(
+              text: AppLocalizations.of(context)!.translate('cancel'),
+              onPressed: () {
+                if (_hasChanges()) {
+                  _showUnsavedChangesDialog();
+                } else {
+                  Navigator.pop(context);
+                }
+              },
+              isOutlined: true,
+              backgroundColor: Colors.grey.shade400,
+              textColor: Colors.black87,
+            ),
+          ),
+        ],
+      );
+    } else {
+      // Side by side for larger screens
+      return Row(
+        children: [
+          Expanded(
+            child: CustomButton(
+              text: AppLocalizations.of(context)!.translate('save_changes'),
+              onPressed: state is ProfileUpdating
+                  ? () {}
+                  : () {
+                if (_formKey.currentState!.validate()) {
+                  if (_selectedSkillsHave.isEmpty && _selectedSkillsWant.isEmpty) {
+                    _showErrorDialog(
+                      AppLocalizations.of(context)!.translate('add_at_least_one_skill'),
+                    );
+                  } else {
+                    _showConfirmUpdateDialog();
+                  }
+                }
+              },
+              isLoading: state is ProfileUpdating,
+              backgroundColor: AppColors.primaryColor,
+            ),
+          ),
+          SizedBox(width: 16.w),
+          Expanded(
+            child: CustomButton(
+              text: AppLocalizations.of(context)!.translate('cancel'),
+              onPressed: () {
+                if (_hasChanges()) {
+                  _showUnsavedChangesDialog();
+                } else {
+                  Navigator.pop(context);
+                }
+              },
+              isOutlined: true,
+              backgroundColor: Colors.grey.shade400,
+              textColor: Colors.black87,
+            ),
+          ),
+        ],
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final isSmallScreen = _isSmallScreen;
 
     return Scaffold(
       backgroundColor: isDarkMode ? AppColors.darkBackground : AppColors.primaryColor,
-      appBar: AppBar(
+      appBar: isSmallScreen
+          ? AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         title: Text(
@@ -769,15 +974,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           style: TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
-            fontSize: 20.sp,
+            fontSize: 18.sp,
             fontFamily: 'Tajawal',
           ),
         ),
         leading: IconButton(
           icon: Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: Colors.white,
-              size: 20.sp
+            Icons.arrow_back_ios_new_rounded,
+            color: Colors.white,
+            size: 18.sp,
           ),
           onPressed: () {
             if (_hasChanges()) {
@@ -788,7 +993,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           },
         ),
         centerTitle: true,
-      ),
+      )
+          : null,
       body: BlocListener<ProfileCubit, ProfileState>(
         listener: (context, state) {
           if (state is ProfileUpdated) {
@@ -816,26 +1022,62 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
           child: SafeArea(
             child: SingleChildScrollView(
-              padding: EdgeInsets.all(20.w),
+              padding: EdgeInsets.symmetric(
+                horizontal: isSmallScreen ? 16.w : 20.w,
+                vertical: 16.h,
+              ),
               child: Form(
                 key: _formKey,
                 child: Column(
                   children: [
+                    // AppBar alternative for larger screens
+                    if (!isSmallScreen) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildIconButton(
+                            icon: Icons.arrow_back,
+                            onTap: () {
+                              if (_hasChanges()) {
+                                _showUnsavedChangesDialog();
+                              } else {
+                                Navigator.pop(context);
+                              }
+                            },
+                          ),
+                          Text(
+                            AppLocalizations.of(context)!.translate('edit_profile'),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 22.sp,
+                              fontFamily: 'Tajawal',
+                            ),
+                          ),
+                          SizedBox(
+                            width: 44.r,
+                            height: 44.r,
+                          ), // Empty container for spacing
+                        ],
+                      ),
+                      SizedBox(height: 24.h),
+                    ],
+
                     // Profile Image Section
                     _buildProfileImage().animate().scale(duration: 600.ms).fadeIn(),
 
-                    SizedBox(height: 20.h),
+                    SizedBox(height: isSmallScreen ? 16.h : 20.h),
 
                     // Edit Form Card
                     Container(
-                      padding: EdgeInsets.all(24.w),
+                      padding: EdgeInsets.all(isSmallScreen ? 16.w : 24.w),
                       decoration: BoxDecoration(
                         color: isDarkMode ? AppColors.darkCard : Colors.white,
-                        borderRadius: BorderRadius.circular(24.r),
+                        borderRadius: BorderRadius.circular(isSmallScreen ? 20.r : 24.r),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.1),
-                            blurRadius: 20.r,
+                            blurRadius: isSmallScreen ? 15.r : 20.r,
                             spreadRadius: 1.r,
                             offset: const Offset(0, 8),
                           ),
@@ -859,7 +1101,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             },
                           ).animate().slideX(begin: -0.3, duration: 400.ms).fadeIn(),
 
-                          SizedBox(height: 20.h),
+                          SizedBox(height: isSmallScreen ? 12.h : 20.h),
 
                           // Bio Field
                           CustomTextField(
@@ -875,7 +1117,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             },
                           ).animate().slideX(begin: -0.3, duration: 500.ms).fadeIn(),
 
-                          SizedBox(height: 24.h),
+                          SizedBox(height: isSmallScreen ? 16.h : 24.h),
 
                           // Skills Section
                           Column(
@@ -884,66 +1126,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               Text(
                                 AppLocalizations.of(context)!.translate('skills'),
                                 style: TextStyle(
-                                  fontSize: 16.sp,
+                                  fontSize: isSmallScreen ? 15.sp : 16.sp,
                                   fontWeight: FontWeight.w600,
                                   color: isDarkMode ? AppColors.darkText : Colors.black87,
                                   fontFamily: 'Tajawal',
                                 ),
                               ),
-                              SizedBox(height: 12.h),
+                              SizedBox(height: isSmallScreen ? 8.h : 12.h),
                               _buildSkillsSection(),
                             ],
                           ),
 
-                          SizedBox(height: 28.h),
+                          SizedBox(height: isSmallScreen ? 20.h : 28.h),
 
                           // Action Buttons
                           BlocBuilder<ProfileCubit, ProfileState>(
                             builder: (context, state) {
-                              return Column(
-                                children: [
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: CustomButton(
-                                      text: AppLocalizations.of(context)!.translate('save_changes'),
-                                      onPressed: state is ProfileUpdating
-                                          ? (){}
-                                          : () {
-                                        if (_formKey.currentState!.validate()) {
-                                          if (_selectedSkillsHave.isEmpty && _selectedSkillsWant.isEmpty) {
-                                            _showErrorDialog(
-                                              AppLocalizations.of(context)!.translate('add_at_least_one_skill'),
-                                            );
-                                          } else {
-                                            _showConfirmUpdateDialog();
-                                          }
-                                        }
-                                      },
-                                      isLoading: state is ProfileUpdating,
-                                      backgroundColor: AppColors.primaryColor,
-                                    ),
-                                  ).animate().scale(duration: 400.ms).fadeIn(),
-
-                                  SizedBox(height: 16.h),
-
-                                  SizedBox(
-                                    width: double.infinity,
-                                    child: CustomButton(
-                                      text: AppLocalizations.of(context)!.translate('cancel'),
-                                      onPressed: () {
-                                        if (_hasChanges()) {
-                                          _showUnsavedChangesDialog();
-                                        } else {
-                                          Navigator.pop(context);
-                                        }
-                                      },
-                                      isOutlined: true,
-                                      backgroundColor: isDarkMode ? AppColors.darkSurface : Colors.grey.shade400,
-                                      textColor: isDarkMode ? AppColors.darkText : Colors.black87,
-                                    ),
-                                  ).animate().scale(duration: 400.ms).fadeIn(),
-                                ],
-                              );
+                              return _buildActionButtons(state)
+                                  .animate()
+                                  .scale(duration: 400.ms)
+                                  .fadeIn();
                             },
                           ),
                         ],
@@ -951,7 +1153,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ).animate().slideY(begin: 0.3, duration: 600.ms).fadeIn(),
 
                     // Bottom spacing
-                    SizedBox(height: 20.h),
+                    SizedBox(height: isSmallScreen ? 16.h : 20.h),
                   ],
                 ),
               ),

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -21,6 +22,9 @@ class UserDetailScreen extends StatefulWidget {
 
 class _UserDetailScreenState extends State<UserDetailScreen> {
   late Future<Map<String, bool>> _connectionStatusFuture;
+
+  // Check for small screens
+  bool get _isSmallScreen => 1.sw < 400;
 
   @override
   void initState() {
@@ -48,26 +52,26 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     });
   }
 
-  // FIXED: Updated method to accept size parameter
   Widget _buildEnhancedProfileImage({double? size}) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final screenSize = _isSmallScreen;
     final imageProvider = _getProfileImage(widget.user);
 
-    // Use the provided size or default to 80.0
-    final radius = size ?? 80.0;
+    // Use the provided size or default to responsive size
+    final radius = size ?? (screenSize ? 60.w : 80.w);
 
     return Container(
-      width: radius * 2, // Set container width based on size
-      height: radius * 2, // Set container height based on size
+      width: radius * 2,
+      height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
-            blurRadius: 8,
-            spreadRadius: 1,
+            blurRadius: 8.w,
+            spreadRadius: 1.w,
             offset: const Offset(0, 3),
           ),
         ],
@@ -79,7 +83,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
         child: imageProvider == null
             ? Icon(
           Icons.person,
-          size: radius * 0.6, // Scale icon based on size
+          size: radius * 0.6,
           color: Colors.grey.shade400,
         )
             : null,
@@ -137,7 +141,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
 
   Widget _buildSkillsSection(String title, List<String> skills) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenSize = _isSmallScreen;
 
     if (skills.isEmpty) {
       return const SizedBox.shrink();
@@ -149,28 +153,29 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
         Text(
           title,
           style: TextStyle(
-            color: themeProvider.isDarkMode
-                ? AppColors.darkText
-                : AppColors.darkBlue,
-            fontSize: screenWidth * 0.045,
+            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+            fontSize: screenSize ? 14.sp : 16.sp,
             fontWeight: FontWeight.w600,
+            fontFamily: 'Tajawal',
           ),
         ).animate().slideX(begin: 0.3, duration: 300.ms).fadeIn(),
-        SizedBox(height: screenWidth * 0.03),
+        SizedBox(height: screenSize ? 12.h : 16.h),
         Wrap(
-          spacing: screenWidth * 0.025,
-          runSpacing: screenWidth * 0.025,
+          spacing: screenSize ? 8.w : 12.w,
+          runSpacing: screenSize ? 8.h : 12.h,
           children: skills.map((skill) {
             return Container(
               padding: EdgeInsets.symmetric(
-                  horizontal: screenWidth * 0.035, vertical: screenWidth * 0.018),
+                horizontal: screenSize ? 12.w : 16.w,
+                vertical: screenSize ? 6.h : 8.h,
+              ),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [AppColors.primaryColor, AppColors.secondaryColor],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(screenWidth * 0.04),
+                borderRadius: BorderRadius.circular(screenSize ? 16.r : 20.r),
                 boxShadow: [
                   BoxShadow(
                     color: AppColors.primaryColor.withOpacity(0.2),
@@ -183,11 +188,12 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                 skill,
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: screenWidth * 0.033,
+                  fontSize: screenSize ? 11.sp : 13.sp,
                   fontWeight: FontWeight.w500,
+                  fontFamily: 'Tajawal',
                 ),
               ),
-            );
+            ).animate().scale(duration: 200.ms);
           }).toList(),
         ),
       ],
@@ -195,21 +201,22 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
   }
 
   Widget _buildActionButton(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenSize = _isSmallScreen;
 
     return FutureBuilder<Map<String, bool>>(
       future: _connectionStatusFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return _buildLoadingButton(screenWidth);
+          return _buildLoadingButton(screenSize);
         }
 
         if (snapshot.hasError) {
           return _buildStatusButton(
-              context,
-              AppLocalizations.of(context)!.translate('error'),
-              Colors.red,
-              screenWidth);
+            context,
+            AppLocalizations.of(context)!.translate('error'),
+            Colors.red,
+            screenSize,
+          );
         }
 
         final data = snapshot.data!;
@@ -218,18 +225,20 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
 
         if (isConnected) {
           return _buildStatusButton(
-              context,
-              AppLocalizations.of(context)!.translate('friends'),
-              Colors.green,
-              screenWidth);
+            context,
+            AppLocalizations.of(context)!.translate('friends'),
+            Colors.green,
+            screenSize,
+          );
         }
 
         if (isPending) {
           return _buildStatusButton(
-              context,
-              AppLocalizations.of(context)!.translate('pending'),
-              Colors.orange,
-              screenWidth);
+            context,
+            AppLocalizations.of(context)!.translate('pending'),
+            Colors.orange,
+            screenSize,
+          );
         }
 
         return SizedBox(
@@ -239,12 +248,16 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
               context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(AppLocalizations.of(context)!
-                      .translate('friend_request_sent')),
+                  content: Text(
+                    AppLocalizations.of(context)!.translate('friend_request_sent'),
+                    style: TextStyle(
+                      fontFamily: 'Tajawal',
+                    ),
+                  ),
                   backgroundColor: AppColors.primaryColor,
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(screenWidth * 0.02),
+                    borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
                   ),
                 ),
               );
@@ -255,10 +268,11 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
               backgroundColor: AppColors.primaryColor,
               foregroundColor: Colors.white,
               padding: EdgeInsets.symmetric(
-                  horizontal: screenWidth * 0.06,
-                  vertical: screenWidth * 0.035),
+                horizontal: screenSize ? 24.w : 32.w,
+                vertical: screenSize ? 14.h : 16.h,
+              ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
               ),
               elevation: 3,
               shadowColor: AppColors.primaryColor.withOpacity(0.3),
@@ -266,8 +280,9 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
             child: Text(
               AppLocalizations.of(context)!.translate('connect'),
               style: TextStyle(
-                fontSize: screenWidth * 0.04,
+                fontSize: screenSize ? 14.sp : 16.sp,
                 fontWeight: FontWeight.w500,
+                fontFamily: 'Tajawal',
               ),
             ),
           ).animate().scale(duration: 500.ms),
@@ -276,21 +291,19 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     );
   }
 
-  Widget _buildLoadingButton(double screenWidth) {
+  Widget _buildLoadingButton(bool screenSize) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
 
     return Container(
-      height: screenWidth * 0.12,
+      height: screenSize ? 44.h : 48.h,
       decoration: BoxDecoration(
-        color: themeProvider.isDarkMode
-            ? AppColors.darkSurface
-            : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(screenWidth * 0.03),
+        color: themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
       ),
       child: Center(
         child: SizedBox(
-          width: screenWidth * 0.05,
-          height: screenWidth * 0.05,
+          width: screenSize ? 20.w : 24.w,
+          height: screenSize ? 20.w : 24.w,
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
       ),
@@ -298,14 +311,18 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
   }
 
   Widget _buildStatusButton(
-      BuildContext context, String text, Color color, double screenWidth) {
+      BuildContext context,
+      String text,
+      Color color,
+      bool screenSize,
+      ) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
 
     return Container(
-      height: screenWidth * 0.12,
+      height: screenSize ? 44.h : 48.h,
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(screenWidth * 0.03),
+        borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
         border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Center(
@@ -313,8 +330,9 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
           text,
           style: TextStyle(
             color: color,
-            fontSize: screenWidth * 0.04,
+            fontSize: screenSize ? 14.sp : 16.sp,
             fontWeight: FontWeight.w500,
+            fontFamily: 'Tajawal',
           ),
         ),
       ),
@@ -324,15 +342,14 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenSize = _isSmallScreen;
 
     return Scaffold(
-      backgroundColor:
-      themeProvider.isDarkMode ? AppColors.darkBackground : Colors.white,
+      backgroundColor: themeProvider.isDarkMode ? AppColors.darkBackground : Colors.white,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: screenWidth * 0.5,
+            expandedHeight: screenSize ? 180.h : 240.h,
             floating: false,
             pinned: true,
             flexibleSpace: FlexibleSpaceBar(
@@ -351,22 +368,26 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   ),
                 ),
                 child: Center(
-                  // FIXED: Remove the extra parameter and just pass the size
-                  child: _buildEnhancedProfileImage(size: screenWidth * 0.2),
+                  child: _buildEnhancedProfileImage(
+                    size: screenSize ? 60.w : 80.w,
+                  ),
                 ),
               ),
             ),
             backgroundColor: Colors.transparent,
             elevation: 0,
             leading: IconButton(
-              icon: Icon(Icons.arrow_back_rounded,
-                  color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
+              icon: Icon(
+                Icons.arrow_back_rounded,
+                color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+                size: screenSize ? 24.w : 28.w,
+              ),
               onPressed: () => Navigator.pop(context),
             ),
           ),
           SliverToBoxAdapter(
             child: Padding(
-              padding: EdgeInsets.all(screenWidth * 0.05),
+              padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -377,42 +398,45 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                         Text(
                           widget.user.username!,
                           style: TextStyle(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText
-                                : AppColors.darkBlue,
-                            fontSize: screenWidth * 0.06,
+                            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                            fontSize: screenSize ? 20.sp : 24.sp,
                             fontWeight: FontWeight.bold,
+                            fontFamily: 'Tajawal',
                           ),
                         ).animate().fadeIn(duration: 400.ms),
-                        SizedBox(height: screenWidth * 0.015),
+                        SizedBox(height: screenSize ? 8.h : 12.h),
                         Text(
                           widget.user.email,
                           style: TextStyle(
                             color: themeProvider.isDarkMode
                                 ? AppColors.darkText.withOpacity(0.6)
                                 : Colors.grey.shade600,
-                            fontSize: screenWidth * 0.038,
+                            fontSize: screenSize ? 14.sp : 16.sp,
+                            fontFamily: 'Tajawal',
                           ),
                         ).animate().fadeIn(duration: 500.ms),
                       ],
                     ),
                   ),
-                  SizedBox(height: screenWidth * 0.06),
+                  SizedBox(height: screenSize ? 24.h : 32.h),
 
                   // Skills Sections
                   _buildSkillsSection(
                     AppLocalizations.of(context)!.translate('skills_i_have'),
                     _getSkillsList(widget.user.skillsList),
                   ),
-                  SizedBox(height: screenWidth * 0.05),
+                  SizedBox(height: screenSize ? 20.h : 24.h),
                   _buildSkillsSection(
                     AppLocalizations.of(context)!.translate('skills_i_want'),
                     _getSkillsList(widget.user.skillsWantToLearn),
                   ),
-                  SizedBox(height: screenWidth * 0.06),
+                  SizedBox(height: screenSize ? 24.h : 32.h),
 
                   // Action Button
                   _buildActionButton(context),
+
+                  // Bottom padding for better scrolling
+                  SizedBox(height: screenSize ? 16.h : 20.h),
                 ],
               ),
             ),

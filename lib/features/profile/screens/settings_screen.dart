@@ -8,6 +8,7 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:swapskill/features/auth/screens/login_screen.dart';
 
 import '../../../core/providers/theme_provider.dart';
 import '../../../widgets/custom_button.dart';
@@ -48,7 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 AppLocalizations.of(context)!.translate('english'),
                 'en'
             ),
-             SizedBox(height: 15.h),
+            SizedBox(height: 15.h),
             _buildLanguageOption(
                 AppLocalizations.of(context)!.translate('arabic'),
                 'ar'
@@ -120,22 +121,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   fontFamily: 'Tajawal',
                 ),
               ),
-               SizedBox(height: 15.h),
+              SizedBox(height: 15.h),
               _buildAboutItem('🎯', 'Purpose', 'Connect people who want to learn new skills with those who can teach them.'),
-               SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               _buildAboutItem('💡', 'How it Works', 'Offer skills you have and find people who can teach you skills you want to learn.'),
-               SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               _buildAboutItem('🌟', 'Features',
                   '• Create your skill profile\n'
                       '• Find skill exchange partners\n'
                       '• Track your learning progress\n'
                       '• Build your skill network'
               ),
-               SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               _buildAboutItem('📱', 'Version', '1.0.0'),
-               SizedBox(height: 12.h),
+              SizedBox(height: 12.h),
               _buildAboutItem('🏢', 'Developed By', 'SwapSkill Team'),
-               SizedBox(height: 15.h),
+              SizedBox(height: 15.h),
               Text(
                 '${AppLocalizations.of(context)!.translate('thank_you')} ${AppLocalizations.of(context)!.translate('app_title')}! 🌟',
                 style: const TextStyle(
@@ -166,7 +167,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           emoji,
           style: const TextStyle(fontSize: 16),
         ),
-         SizedBox(width: 12.w),
+        SizedBox(width: 12.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -180,7 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   fontFamily: 'Tajawal',
                 ),
               ),
-               SizedBox(height: 4.h),
+              SizedBox(height: 4.h),
               Text(
                 content,
                 style: TextStyle(
@@ -354,7 +355,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontFamily: 'Tajawal',
                         ),
                       ),
-                       SizedBox(width: 8.w),
+                      SizedBox(width: 8.w),
                       Icon(Icons.chevron_right,
                           color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey), // Updated
                     ],
@@ -412,7 +413,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       btnOkText: AppLocalizations.of(context)!.translate('delete_account_confirm'),
       btnOkColor: Colors.red,
       btnOkOnPress: () {
-        _showSuccessDialog(AppLocalizations.of(context)!.translate('account_deletion_requested'));
+        context.read<AuthCubit>().deleteAccount();
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => LoginScreen()));
       },
     ).show();
   }

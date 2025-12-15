@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/styles.dart';
@@ -8,6 +9,9 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:swapskill/widgets/custom_button.dart';
 import 'package:swapskill/widgets/custom_text_field.dart';
+
+// Import the ResetPasswordScreen
+import 'ResetPasswordScreen.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -21,6 +25,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   bool _isLoading = false;
 
+  // Check for small screens
+  bool get _isSmallScreen => 1.sw < 400;
+
   Color _getTextColor(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
     return themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
@@ -31,13 +38,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return themeProvider.isDarkMode ? AppColors.darkCard : Colors.white;
   }
 
-  Color _getHintTextColor(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    return themeProvider.isDarkMode
-        ? AppColors.darkText.withOpacity(0.6)
-        : Colors.grey.shade600;
-  }
-
   void _resetPassword() async {
     if (_formKey.currentState!.validate()) {
       setState(() {
@@ -45,31 +45,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       });
 
       try {
-        await FirebaseAuth.instance.sendPasswordResetEmail(
-          email: _emailController.text.trim(),
+        final email = _emailController.text.trim();
+
+        // Check if email exists by trying to send password reset email
+        // If email doesn't exist, Firebase will throw an error
+        await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+
+        // If email was sent successfully, navigate to reset screen
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => ResetPasswordScreen(email: email),
+          ),
         );
 
         setState(() {
           _isLoading = false;
-        });
-
-        // Success message
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!.translate('reset_link_sent'),
-            ),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
-          ),
-        );
-
-        // Navigate back after success
-        Future.delayed(const Duration(seconds: 2), () {
-          Navigator.pop(context);
         });
 
       } on FirebaseAuthException catch (e) {
@@ -82,17 +73,45 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           message = AppLocalizations.of(context)!.translate('email_not_found');
         } else if (e.code == 'invalid-email') {
           message = AppLocalizations.of(context)!.translate('email_invalid');
+        } else if (e.code == 'missing-android-pkg-name' ||
+            e.code == 'missing-continue-uri' ||
+            e.code == 'missing-ios-bundle-id' ||
+            e.code == 'invalid-continue-uri' ||
+            e.code == 'unauthorized-continue-uri') {
+          // These are configuration errors, show generic message
+          message = AppLocalizations.of(context)!.translate('reset_email_error');
         } else {
-          message = e.message ?? "Something went wrong";
+          message = e.message ?? AppLocalizations.of(context)!.translate('something_went_wrong');
         }
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(message),
+            content: Text(
+              message,
+              style: TextStyle(fontFamily: 'Tajawal'),
+            ),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(15.r),
+            ),
+          ),
+        );
+      } catch (e) {
+        setState(() {
+          _isLoading = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!.translate('something_went_wrong'),
+              style: TextStyle(fontFamily: 'Tajawal'),
+            ),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15.r),
             ),
           ),
         );
@@ -100,16 +119,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final height = media.size.height;
-    final width = media.size.width;
-    final isTablet = width > 600;
     final themeProvider = Provider.of<AppThemeProvider>(context);
-
-    double basePadding = isTablet ? 40 : 20;
+    final screenSize = _isSmallScreen;
 
     return Scaffold(
       body: Container(
@@ -129,165 +142,172 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           ),
         ),
         child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return Center(
-                child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: basePadding * 1.5,
-                    vertical: basePadding,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.symmetric(
+              horizontal: screenSize ? 24.w : 32.w,
+              vertical: 20.h,
+            ),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Back Button
+                  Row(
+                    children: [
+                      Container(
+                        decoration: BoxDecoration(
+                          color: _getCardColor(context).withOpacity(0.3),
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_rounded,
+                            color: _getTextColor(context),
+                            size: screenSize ? 20.w : 24.w,
+                          ),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Form(
-                    key: _formKey,
+                  SizedBox(height: screenSize ? 16.h : 20.h),
+
+                  // Lock Icon
+                  Container(
+                    width: screenSize ? 80.w : 100.w,
+                    height: screenSize ? 80.w : 100.w,
+                    decoration: BoxDecoration(
+                      color: _getCardColor(context).withOpacity(0.2),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: _getTextColor(context).withOpacity(0.3),
+                        width: 2.w,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.lock_reset_rounded,
+                      color: _getTextColor(context),
+                      size: screenSize ? 30.w : 40.w,
+                    ),
+                  ).animate().scale(duration: 500.ms).fadeIn(),
+                  SizedBox(height: screenSize ? 24.h : 32.h),
+
+                  // Title
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: screenSize ? 20.w : 40.w),
+                    child: Text(
+                      AppLocalizations.of(context)!.translate('forgot_password'),
+                      style: TextStyle(
+                        color: _getTextColor(context),
+                        fontSize: screenSize ? 22.sp : 28.sp,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Tajawal',
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ).animate().fadeIn(duration: 400.ms),
+                  SizedBox(height: screenSize ? 12.h : 16.h),
+
+                  // Description
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: screenSize ? 16.w : 32.w),
+                    child: Text(
+                      AppLocalizations.of(context)!.translate('reset_password_description'),
+                      style: AppStyles.bodySmall.copyWith(
+                        color: _getTextColor(context).withOpacity(0.8),
+                        fontSize: screenSize ? 13.sp : 15.sp,
+                        fontFamily: 'Tajawal',
+                        height: 1.4,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ).animate().fadeIn(duration: 500.ms),
+                  SizedBox(height: screenSize ? 32.h : 40.h),
+
+                  // Card
+                  Container(
+                    padding: EdgeInsets.all(screenSize ? 20.w : 24.w),
+                    decoration: BoxDecoration(
+                      color: _getCardColor(context),
+                      borderRadius: BorderRadius.circular(screenSize ? 18.r : 24.r),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    constraints: BoxConstraints(
+                      maxWidth: screenSize ? 400.w : 500.w,
+                    ),
                     child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Back Button
+                        CustomTextField(
+                          label: AppLocalizations.of(context)!.translate('email'),
+                          prefixIcon: Icons.email_outlined,
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return AppLocalizations.of(context)!
+                                  .translate('email_required');
+                            }
+                            if (!value.contains('@')) {
+                              return AppLocalizations.of(context)!
+                                  .translate('email_invalid');
+                            }
+                            return null;
+                          },
+                        ),
+                        SizedBox(height: screenSize ? 24.h : 32.h),
+
+                        // Reset Password Button
+                        CustomButton(
+                          text: AppLocalizations.of(context)!.translate('reset_password'),
+                          onPressed: _isLoading ? null : _resetPassword,
+                          isLoading: _isLoading,
+                        ).animate().scale(duration: 400.ms).fadeIn(),
+
+                        SizedBox(height: screenSize ? 20.h : 24.h),
+
+                        // Back to Login
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: _getCardColor(context).withOpacity(0.3),
-                                shape: BoxShape.circle,
+                            Text(
+                              AppLocalizations.of(context)!.translate('remember_password'),
+                              style: TextStyle(
+                                fontSize: screenSize ? 12.sp : 14.sp,
+                                color: _getTextColor(context).withOpacity(0.7),
+                                fontFamily: 'Tajawal',
                               ),
-                              child: IconButton(
-                                icon: Icon(
-                                  Icons.arrow_back_rounded,
-                                  color: _getTextColor(context),
+                            ),
+                            SizedBox(width: screenSize ? 4.w : 6.w),
+                            GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: Text(
+                                AppLocalizations.of(context)!.translate('back_to_login'),
+                                style: TextStyle(
+                                  color: AppColors.primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: screenSize ? 12.sp : 14.sp,
+                                  fontFamily: 'Tajawal',
                                 ),
-                                onPressed: () => Navigator.pop(context),
                               ),
                             ),
                           ],
                         ),
-                        SizedBox(height: height * 0.02),
-
-                        // Lock Icon
-                        Container(
-                          width: isTablet ? 120 : 80,
-                          height: isTablet ? 120 : 80,
-                          decoration: BoxDecoration(
-                            color: _getCardColor(context).withOpacity(0.2),
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: _getTextColor(context).withOpacity(0.3),
-                              width: 2,
-                            ),
-                          ),
-                          child: Icon(
-                            Icons.lock_reset_rounded,
-                            color: _getTextColor(context),
-                            size: isTablet ? 50 : 35,
-                          ),
-                        ).animate().scale(duration: 500.ms).fadeIn(),
-                        SizedBox(height: height * 0.03),
-
-                        // Title
-                        Text(
-                          AppLocalizations.of(context)!.translate('forgot_password'),
-                          style: TextStyle(
-                            color: _getTextColor(context),
-                            fontSize: isTablet ? 32 : 24,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Tajawal',
-                          ),
-                          textAlign: TextAlign.center,
-                        ).animate().fadeIn(duration: 400.ms),
-                        SizedBox(height: height * 0.02),
-
-                        // Description
-                        Text(
-                          AppLocalizations.of(context)!.translate('reset_password_description'),
-                          style: AppStyles.bodySmall.copyWith(
-                            color: _getTextColor(context).withOpacity(0.8),
-                            fontSize: isTablet ? 16 : 14,
-                            fontFamily: 'Tajawal',
-                          ),
-                          textAlign: TextAlign.center,
-                        ).animate().fadeIn(duration: 500.ms),
-                        SizedBox(height: height * 0.04),
-
-                        // Card
-                        Container(
-                          padding: EdgeInsets.all(basePadding),
-                          decoration: BoxDecoration(
-                            color: _getCardColor(context),
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
-                                blurRadius: 15,
-                                offset: const Offset(0, 5),
-                              ),
-                            ],
-                          ),
-                          constraints: BoxConstraints(
-                            maxWidth: isTablet ? 500 : double.infinity,
-                          ),
-                          child: Column(
-                            children: [
-                              CustomTextField(
-                                label: AppLocalizations.of(context)!.translate('email'),
-                                prefixIcon: Icons.email_outlined,
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context)!.translate('email_required');
-                                  }
-                                  if (!value.contains('@')) {
-                                    return AppLocalizations.of(context)!.translate('email_invalid');
-                                  }
-                                  return null;
-                                },
-                              ),
-                              SizedBox(height: basePadding * 1.5),
-
-                              // Reset Password Button
-                              CustomButton(
-                                text: AppLocalizations.of(context)!.translate('reset_password'),
-                                onPressed: _isLoading ? () {} : _resetPassword,
-                                isLoading: _isLoading,
-                              ).animate().scale(duration: 400.ms).fadeIn(),
-
-                              SizedBox(height: basePadding),
-
-                              // Back to Login
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    AppLocalizations.of(context)!.translate('remember_password'),
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: _getTextColor(context).withOpacity(0.7),
-                                      fontFamily: 'Tajawal',
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  GestureDetector(
-                                    onTap: () => Navigator.pop(context),
-                                    child: Text(
-                                      AppLocalizations.of(context)!.translate('back_to_login'),
-                                      style: TextStyle(
-                                        color: AppColors.primaryColor,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                        fontFamily: 'Tajawal',
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
                   ),
-                ),
-              );
-            },
+
+                  // Bottom padding for better scrolling
+                  SizedBox(height: screenSize ? 20.h : 24.h),
+                ],
+              ),
+            ),
           ),
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/features/explore/screens/user_detail_screen.dart';
@@ -18,11 +19,13 @@ class FriendRequestsScreen extends StatelessWidget {
   final dynamic user;
   const FriendRequestsScreen({Key? key, this.user}) : super(key: key);
 
+  // Check for small screens
+  bool get _isSmallScreen => 1.sw < 400;
+
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-
-
+    final screenSize = _isSmallScreen;
 
     return Scaffold(
       body: Container(
@@ -46,8 +49,8 @@ class FriendRequestsScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 80,
-                height: 80,
+                width: screenSize ? 60.w : 80.w,
+                height: screenSize ? 60.w : 80.w,
                 decoration: BoxDecoration(
                   gradient: isDarkMode
                       ? const LinearGradient(
@@ -60,7 +63,7 @@ class FriendRequestsScreen extends StatelessWidget {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(screenSize ? 15.r : 20.r),
                   boxShadow: [
                     BoxShadow(
                       color: isDarkMode
@@ -74,23 +77,24 @@ class FriendRequestsScreen extends StatelessWidget {
                 child: Icon(
                   Icons.person_add_alt_1_rounded,
                   color: isDarkMode ? Colors.white : AppColors.primaryColor,
-                  size: 40,
+                  size: screenSize ? 30.w : 40.w,
                 ),
               ).animate(
                 onPlay: (controller) => controller.repeat(reverse: true),
               ).scale(duration: 1500.ms, curve: Curves.elasticOut),
-              const SizedBox(height: 30),
+              SizedBox(height: screenSize ? 20.h : 30.h),
               Text(
                 AppLocalizations.of(context)!.translate('loading_requests'),
                 style: TextStyle(
                   color: isDarkMode ? AppColors.darkText : Colors.white,
-                  fontSize: 20,
+                  fontSize: screenSize ? 16.sp : 20.sp,
                   fontWeight: FontWeight.w600,
+                  fontFamily: 'Tajawal',
                 ),
               ),
-              const SizedBox(height: 15),
+              SizedBox(height: screenSize ? 10.h : 15.h),
               SizedBox(
-                width: 200,
+                width: screenSize ? 150.w : 200.w,
                 child: LinearProgressIndicator(
                   backgroundColor: isDarkMode
                       ? Colors.white.withOpacity(0.1)
@@ -100,7 +104,7 @@ class FriendRequestsScreen extends StatelessWidget {
                         ? Colors.white.withOpacity(0.6)
                         : Colors.white.withOpacity(0.8),
                   ),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(screenSize ? 8.r : 10.r),
                 ),
               ),
             ],
@@ -113,6 +117,7 @@ class FriendRequestsScreen extends StatelessWidget {
   Widget _buildEnhancedEmptyState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final screenSize = _isSmallScreen;
 
     return Container(
       width: double.infinity,
@@ -132,13 +137,13 @@ class FriendRequestsScreen extends StatelessWidget {
       ),
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 150,
-                height: 150,
+                width: screenSize ? 100.w : 150.w,
+                height: screenSize ? 100.w : 150.w,
                 decoration: BoxDecoration(
                   color: isDarkMode
                       ? Colors.white.withOpacity(0.05)
@@ -154,51 +159,60 @@ class FriendRequestsScreen extends StatelessWidget {
                 child: Icon(
                   Icons.person_outline_rounded,
                   color: isDarkMode ? AppColors.darkText : Colors.white,
-                  size: 60,
+                  size: screenSize ? 40.w : 60.w,
                 ),
               ).animate().scale(duration: 800.ms),
-              const SizedBox(height: 30),
+              SizedBox(height: screenSize ? 20.h : 30.h),
               Text(
                 AppLocalizations.of(context)!.translate('no_requests'),
                 style: TextStyle(
                   color: isDarkMode ? AppColors.darkText : Colors.white,
-                  fontSize: 24,
+                  fontSize: screenSize ? 20.sp : 24.sp,
                   fontWeight: FontWeight.w700,
+                  fontFamily: 'Tajawal',
                 ),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 15),
-              Text(
-                AppLocalizations.of(context)!.translate('when_someone_sends'),
-                style: TextStyle(
-                  color: isDarkMode
-                      ? AppColors.darkText.withOpacity(0.7)
-                      : Colors.white70,
-                  fontSize: 16,
-                  height: 1.5,
+              SizedBox(height: screenSize ? 10.h : 15.h),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: screenSize ? 20.w : 40.w),
+                child: Text(
+                  AppLocalizations.of(context)!.translate('when_someone_sends'),
+                  style: TextStyle(
+                    color: isDarkMode
+                        ? AppColors.darkText.withOpacity(0.7)
+                        : Colors.white70,
+                    fontSize: screenSize ? 14.sp : 16.sp,
+                    height: 1.5,
+                    fontFamily: 'Tajawal',
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 30),
+              SizedBox(height: screenSize ? 20.h : 30.h),
               ElevatedButton(
                 onPressed: () {
                   Navigator.pop(context);
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: isDarkMode ? AppColors.darkCard : Colors
-                      .white,
-                  foregroundColor: isDarkMode ? Colors.white : AppColors
-                      .primaryColor,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 30, vertical: 15),
+                  backgroundColor: isDarkMode ? AppColors.darkCard : Colors.white,
+                  foregroundColor: isDarkMode ? Colors.white : AppColors.primaryColor,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: screenSize ? 24.w : 30.w,
+                    vertical: screenSize ? 12.h : 15.h,
+                  ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(screenSize ? 12.r : 15.r),
                   ),
                   elevation: 5,
                 ),
                 child: Text(
                   AppLocalizations.of(context)!.translate('go_back'),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: screenSize ? 14.sp : 16.sp,
+                    fontFamily: 'Tajawal',
+                  ),
                 ),
               ),
             ],
@@ -208,23 +222,23 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 
-
-
   Widget _buildEnhancedRequestCard(DocumentSnapshot request, UserModel user,
       BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final currentUserId = (context
-        .read<AuthCubit>()
-        .state as AuthAuthenticated).user.id;
+    final screenSize = _isSmallScreen;
+    final currentUserId = (context.read<AuthCubit>().state as AuthAuthenticated).user.id;
     final requestId = request.id;
     final senderId = request['senderId'];
 
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      margin: EdgeInsets.symmetric(
+        horizontal: screenSize ? 16.w : 20.w,
+        vertical: screenSize ? 6.h : 8.h,
+      ),
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(screenSize ? 20.r : 25.r),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(isDarkMode ? 0.2 : 0.1),
@@ -234,15 +248,18 @@ class FriendRequestsScreen extends StatelessWidget {
         ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
         child: Column(
           children: [
             // User Info Section
             Row(
               children: [
                 _buildEnhancedProfileImage(
-                    user.profileImageUrl, size: 60, isDarkMode: isDarkMode),
-                const SizedBox(width: 16),
+                  user.profileImageUrl,
+                  size: screenSize ? 48.w : 60.w,
+                  isDarkMode: isDarkMode,
+                ),
+                SizedBox(width: screenSize ? 12.w : 16.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -250,39 +267,42 @@ class FriendRequestsScreen extends StatelessWidget {
                       Text(
                         user.username!,
                         style: TextStyle(
-                          color: isDarkMode ? AppColors.darkText : AppColors
-                              .darkBlue,
-                          fontSize: 18,
+                          color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                          fontSize: screenSize ? 16.sp : 18.sp,
                           fontWeight: FontWeight.bold,
+                          fontFamily: 'Tajawal',
                         ),
                       ).animate().slideX(begin: 0.5, duration: 300.ms).fadeIn(),
-                      const SizedBox(height: 6),
+                      SizedBox(height: screenSize ? 4.h : 6.h),
                       Text(
-                        AppLocalizations.of(context)!.translate(
-                            'wants_to_connect'),
+                        AppLocalizations.of(context)!.translate('wants_to_connect'),
                         style: TextStyle(
                           color: isDarkMode
                               ? AppColors.darkText.withOpacity(0.7)
                               : Colors.grey.shade600,
-                          fontSize: 14,
+                          fontSize: screenSize ? 12.sp : 14.sp,
+                          fontFamily: 'Tajawal',
                         ),
                       ).animate().slideX(begin: 0.5, duration: 400.ms).fadeIn(),
-                      const SizedBox(height: 8),
+                      SizedBox(height: screenSize ? 6.h : 8.h),
                       GestureDetector(
                         onTap: () {
-                          Navigator.push(context, MaterialPageRoute(
-                            builder: (_) =>  UserDetailScreen(user: user,),
-                          ),);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => UserDetailScreen(user: user),
+                            ),
+                          );
                         },
                         child: Text(
-                          AppLocalizations.of(context)!.translate(
-                              'tap_to_view_profile'),
+                          AppLocalizations.of(context)!.translate('tap_to_view_profile'),
                           style: TextStyle(
                             color: isDarkMode
                                 ? AppColors.primaryColor.withOpacity(0.5)
                                 : AppColors.primaryColor.withOpacity(0.7),
-                            fontSize: 12,
+                            fontSize: screenSize ? 10.sp : 12.sp,
                             fontStyle: FontStyle.italic,
+                            fontFamily: 'Tajawal',
                           ),
                         ),
                       ),
@@ -291,13 +311,17 @@ class FriendRequestsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            SizedBox(height: screenSize ? 16.h : 20.h),
 
             // Skills Preview (if available)
             _buildSkillsPreview(
-                context, _getSkillsList(user.skillsList), isDarkMode),
+              context,
+              _getSkillsList(user.skillsList),
+              isDarkMode,
+              screenSize,
+            ),
 
-            const SizedBox(height: 20),
+            SizedBox(height: screenSize ? 16.h : 20.h),
 
             // Action Buttons
             Row(
@@ -310,12 +334,17 @@ class FriendRequestsScreen extends StatelessWidget {
                     color: Colors.green,
                     onPressed: () async {
                       await _acceptFriendRequest(
-                          context, requestId, senderId, currentUserId);
+                        context,
+                        requestId,
+                        senderId,
+                        currentUserId,
+                      );
                     },
                     isDarkMode: isDarkMode,
+                    screenSize: screenSize,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: screenSize ? 8.w : 12.w),
                 Expanded(
                   child: _buildActionButton(
                     context: context,
@@ -327,6 +356,7 @@ class FriendRequestsScreen extends StatelessWidget {
                       await _declineFriendRequest(context, requestId);
                     },
                     isDarkMode: isDarkMode,
+                    screenSize: screenSize,
                   ),
                 ),
               ],
@@ -338,7 +368,7 @@ class FriendRequestsScreen extends StatelessWidget {
   }
 
   Widget _buildEnhancedProfileImage(String? profileImageUrl,
-      {double size = 50, required bool isDarkMode}) {
+      {required double size, required bool isDarkMode}) {
     final imageProvider = _getProfileImage(profileImageUrl);
 
     return Container(
@@ -348,12 +378,12 @@ class FriendRequestsScreen extends StatelessWidget {
           color: isDarkMode
               ? AppColors.primaryColor.withOpacity(0.5)
               : AppColors.primaryColor.withOpacity(0.3),
-          width: 3,
+          width: 3.w,
         ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.2),
-            blurRadius: 10,
+            blurRadius: 10.w,
             offset: const Offset(0, 4),
           ),
         ],
@@ -363,14 +393,13 @@ class FriendRequestsScreen extends StatelessWidget {
         backgroundColor: isDarkMode ? AppColors.darkSurface : Colors.white,
         child: imageProvider != null
             ? CircleAvatar(
-          radius: size - 2,
-          backgroundColor: isDarkMode ? AppColors.darkCard : Colors.grey
-              .shade300,
+          radius: size - 2.w,
+          backgroundColor: isDarkMode ? AppColors.darkCard : Colors.grey.shade300,
           backgroundImage: imageProvider,
         )
             : Container(
-          width: (size - 2) * 2,
-          height: (size - 2) * 2,
+          width: (size - 2.w) * 2,
+          height: (size - 2.w) * 2,
           decoration: BoxDecoration(
             gradient: isDarkMode
                 ? const LinearGradient(
@@ -385,7 +414,11 @@ class FriendRequestsScreen extends StatelessWidget {
             ),
             shape: BoxShape.circle,
           ),
-          child: Icon(Icons.person, color: Colors.white, size: size * 0.6),
+          child: Icon(
+            Icons.person,
+            color: Colors.white,
+            size: size * 0.6,
+          ),
         ),
       ),
     );
@@ -418,8 +451,12 @@ class FriendRequestsScreen extends StatelessWidget {
     }
   }
 
-  Widget _buildSkillsPreview(BuildContext context, List<String> skills,
-      bool isDarkMode) {
+  Widget _buildSkillsPreview(
+      BuildContext context,
+      List<String> skills,
+      bool isDarkMode,
+      bool screenSize,
+      ) {
     if (skills.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -433,22 +470,25 @@ class FriendRequestsScreen extends StatelessWidget {
           AppLocalizations.of(context)!.translate('skills'),
           style: TextStyle(
             color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-            fontSize: 14,
+            fontSize: screenSize ? 12.sp : 14.sp,
             fontWeight: FontWeight.w600,
+            fontFamily: 'Tajawal',
           ),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: screenSize ? 6.h : 8.h),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: screenSize ? 6.w : 8.w,
+          runSpacing: screenSize ? 6.h : 8.h,
           children: displayedSkills
               .asMap()
               .entries
               .map((entry) {
-            final index = entry.key;
             final skill = entry.value;
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              padding: EdgeInsets.symmetric(
+                horizontal: screenSize ? 10.w : 12.w,
+                vertical: screenSize ? 4.h : 6.h,
+              ),
               decoration: BoxDecoration(
                 gradient: isDarkMode
                     ? const LinearGradient(
@@ -461,31 +501,35 @@ class FriendRequestsScreen extends StatelessWidget {
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(screenSize ? 12.r : 15.r),
               ),
               child: Text(
                 skill,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
-                  fontSize: 12,
+                  fontSize: screenSize ? 10.sp : 12.sp,
                   fontWeight: FontWeight.w500,
+                  fontFamily: 'Tajawal',
                 ),
               ),
             ).animate().scale(duration: 300.ms);
-          }).toList(),
+          })
+              .toList(),
         ),
         if (skills.length > 3)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: EdgeInsets.only(top: screenSize ? 6.h : 8.h),
             child: Text(
-              AppLocalizations.of(context)!.translate('more_skills').replaceAll(
-                  '{count}', (skills.length - 3).toString()),
+              AppLocalizations.of(context)!
+                  .translate('more_skills')
+                  .replaceAll('{count}', (skills.length - 3).toString()),
               style: TextStyle(
                 color: isDarkMode
                     ? AppColors.darkText.withOpacity(0.7)
                     : Colors.grey.shade600,
-                fontSize: 12,
+                fontSize: screenSize ? 10.sp : 12.sp,
                 fontStyle: FontStyle.italic,
+                fontFamily: 'Tajawal',
               ),
             ),
           ),
@@ -501,6 +545,7 @@ class FriendRequestsScreen extends StatelessWidget {
     required VoidCallback onPressed,
     bool isOutlined = false,
     required bool isDarkMode,
+    required bool screenSize,
   }) {
     final text = AppLocalizations.of(context)!.translate(textKey);
 
@@ -509,22 +554,23 @@ class FriendRequestsScreen extends StatelessWidget {
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
-          side: BorderSide(color: color, width: 2),
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          side: BorderSide(color: color, width: 2.w),
+          padding: EdgeInsets.symmetric(vertical: screenSize ? 10.h : 12.h),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(screenSize ? 12.r : 15.r),
           ),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20),
-            const SizedBox(width: 8),
+            Icon(icon, size: screenSize ? 18.w : 20.w),
+            SizedBox(width: screenSize ? 6.w : 8.w),
             Text(
               text,
-              style: const TextStyle(
-                fontSize: 14,
+              style: TextStyle(
+                fontSize: screenSize ? 12.sp : 14.sp,
                 fontWeight: FontWeight.w600,
+                fontFamily: 'Tajawal',
               ),
             ),
           ],
@@ -537,9 +583,9 @@ class FriendRequestsScreen extends StatelessWidget {
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        padding: EdgeInsets.symmetric(vertical: screenSize ? 10.h : 12.h),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
+          borderRadius: BorderRadius.circular(screenSize ? 12.r : 15.r),
         ),
         elevation: 5,
         shadowColor: color.withOpacity(0.4),
@@ -547,13 +593,14 @@ class FriendRequestsScreen extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 20),
-          const SizedBox(width: 8),
+          Icon(icon, size: screenSize ? 18.w : 20.w),
+          SizedBox(width: screenSize ? 6.w : 8.w),
           Text(
             text,
-            style: const TextStyle(
-              fontSize: 14,
+            style: TextStyle(
+              fontSize: screenSize ? 12.sp : 14.sp,
               fontWeight: FontWeight.w600,
+              fontFamily: 'Tajawal',
             ),
           ),
         ],
@@ -561,8 +608,12 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _acceptFriendRequest(BuildContext context, String requestId,
-      String senderId, String currentUserId) async {
+  Future<void> _acceptFriendRequest(
+      BuildContext context,
+      String requestId,
+      String senderId,
+      String currentUserId,
+      ) async {
     try {
       await FriendRequestRepository().acceptFriendRequest(
         requestId,
@@ -572,12 +623,11 @@ class FriendRequestsScreen extends StatelessWidget {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(AppLocalizations.of(context)!.translate(
-              'friend_requests.request_accepted')),
+          content: Text(AppLocalizations.of(context)!.translate('friend_requests.request_accepted')),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(15.r),
           ),
         ),
       );
@@ -587,20 +637,18 @@ class FriendRequestsScreen extends StatelessWidget {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${AppLocalizations.of(context)!.translate(
-              'error_accepting')}: $e'),
+          content: Text('${AppLocalizations.of(context)!.translate('error_accepting')}: $e'),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(15.r),
           ),
         ),
       );
     }
   }
 
-  Future<void> _declineFriendRequest(BuildContext context,
-      String requestId) async {
+  Future<void> _declineFriendRequest(BuildContext context, String requestId) async {
     try {
       await FirebaseFirestore.instance
           .collection('friend_requests')
@@ -613,19 +661,18 @@ class FriendRequestsScreen extends StatelessWidget {
           backgroundColor: Colors.orange,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(15.r),
           ),
         ),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${AppLocalizations.of(context)!.translate(
-              'error_declining')}: $e'),
+          content: Text('${AppLocalizations.of(context)!.translate('error_declining')}: $e'),
           backgroundColor: Colors.red,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(15.r),
           ),
         ),
       );
@@ -636,9 +683,8 @@ class FriendRequestsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final currentUserId = (context
-        .read<AuthCubit>()
-        .state as AuthAuthenticated).user.id;
+    final screenSize = _isSmallScreen;
+    final currentUserId = (context.read<AuthCubit>().state as AuthAuthenticated).user.id;
 
     return Scaffold(
       backgroundColor: isDarkMode ? AppColors.darkBackground : Colors.white,
@@ -692,24 +738,28 @@ class FriendRequestsScreen extends StatelessWidget {
                   ],
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 20, vertical: 16),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: screenSize ? 16.w : 20.w,
+                    vertical: screenSize ? 12.h : 16.h,
+                  ),
                   child: Row(
                     children: [
                       IconButton(
-                        icon: Icon(Icons.arrow_back_rounded,
-                            color: isDarkMode ? AppColors.darkText : Colors
-                                .white),
+                        icon: Icon(
+                          Icons.arrow_back_rounded,
+                          color: isDarkMode ? AppColors.darkText : Colors.white,
+                          size: screenSize ? 24.w : 28.w,
+                        ),
                         onPressed: () => Navigator.pop(context),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: screenSize ? 6.w : 8.w),
                       Text(
-                        AppLocalizations.of(context)!.translate(
-                            'friend_requests'),
+                        AppLocalizations.of(context)!.translate('friend_requests'),
                         style: TextStyle(
                           color: isDarkMode ? AppColors.darkText : Colors.white,
-                          fontSize: 24,
+                          fontSize: screenSize ? 20.sp : 24.sp,
                           fontWeight: FontWeight.bold,
+                          fontFamily: 'Tajawal',
                           shadows: [
                             Shadow(
                               color: Colors.black.withOpacity(0.1),
@@ -744,19 +794,17 @@ class FriendRequestsScreen extends StatelessWidget {
                     final requests = snapshot.data!.docs;
 
                     return ListView.builder(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      padding: EdgeInsets.symmetric(vertical: screenSize ? 16.h : 20.h),
                       itemCount: requests.length,
                       itemBuilder: (context, index) {
                         final request = requests[index];
                         final senderId = request['senderId'];
 
                         return FutureBuilder<UserModel>(
-                          future: FriendRequestRepository().getUserById(
-                              senderId),
+                          future: FriendRequestRepository().getUserById(senderId),
                           builder: (context, userSnapshot) {
-                            if (userSnapshot.connectionState ==
-                                ConnectionState.waiting) {
-                              return _buildRequestSkeleton(isDarkMode);
+                            if (userSnapshot.connectionState == ConnectionState.waiting) {
+                              return _buildRequestSkeleton(isDarkMode, screenSize);
                             }
 
                             if (!userSnapshot.hasData) {
@@ -764,8 +812,7 @@ class FriendRequestsScreen extends StatelessWidget {
                             }
 
                             final user = userSnapshot.data!;
-                            return _buildEnhancedRequestCard(
-                                request, user, context);
+                            return _buildEnhancedRequestCard(request, user, context);
                           },
                         );
                       },
@@ -780,12 +827,15 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRequestSkeleton(bool isDarkMode) {
+  Widget _buildRequestSkeleton(bool isDarkMode, bool screenSize) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      margin: EdgeInsets.symmetric(
+        horizontal: screenSize ? 16.w : 20.w,
+        vertical: screenSize ? 6.h : 8.h,
+      ),
       decoration: BoxDecoration(
         color: isDarkMode ? AppColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(25),
+        borderRadius: BorderRadius.circular(screenSize ? 20.r : 25.r),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.1),
@@ -794,26 +844,35 @@ class FriendRequestsScreen extends StatelessWidget {
           ),
         ],
       ),
-      child: const Padding(
-        padding: EdgeInsets.all(20),
+      child: Padding(
+        padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
         child: Row(
           children: [
-            CircleAvatar(radius: 30, backgroundColor: Colors.grey),
-            SizedBox(width: 16),
+            CircleAvatar(
+              radius: screenSize ? 24.w : 30.w,
+              backgroundColor: Colors.grey,
+            ),
+            SizedBox(width: screenSize ? 12.w : 16.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    width: 120,
-                    height: 16,
-                    child: LinearProgressIndicator(),
+                    width: screenSize ? 100.w : 120.w,
+                    height: screenSize ? 12.h : 16.h,
+                    child: LinearProgressIndicator(
+                      backgroundColor: Colors.grey.shade300,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.grey.shade400),
+                    ),
                   ),
-                  SizedBox(height: 8),
+                  SizedBox(height: screenSize ? 6.h : 8.h),
                   SizedBox(
-                    width: 180,
-                    height: 14,
-                    child: LinearProgressIndicator(),
+                    width: screenSize ? 140.w : 180.w,
+                    height: screenSize ? 10.h : 14.h,
+                    child: LinearProgressIndicator(
+                      backgroundColor: Colors.grey.shade300,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.grey.shade400),
+                    ),
                   ),
                 ],
               ),
@@ -824,4 +883,3 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 }
-

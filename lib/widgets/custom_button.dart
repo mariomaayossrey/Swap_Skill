@@ -4,7 +4,7 @@ import 'package:swapskill/core/constants/styles.dart';
 
 class CustomButton extends StatelessWidget {
   final String text;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Color backgroundColor;
   final Color textColor;
   final bool isOutlined;

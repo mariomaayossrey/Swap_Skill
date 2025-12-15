@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/widgets/search_filter_section.dart';
@@ -26,42 +27,6 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
   double _scrollOffset = 0.0;
   bool _isRefreshing = false;
   bool _isFirstLoad = true;
-
-  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
-  bool _isMediumMobile(BuildContext context) => MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
-  bool _isLargeMobile(BuildContext context) => MediaQuery.of(context).size.width >= 400 && MediaQuery.of(context).size.width < 600;
-  bool _isTablet(BuildContext context) => MediaQuery.of(context).size.width >= 600;
-
-  double _getScaleFactor(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    if (width < 360) return 0.85;
-    if (width < 400) return 0.9;
-    if (width < 600) return 1.0;
-    return 1.2;
-  }
-
-  double _getVerticalSpacing(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 12.0 * scale;
-    if (_isMediumMobile(context)) return 16.0 * scale;
-    if (_isLargeMobile(context)) return 20.0 * scale;
-    return 24.0 * scale;
-  }
-
-  double _getHorizontalSpacing(BuildContext context) {
-    final scale = _getScaleFactor(context);
-    if (_isSmallMobile(context)) return 10.0 * scale;
-    if (_isMediumMobile(context)) return 12.0 * scale;
-    if (_isLargeMobile(context)) return 16.0 * scale;
-    return 20.0 * scale;
-  }
-
-  EdgeInsets _getScreenPadding(BuildContext context) {
-    if (_isSmallMobile(context)) return const EdgeInsets.all(16.0);
-    if (_isMediumMobile(context)) return const EdgeInsets.all(18.0);
-    if (_isLargeMobile(context)) return const EdgeInsets.all(20.0);
-    return const EdgeInsets.all(24.0);
-  }
 
   @override
   void initState() {
@@ -128,10 +93,12 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
     });
   }
 
+  // Check for small screens
+  bool get _isSmallScreen => 1.sw < 400;
+
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final scale = _getScaleFactor(context);
+    final screenSize = _isSmallScreen;
 
     return Scaffold(
       body: Container(
@@ -152,13 +119,13 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
         ),
         child: Center(
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.1),
+            padding: EdgeInsets.symmetric(horizontal: screenSize ? 40.w : 80.w),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: screenWidth * 0.2,
-                  height: screenWidth * 0.2,
+                  width: screenSize ? 60.w : 80.w,
+                  height: screenSize ? 60.w : 80.w,
                   decoration: BoxDecoration(
                     gradient: themeProvider.isDarkMode
                         ? const LinearGradient(
@@ -171,7 +138,7 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(screenWidth * 0.05),
+                    borderRadius: BorderRadius.circular(screenSize ? 15.r : 20.r),
                     boxShadow: [
                       BoxShadow(
                         color: (themeProvider.isDarkMode
@@ -187,26 +154,27 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText
                         : AppColors.primaryColor,
-                    size: screenWidth * 0.1,
+                    size: screenSize ? 30.w : 40.w,
                   ),
                 ).animate(
                   onPlay: (controller) => controller.repeat(reverse: true),
                 ).scale(duration: 1500.ms, curve: Curves.elasticOut),
-                SizedBox(height: screenWidth * 0.08),
+                SizedBox(height: screenSize ? 24.h : 32.h),
                 Text(
                   AppLocalizations.of(context)!.translate('discovering_people'),
                   style: TextStyle(
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText
                         : Colors.white,
-                    fontSize: screenWidth * 0.05 * scale,
+                    fontSize: screenSize ? 14.sp : 16.sp,
                     fontWeight: FontWeight.w600,
+                    fontFamily: 'Tajawal',
                   ),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: screenWidth * 0.04),
+                SizedBox(height: screenSize ? 12.h : 16.h),
                 SizedBox(
-                  width: screenWidth * 0.5,
+                  width: screenSize ? 150.w : 200.w,
                   child: LinearProgressIndicator(
                     backgroundColor: themeProvider.isDarkMode
                         ? AppColors.darkText.withOpacity(0.2)
@@ -215,7 +183,7 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                         themeProvider.isDarkMode
                             ? AppColors.darkText.withOpacity(0.8)
                             : Colors.white.withOpacity(0.8)),
-                    borderRadius: BorderRadius.circular(screenWidth * 0.02),
+                    borderRadius: BorderRadius.circular(screenSize ? 6.r : 8.r),
                   ),
                 ),
               ],
@@ -228,8 +196,7 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
 
   Widget _buildEnhancedErrorState(BuildContext context, String message) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final scale = _getScaleFactor(context);
+    final screenSize = _isSmallScreen;
 
     return Scaffold(
       body: Container(
@@ -250,56 +217,63 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
         ),
         child: Center(
           child: Padding(
-            padding: EdgeInsets.all(screenWidth * 0.05),
+            padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: screenWidth * 0.3,
-                  height: screenWidth * 0.3,
+                  width: screenSize ? 80.w : 120.w,
+                  height: screenSize ? 80.w : 120.w,
                   decoration: BoxDecoration(
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText.withOpacity(0.1)
                         : Colors.white.withOpacity(0.1),
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: themeProvider.isDarkMode
-                            ? AppColors.darkText.withOpacity(0.2)
-                            : Colors.white.withOpacity(0.2),
-                        width: 2),
+                      color: themeProvider.isDarkMode
+                          ? AppColors.darkText.withOpacity(0.2)
+                          : Colors.white.withOpacity(0.2),
+                      width: 2,
+                    ),
                   ),
                   child: Icon(
                     Icons.error_outline_rounded,
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText
                         : Colors.white,
-                    size: screenWidth * 0.12,
+                    size: screenSize ? 32.w : 48.w,
                   ),
                 ).animate().shake(duration: 600.ms),
-                SizedBox(height: screenWidth * 0.08),
+                SizedBox(height: screenSize ? 24.h : 32.h),
                 Text(
                   AppLocalizations.of(context)!.translate('connection_issue'),
                   style: TextStyle(
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText
                         : Colors.white,
-                    fontSize: screenWidth * 0.06 * scale,
+                    fontSize: screenSize ? 18.sp : 20.sp,
                     fontWeight: FontWeight.w700,
+                    fontFamily: 'Tajawal',
                   ),
                   textAlign: TextAlign.center,
                 ),
-                SizedBox(height: screenWidth * 0.04),
-                Text(
-                  message,
-                  style: TextStyle(
-                    color: themeProvider.isDarkMode
-                        ? AppColors.darkText.withOpacity(0.7)
-                        : Colors.white70,
-                    fontSize: screenWidth * 0.04 * scale,
+                SizedBox(height: screenSize ? 12.h : 16.h),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: screenSize ? 20.w : 40.w),
+                  child: Text(
+                    message,
+                    style: TextStyle(
+                      color: themeProvider.isDarkMode
+                          ? AppColors.darkText.withOpacity(0.7)
+                          : Colors.white70,
+                      fontSize: screenSize ? 12.sp : 14.sp,
+                      fontFamily: 'Tajawal',
+                      height: 1.4,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
-                  textAlign: TextAlign.center,
                 ),
-                SizedBox(height: screenWidth * 0.08),
+                SizedBox(height: screenSize ? 24.h : 32.h),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -320,18 +294,21 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                             ? AppColors.darkText
                             : AppColors.primaryColor,
                         padding: EdgeInsets.symmetric(
-                            horizontal: screenWidth * 0.08,
-                            vertical: screenWidth * 0.04),
+                          horizontal: screenSize ? 24.w : 32.w,
+                          vertical: screenSize ? 12.h : 16.h,
+                        ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(screenWidth * 0.04),
+                          borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
                         ),
                         elevation: 5,
                       ),
                       child: Text(
                         AppLocalizations.of(context)!.translate('try_again'),
                         style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: screenWidth * 0.04 * scale),
+                          fontWeight: FontWeight.w600,
+                          fontSize: screenSize ? 12.sp : 14.sp,
+                          fontFamily: 'Tajawal',
+                        ),
                       ),
                     ),
                   ],
@@ -346,62 +323,67 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
 
   Widget _buildEnhancedEmptyState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final scale = _getScaleFactor(context);
+    final screenSize = _isSmallScreen;
 
     return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: screenWidth * 0.1),
+        padding: EdgeInsets.symmetric(horizontal: screenSize ? 24.w : 40.w),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: screenWidth * 0.4,
-              height: screenWidth * 0.4,
+              width: screenSize ? 100.w : 160.w,
+              height: screenSize ? 100.w : 160.w,
               decoration: BoxDecoration(
                 color: themeProvider.isDarkMode
                     ? AppColors.darkText.withOpacity(0.1)
                     : Colors.white.withOpacity(0.1),
                 shape: BoxShape.circle,
                 border: Border.all(
-                    color: themeProvider.isDarkMode
-                        ? AppColors.darkText.withOpacity(0.2)
-                        : Colors.white.withOpacity(0.2),
-                    width: 2),
+                  color: themeProvider.isDarkMode
+                      ? AppColors.darkText.withOpacity(0.2)
+                      : Colors.white.withOpacity(0.2),
+                  width: 2,
+                ),
               ),
               child: Icon(
                 Icons.people_outline_rounded,
                 color: themeProvider.isDarkMode
                     ? AppColors.darkText
                     : Colors.white,
-                size: screenWidth * 0.15,
+                size: screenSize ? 40.w : 60.w,
               ),
             ).animate().scale(duration: 800.ms),
-            SizedBox(height: screenWidth * 0.08),
+            SizedBox(height: screenSize ? 24.h : 32.h),
             Text(
               AppLocalizations.of(context)!.translate('no_users_found'),
               style: TextStyle(
                 color: themeProvider.isDarkMode
                     ? AppColors.darkText
                     : Colors.white,
-                fontSize: screenWidth * 0.06 * scale,
+                fontSize: screenSize ? 18.sp : 20.sp,
                 fontWeight: FontWeight.w700,
+                fontFamily: 'Tajawal',
               ),
               textAlign: TextAlign.center,
             ),
-            SizedBox(height: screenWidth * 0.04),
-            Text(
-              AppLocalizations.of(context)!.translate('adjust_search_message'),
-              style: TextStyle(
-                color: themeProvider.isDarkMode
-                    ? AppColors.darkText.withOpacity(0.7)
-                    : Colors.white70,
-                fontSize: screenWidth * 0.04 * scale,
-                height: 1.5,
+            SizedBox(height: screenSize ? 12.h : 16.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: screenSize ? 8.w : 16.w),
+              child: Text(
+                AppLocalizations.of(context)!.translate('adjust_search_message'),
+                style: TextStyle(
+                  color: themeProvider.isDarkMode
+                      ? AppColors.darkText.withOpacity(0.7)
+                      : Colors.white70,
+                  fontSize: screenSize ? 12.sp : 14.sp,
+                  fontFamily: 'Tajawal',
+                  height: 1.5,
+                ),
+                textAlign: TextAlign.center,
               ),
-              textAlign: TextAlign.center,
             ),
-            SizedBox(height: screenWidth * 0.08),
+            SizedBox(height: screenSize ? 24.h : 32.h),
             ElevatedButton(
               onPressed: () {
                 _searchController.clear();
@@ -420,18 +402,21 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                     ? AppColors.darkText
                     : AppColors.primaryColor,
                 padding: EdgeInsets.symmetric(
-                    horizontal: screenWidth * 0.08,
-                    vertical: screenWidth * 0.04),
+                  horizontal: screenSize ? 24.w : 32.w,
+                  vertical: screenSize ? 12.h : 16.h,
+                ),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(screenWidth * 0.04),
+                  borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
                 ),
                 elevation: 5,
               ),
               child: Text(
                 AppLocalizations.of(context)!.translate('clear_filters'),
                 style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: screenWidth * 0.04 * scale),
+                  fontWeight: FontWeight.w600,
+                  fontSize: screenSize ? 12.sp : 14.sp,
+                  fontFamily: 'Tajawal',
+                ),
               ),
             ),
           ],
@@ -442,9 +427,8 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
 
   Widget _buildEnhancedHeader(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
-    final scale = _getScaleFactor(context);
     final parallaxOffset = _scrollOffset * 0.5;
+    final screenSize = _isSmallScreen;
 
     return Transform.translate(
       offset: Offset(0, parallaxOffset * 0.3),
@@ -484,8 +468,9 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
           bottom: false,
           child: Padding(
             padding: EdgeInsets.symmetric(
-                horizontal: screenWidth * 0.05,
-                vertical: screenWidth * 0.04),
+              horizontal: screenSize ? 16.w : 20.w,
+              vertical: screenSize ? 12.h : 16.h,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -499,8 +484,9 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                           color: themeProvider.isDarkMode
                               ? AppColors.darkText
                               : Colors.white,
-                          fontSize: screenWidth * 0.07 * scale,
+                          fontSize: screenSize ? 20.sp : 24.sp,
                           fontWeight: FontWeight.bold,
+                          fontFamily: 'Tajawal',
                           shadows: [
                             Shadow(
                               color: Colors.black.withOpacity(0.1),
@@ -513,27 +499,26 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                         overflow: TextOverflow.ellipsis,
                       ).animate().fadeIn(duration: 500.ms),
                     ),
-
                     _buildFriendRequestButtonWithBadge(context),
                   ],
                 ),
-                SizedBox(height: screenWidth * 0.05),
+                SizedBox(height: screenSize ? 16.h : 20.h),
                 Flexible(
                   child: Text(
-                    AppLocalizations.of(context)!
-                        .translate('discover_amazing_people'),
+                    AppLocalizations.of(context)!.translate('discover_amazing_people'),
                     style: TextStyle(
                       color: themeProvider.isDarkMode
                           ? AppColors.darkText.withOpacity(0.9)
                           : Colors.white.withOpacity(0.9),
-                      fontSize: screenWidth * 0.045 * scale,
+                      fontSize: screenSize ? 14.sp : 16.sp,
                       fontWeight: FontWeight.w500,
+                      fontFamily: 'Tajawal',
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
                 ),
-                SizedBox(height: screenWidth * 0.02),
+                SizedBox(height: screenSize ? 6.h : 8.h),
                 Flexible(
                   child: Text(
                     AppLocalizations.of(context)!.translate('connect_with_skilled'),
@@ -541,7 +526,8 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                       color: themeProvider.isDarkMode
                           ? AppColors.darkText.withOpacity(0.7)
                           : Colors.white.withOpacity(0.7),
-                      fontSize: screenWidth * 0.035 * scale,
+                      fontSize: screenSize ? 12.sp : 14.sp,
+                      fontFamily: 'Tajawal',
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -557,7 +543,7 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
 
   Widget _buildFriendRequestButtonWithBadge(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenSize = _isSmallScreen;
 
     return BlocBuilder<ExploreCubit, ExploreState>(
       builder: (context, state) {
@@ -575,18 +561,21 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText.withOpacity(0.2)
                         : Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(screenWidth * 0.04),
+                    borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
                     border: Border.all(
-                        color: themeProvider.isDarkMode
-                            ? AppColors.darkText.withOpacity(0.3)
-                            : Colors.white.withOpacity(0.3)),
+                      color: themeProvider.isDarkMode
+                          ? AppColors.darkText.withOpacity(0.3)
+                          : Colors.white.withOpacity(0.3),
+                    ),
                   ),
                   child: IconButton(
-                    icon: Icon(Icons.person_add_alt_1,
-                        color: themeProvider.isDarkMode
-                            ? AppColors.darkText
-                            : Colors.white),
-                    iconSize: screenWidth * 0.06,
+                    icon: Icon(
+                      Icons.person_add_alt_1,
+                      color: themeProvider.isDarkMode
+                          ? AppColors.darkText
+                          : Colors.white,
+                    ),
+                    iconSize: screenSize ? 20.w : 24.w,
                     tooltip: AppLocalizations.of(context)!.translate('friend_requests'),
                     onPressed: () {
                       Navigator.push(
@@ -602,7 +591,7 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                 if (hasNotifications)
                   NotificationBadge(
                     count: pendingCount,
-                    size: screenWidth * 0.04,
+                    size: screenSize ? 12.w : 16.w,
                     right: -4,
                     top: -4,
                   ),
@@ -638,7 +627,6 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
 
     // Check if ExploreCubit is available
     try {
@@ -688,7 +676,7 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                 controller: _scrollController,
                 slivers: [
                   SliverAppBar(
-                    expandedHeight: _isSmallMobile(context) ? screenWidth * 0.4 : screenWidth * 0.5,
+                    expandedHeight: _isSmallScreen ? 160.h : 200.h,
                     automaticallyImplyLeading: false,
                     floating: false,
                     pinned: true,
@@ -699,16 +687,15 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                     backgroundColor: Colors.transparent,
                     elevation: 0,
                   ),
-
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.all(screenWidth * 0.05),
+                      padding: EdgeInsets.all(_isSmallScreen ? 16.w : 20.w),
                       child: Container(
                         decoration: BoxDecoration(
                           color: themeProvider.isDarkMode
                               ? AppColors.darkCard
                               : Colors.white.withOpacity(0.95),
-                          borderRadius: BorderRadius.circular(screenWidth * 0.06),
+                          borderRadius: BorderRadius.circular(_isSmallScreen ? 20.r : 24.r),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.1),
@@ -752,12 +739,11 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
                               print('ExploreCubit not found: $e');
                             }
                           },
-                          onCitySelected: (String p1) {  },
+                          onCitySelected: (String p1) {},
                         ),
                       ).animate().scale(duration: 600.ms).fadeIn(),
                     ),
                   ),
-
                   if (state is ExploreLoaded)
                     _buildUsersList(context, state)
                   else if (state is ExploreLoading && _isRefreshing)
@@ -777,54 +763,64 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
 
   Widget _buildCubitNotFoundScreen(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenSize = _isSmallScreen;
+
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-            ),
-            SizedBox(height: 16),
-            Text(
-              'ExploreCubit not found',
-              style: TextStyle(
-                fontSize: 18,
-                color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+        child: Padding(
+          padding: EdgeInsets.all(20.w),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: screenSize ? 48.r : 64.r,
+                color:
+                themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
               ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Please wrap ExploreScreen with BlocProvider',
-              style: TextStyle(
-                fontSize: 14,
-                color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : AppColors.darkBlue.withOpacity(0.7),
+              SizedBox(height: screenSize ? 12.h : 16.h),
+              Text(
+                'ExploreCubit not found',
+                style: TextStyle(
+                  fontSize: screenSize ? 16.sp : 18.sp,
+                  color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                  fontFamily: 'Tajawal',
+                ),
               ),
-              textAlign: TextAlign.center,
-            ),
-          ],
+              SizedBox(height: screenSize ? 6.h : 8.h),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20.w),
+                child: Text(
+                  'Please wrap ExploreScreen with BlocProvider',
+                  style: TextStyle(
+                    fontSize: screenSize ? 12.sp : 14.sp,
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText.withOpacity(0.7)
+                        : AppColors.darkBlue.withOpacity(0.7),
+                    fontFamily: 'Tajawal',
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildUsersList(BuildContext context, ExploreLoaded state) {
-    final screenWidth = MediaQuery.of(context).size.width;
+    final screenSize = _isSmallScreen;
 
     try {
       final exploreCubit = context.read<ExploreCubit>();
       final users = exploreCubit.filteredUsers.where((user) =>
-      user != null &&
-          user.username != null &&
-          user.id != null
-      ).toList();
+      user != null && user.username != null && user.id != null).toList();
 
       if (users.isEmpty) {
         return SliverFillRemaining(
           child: Padding(
-            padding: EdgeInsets.only(bottom: screenWidth * 0.3),
+            padding: EdgeInsets.only(bottom: screenSize ? 80.h : 120.h),
             child: _buildEnhancedEmptyState(context),
           ),
         );
@@ -832,16 +828,17 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
 
       return SliverPadding(
         padding: EdgeInsets.fromLTRB(
-            screenWidth * 0.05,
-            screenWidth * 0.03,
-            screenWidth * 0.05,
-            screenWidth * 0.3),
+          screenSize ? 16.w : 20.w,
+          screenSize ? 10.h : 12.h,
+          screenSize ? 16.w : 20.w,
+          screenSize ? 80.h : 120.h,
+        ),
         sliver: SliverList(
           delegate: SliverChildBuilderDelegate(
                 (context, index) {
               final user = users[index];
               return Padding(
-                padding: EdgeInsets.only(bottom: screenWidth * 0.04),
+                padding: EdgeInsets.only(bottom: screenSize ? 12.h : 16.h),
                 child: SimplifiedUserCard(user: user),
               ).animate().scale(
                 delay: (index * 100).ms,
@@ -858,8 +855,6 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
   }
 }
 
-
-
 class SimplifiedUserCard extends StatefulWidget {
   final dynamic user;
 
@@ -873,9 +868,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   late Future<Map<String, bool>> _connectionStatusFuture;
   ImageProvider? _cachedImageProvider;
 
-  bool _isSmallMobile(BuildContext context) => MediaQuery.of(context).size.width < 360;
-  bool _isMediumMobile(BuildContext context) => MediaQuery.of(context).size.width >= 360 && MediaQuery.of(context).size.width < 400;
-  bool _isLargeMobile(BuildContext context) => MediaQuery.of(context).size.width >= 400 && MediaQuery.of(context).size.width < 600;
+  bool get _isSmallScreen => 1.sw < 400;
 
   @override
   void initState() {
@@ -939,15 +932,15 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenWidth = MediaQuery.of(context).size.width;
     final imageProvider = _cachedImageProvider ?? _getCachedImageProvider();
+    final screenSize = _isSmallScreen;
 
     return GestureDetector(
       onTap: _navigateToUserDetails,
       child: Container(
         decoration: BoxDecoration(
           color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-          borderRadius: BorderRadius.circular(screenWidth * 0.04),
+          borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.08),
@@ -957,18 +950,16 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
           ],
         ),
         child: Padding(
-          padding: EdgeInsets.all(screenWidth * 0.04),
+          padding: EdgeInsets.all(screenSize ? 12.w : 16.w),
           child: Column(
             children: [
               Row(
                 children: [
                   _buildEnhancedProfileImage(
-                      imageProvider: imageProvider,
-                      size: _isSmallMobile(context) ? screenWidth * 0.10 :
-                      (_isMediumMobile(context) ? screenWidth * 0.11 : screenWidth * 0.12)
+                    imageProvider: imageProvider,
+                    size: screenSize ? 36.w : 48.w,
                   ),
-                  SizedBox(width: screenWidth * 0.04),
-
+                  SizedBox(width: screenSize ? 12.w : 16.w),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -979,44 +970,42 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                             color: themeProvider.isDarkMode
                                 ? AppColors.darkText
                                 : AppColors.darkBlue,
-                            fontSize: _isSmallMobile(context) ? screenWidth * 0.04 :
-                            (_isMediumMobile(context) ? screenWidth * 0.042 : screenWidth * 0.045),
+                            fontSize: screenSize ? 13.sp : 14.sp,
                             fontWeight: FontWeight.w600,
+                            fontFamily: 'Tajawal',
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        SizedBox(height: screenWidth * 0.01),
+                        SizedBox(height: screenSize ? 2.h : 4.h),
                       ],
                     ),
                   ),
                 ],
               ),
-
-              SizedBox(height: screenWidth * 0.04),
-
+              SizedBox(height: screenSize ? 12.h : 16.h),
               FutureBuilder<Map<String, bool>>(
                 future: _connectionStatusFuture,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return _buildLoadingButton(screenWidth);
+                    return _buildLoadingButton(context);
                   }
 
                   if (snapshot.hasError) {
                     return _buildStatusButton(
-                        context,
-                        AppLocalizations.of(context)!.translate('error'),
-                        Colors.red,
-                        screenWidth);
+                      context,
+                      AppLocalizations.of(context)!.translate('error'),
+                      Colors.red,
+                    );
                   }
 
                   final data = snapshot.data;
                   if (data == null) {
                     return _buildStatusButton(
-                        context,
-                        'Error',
-                        Colors.red,
-                        screenWidth);
+                      context,
+                      'Error',
+                      Colors.red,
+                    );
                   }
 
                   final isConnected = data['isConnected'] ?? false;
@@ -1024,21 +1013,21 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
 
                   if (isConnected) {
                     return _buildStatusButton(
-                        context,
-                        AppLocalizations.of(context)!.translate('friends'),
-                        Colors.green,
-                        screenWidth);
+                      context,
+                      AppLocalizations.of(context)!.translate('friends'),
+                      Colors.green,
+                    );
                   }
 
                   if (isPending) {
                     return _buildStatusButton(
-                        context,
-                        AppLocalizations.of(context)!.translate('pending'),
-                        Colors.orange,
-                        screenWidth);
+                      context,
+                      AppLocalizations.of(context)!.translate('pending'),
+                      Colors.orange,
+                    );
                   }
 
-                  return _buildConnectButton(context, screenWidth);
+                  return _buildConnectButton(context);
                 },
               ),
             ],
@@ -1048,8 +1037,8 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     );
   }
 
-  Widget _buildEnhancedProfileImage({required ImageProvider? imageProvider, double? size}) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+  Widget _buildEnhancedProfileImage(
+      {required ImageProvider? imageProvider, double? size}) {
     final radius = size ?? 80.0;
 
     return Container(
@@ -1057,12 +1046,12 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
       height: radius * 2,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2),
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.15),
-            blurRadius: 8,
-            spreadRadius: 1,
+            blurRadius: 8.w,
+            spreadRadius: 1.w,
             offset: const Offset(0, 3),
           ),
         ],
@@ -1082,38 +1071,38 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     );
   }
 
-  Widget _buildLoadingButton(double screenWidth) {
+  Widget _buildLoadingButton(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final screenSize = _isSmallScreen;
 
     return Container(
       width: double.infinity,
-      height: _isSmallMobile(context) ? screenWidth * 0.10 : screenWidth * 0.12,
+      height: screenSize ? 40.h : 48.h,
       decoration: BoxDecoration(
         color: themeProvider.isDarkMode
             ? AppColors.darkSurface
             : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(screenWidth * 0.03),
+        borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
       ),
       child: Center(
         child: SizedBox(
-          width: screenWidth * 0.05,
-          height: screenWidth * 0.05,
+          width: screenSize ? 16.w : 20.w,
+          height: screenSize ? 16.w : 20.w,
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
       ),
     );
   }
 
-  Widget _buildStatusButton(
-      BuildContext context, String text, Color color, double screenWidth) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+  Widget _buildStatusButton(BuildContext context, String text, Color color) {
+    final screenSize = _isSmallScreen;
 
     return Container(
       width: double.infinity,
-      height: _isSmallMobile(context) ? screenWidth * 0.10 : screenWidth * 0.12,
+      height: screenSize ? 40.h : 48.h,
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(screenWidth * 0.03),
+        borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
         border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Center(
@@ -1121,18 +1110,21 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
           text,
           style: TextStyle(
             color: color,
-            fontSize: _isSmallMobile(context) ? screenWidth * 0.035 : screenWidth * 0.04,
+            fontSize: screenSize ? 12.sp : 14.sp,
             fontWeight: FontWeight.w500,
+            fontFamily: 'Tajawal',
           ),
         ),
       ),
     );
   }
 
-  Widget _buildConnectButton(BuildContext context, double screenWidth) {
+  Widget _buildConnectButton(BuildContext context) {
+    final screenSize = _isSmallScreen;
+
     return SizedBox(
       width: double.infinity,
-      height: _isSmallMobile(context) ? screenWidth * 0.10 : screenWidth * 0.12,
+      height: screenSize ? 40.h : 48.h,
       child: ElevatedButton(
         onPressed: () {
           try {
@@ -1141,11 +1133,12 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
               cubit.sendFriendRequest(widget.user.id);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(AppLocalizations.of(context)!.translate('friend_request_sent')),
+                  content: Text(
+                      AppLocalizations.of(context)!.translate('friend_request_sent')),
                   backgroundColor: AppColors.primaryColor,
                   behavior: SnackBarBehavior.floating,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(screenWidth * 0.03),
+                    borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
                   ),
                 ),
               );
@@ -1160,7 +1153,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
           backgroundColor: AppColors.primaryColor,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(screenWidth * 0.03),
+            borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
           ),
           elevation: 3,
           shadowColor: AppColors.primaryColor.withOpacity(0.3),
@@ -1168,8 +1161,9 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
         child: Text(
           AppLocalizations.of(context)!.translate('connect'),
           style: TextStyle(
-            fontSize: _isSmallMobile(context) ? screenWidth * 0.04 : screenWidth * 0.045,
+            fontSize: screenSize ? 12.sp : 14.sp,
             fontWeight: FontWeight.w600,
+            fontFamily: 'Tajawal',
           ),
         ),
       ),

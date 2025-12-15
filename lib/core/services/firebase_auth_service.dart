@@ -1,17 +1,13 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class FirebaseAuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final GoogleSignIn _googleSignIn = GoogleSignIn();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
-  /// Initialize Google Sign-In if needed
-  Future<void> initializeGoogleSignIn() async {
-    // Optionally configure scopes or hostedDomain here if necessary
-    return;
-  }
 
-  /// 🔹 Sign in with Email and Password
   Future<User?> signInWithEmailAndPassword(String email, String password) async {
     try {
       print("🔑 Signing in with email: $email");
@@ -32,7 +28,6 @@ class FirebaseAuthService {
     }
   }
 
-  /// 🔹 Sign up with Email and Password
   Future<User?> signUpWithEmailAndPassword(String email, String password) async {
     try {
       print("📝 Registering user with email: $email");
@@ -53,7 +48,6 @@ class FirebaseAuthService {
     }
   }
 
-  /// 🔹 Sign in with Google
   Future<User?> signInWithGoogle() async {
     try {
       print("🚀 Starting Google Sign-In process...");
@@ -86,7 +80,6 @@ class FirebaseAuthService {
     }
   }
 
-  /// 🔹 Sign out from both Google and Firebase
   Future<void> signOut() async {
     try {
       print("🚪 Signing out user...");
@@ -101,6 +94,17 @@ class FirebaseAuthService {
     }
   }
 
-  /// 🔹 Get the currently signed-in user
+  Future<void> deleteAccount() async {
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      throw Exception('No user logged in');
+    }
+
+    final String uid = user.uid;
+    await _firestore.collection('users').doc(uid).delete();
+    await user.delete();
+  }
+
   User? get currentUser => _auth.currentUser;
 }

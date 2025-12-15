@@ -170,6 +170,22 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
+
+  Future<void> deleteAccount() async {
+    try {
+      emit(AuthLoading('delete_account'));
+
+      await _authService.deleteAccount();
+
+      emit(AuthUnauthenticated());
+    } catch (e) {
+      emit(AuthError('Delete account failed, please re-login'));
+    }
+  }
+
+
+
+
   Future<void> getCurrentUser() async {
     try {
       final User? user = FirebaseAuth.instance.currentUser;
@@ -207,6 +223,10 @@ class AuthCubit extends Cubit<AuthState> {
       print('Firestore connection failed: $e');
     }
   }
+
+
+
+
 
 
 
