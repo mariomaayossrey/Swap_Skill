@@ -20,23 +20,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  void _showLogoutDialog(BuildContext context) {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.question,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('log_out'),
-      desc: AppLocalizations.of(context)!.translate('log_out_confirm'),
-      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
-      btnCancelColor: Colors.grey,
-      btnCancelOnPress: () {},
-      btnOkText: AppLocalizations.of(context)!.translate('yes_log_out'),
-      btnOkColor: Colors.red,
-      btnOkOnPress: () {
-        context.read<AuthCubit>().signOut();
-      },
-    ).show();
-  }
 
   void _showSuccessDialog(String message) {
     AwesomeDialog(
@@ -408,67 +391,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _showDeleteAccountDialog(context);
                   },
                 ),
-
-                 SizedBox(height: 30.h),
-
-                // Action Buttons
-                Row(
-                  children: [
-                     SizedBox(width: 15.w),
-                    Expanded(
-                      child: CustomButton(
-                        text: AppLocalizations.of(context)!.translate('log_out'),
-                        onPressed: () {
-                          _showLogoutDialog(context);
-                        },
-                        backgroundColor: Colors.red,
-                      ).animate().scale(duration: 400.ms).fadeIn(),
-                    ),
-                  ],
-                ),
-
-                 SizedBox(height: 20.h),
-
-                // App Info
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: (appThemeProvider.isDarkMode ? AppColors.darkCard : Colors.white).withOpacity(0.1), // Updated
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        AppLocalizations.of(context)!.translate('app_title'),
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.white, // Updated
-                          fontFamily: 'Tajawal',
-                        ),
-                      ),
-                       SizedBox(height: 8.h),
-                      Text(
-                        'Version 1.0.0',
-                        style: TextStyle(
-                          color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.white70, // Updated
-                          fontSize: 14,
-                          fontFamily: 'Tajawal',
-                        ),
-                      ),
-                       SizedBox(height: 4.h),
-                      Text(
-                        'Build 2025.11.01',
-                        style: TextStyle(
-                          color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.white.withOpacity(0.6), // Updated
-                          fontSize: 12,
-                          fontFamily: 'Tajawal',
-                        ),
-                      ),
-                    ],
-                  ),
-                ).animate().fadeIn(duration: 500.ms),
               ],
             ),
           ),

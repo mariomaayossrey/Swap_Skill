@@ -5,7 +5,8 @@ class ChatUser {
   final String id;
   final String name;
   final String email;
-  final String? photoUrl;
+  final String? profileImageUrl;
+  final String? profileImageBase64;
   final List<String> skillsToTeach;
   final List<String> skillsToLearn;
   final String? city;
@@ -16,7 +17,8 @@ class ChatUser {
     required this.id,
     required this.name,
     required this.email,
-    this.photoUrl,
+    this.profileImageUrl,
+    this.profileImageBase64,
     this.skillsToTeach = const [],
     this.skillsToLearn = const [],
     this.city,
@@ -24,8 +26,7 @@ class ChatUser {
     this.isOnline = false,
   });
 
-  factory ChatUser.fromFirestore(Map<String, dynamic> data, String userId) {
-    // Handle lastSeen properly - it could be Timestamp or DateTime
+  factory ChatUser.fromFirestore(Map<String, dynamic> data, String userId ) {
     DateTime? lastSeen;
     dynamic lastSeenData = data['lastSeen'];
 
@@ -49,7 +50,8 @@ class ChatUser {
       id: userId,
       name: data['name'] ?? 'Unknown User',
       email: data['email'] ?? '',
-      photoUrl: data['photoUrl'] ?? data['profileImage'],
+      profileImageUrl: data['profileImageUrl'],
+      profileImageBase64: data['profileImageBase64'],
       skillsToTeach: List<String>.from(data['skillsToTeach'] ?? data['skills'] ?? []),
       skillsToLearn: List<String>.from(data['skillsToLearn'] ?? data['desiredSkills'] ?? []),
       city: data['city'],
@@ -62,7 +64,8 @@ class ChatUser {
     return {
       'name': name,
       'email': email,
-      'photoUrl': photoUrl,
+      'profileImageUrl': profileImageUrl,
+      'profileImageBase64': profileImageBase64,
       'skillsToTeach': skillsToTeach,
       'skillsToLearn': skillsToLearn,
       'city': city,

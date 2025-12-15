@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -103,7 +106,8 @@ class _ChatScreenState extends State<ChatScreen> {
         id: 'unknown',
         name: 'Unknown User',
         email: '',
-        photoUrl: null,
+        profileImageUrl: null,
+        profileImageBase64: null,
         skillsToTeach: [],
         skillsToLearn: [],
         city: null,
@@ -116,8 +120,56 @@ class _ChatScreenState extends State<ChatScreen> {
     return ChatUser.fromFirestore(userData, otherUserId);
   }
 
+  // Profile image handler - same as in chat list
+  ImageProvider? _getProfileImage(dynamic user) {
+    // Priority 1: Base64 image
+    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
+      try {
+        print('🖼️ [ChatScreen] Loading profile image from base64');
+        final bytes = base64Decode(user.profileImageBase64!);
+        return MemoryImage(bytes);
+      } catch (e) {
+        print('❌ [ChatScreen] Error decoding base64 image: $e');
+      }
+    }
+
+    // Priority 2: URL image (for backward compatibility)
+    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
+      print('🖼️ [ChatScreen] Loading profile image from URL: ${user.profileImageUrl}');
+      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
+        try {
+          final file = File(user.profileImageUrl!);
+          if (file.existsSync()) return FileImage(file);
+        } catch (_) {
+          print('❌ [ChatScreen] Error loading local file image');
+        }
+      } else {
+        return NetworkImage(user.profileImageUrl!);
+      }
+    }
+    return null;
+  }
+
+  Widget _buildDefaultAvatar(themeProvider) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [AppColors.primaryColor, AppColors.secondaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        Icons.person,
+        color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
+        size: 28,
+      ),
+    );
+  }
+
   Widget _buildEnhancedLoadingState() {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return Scaffold(
       body: Container(
@@ -187,8 +239,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: LinearProgressIndicator(
                   backgroundColor: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
                   valueColor: AlwaysStoppedAnimation<Color>(
-                      themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : Colors.white.withOpacity(0.8)
-                  ),
+                      themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : Colors.white.withOpacity(0.8)),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -201,7 +252,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
     final otherUser = _getOtherUser();
 
     return Scaffold(
@@ -255,8 +306,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
                     List<Message> messages = [];
 
-                    if (state is MessagesLoaded &&
-                        state.roomId == widget.chatRoom.id) {
+                    if (state is MessagesLoaded && state.roomId == widget.chatRoom.id) {
                       messages = state.messages;
                     }
 
@@ -294,7 +344,8 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedAppBar(ChatUser otherUser) {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    final imageProvider = _getProfileImage(otherUser);
 
     return Container(
       decoration: BoxDecoration(
@@ -332,8 +383,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(
-                      color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
-                  ),
+                      color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))),
                 ),
                 child: IconButton(
                   icon: Icon(Icons.arrow_back_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
@@ -342,7 +392,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
               const SizedBox(width: 12),
 
-              // User Avatar
+              // User Avatar - Updated to match chat list
               GestureDetector(
                 onTap: () => _showEnhancedUserProfile(context, otherUser),
                 child: Stack(
@@ -353,67 +403,27 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.white.withOpacity(0.5)),
-                          width: 2,
+                          color: AppColors.primaryColor.withOpacity(0.3),
+                          width: 3,
                         ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.2),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
                         ],
                       ),
                       child: ClipOval(
-                        child: otherUser.photoUrl != null
-                            ? Image.network(
-                          otherUser.photoUrl!,
+                        child: imageProvider != null
+                            ? Image(
+                          image: imageProvider,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              decoration: BoxDecoration(
-                                gradient: themeProvider.isDarkMode
-                                    ? const LinearGradient(
-                                  colors: [AppColors.darkCard, AppColors.darkSurface],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                )
-                                    : const LinearGradient(
-                                  colors: [Colors.white, Color(0xFFE3F2FD)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.person,
-                                color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-                                size: 24,
-                              ),
-                            );
+                            return _buildDefaultAvatar(themeProvider);
                           },
                         )
-                            : Container(
-                          decoration: BoxDecoration(
-                            gradient: themeProvider.isDarkMode
-                                ? const LinearGradient(
-                              colors: [AppColors.darkCard, AppColors.darkSurface],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                                : const LinearGradient(
-                              colors: [Colors.white, Color(0xFFE3F2FD)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.person,
-                            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-                            size: 24,
-                          ),
-                        ),
+                            : _buildDefaultAvatar(themeProvider),
                       ),
                     ),
                     if (otherUser.isOnline)
@@ -476,14 +486,12 @@ class _ChatScreenState extends State<ChatScreen> {
               // Action Buttons
               Row(
                 children: [
-
                   Container(
                     decoration: BoxDecoration(
                       color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
                       borderRadius: BorderRadius.circular(15),
                       border: Border.all(
-                          color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))
-                      ),
+                          color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))),
                     ),
                     child: IconButton(
                       icon: Icon(Icons.phone_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white, size: 20),
@@ -500,7 +508,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedMessageList(List<Message> messages, ChatUser otherUser) {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     // إذا مفيش رسائل
     if (messages.isEmpty) {
@@ -550,9 +558,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 .animate()
                 .fadeIn(duration: 300.ms)
                 .slideX(
-              begin: message.senderId == ChatUser.getCurrentUserId()
-                  ? 0.1
-                  : -0.1,
+              begin: message.senderId == ChatUser.getCurrentUserId() ? 0.1 : -0.1,
               curve: Curves.easeOutCubic,
             ),
           ],
@@ -562,7 +568,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedEmptyState(ChatUser otherUser) {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return SingleChildScrollView(
       child: Center(
@@ -671,7 +677,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedMessageInput() {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -750,11 +756,13 @@ class _ChatScreenState extends State<ChatScreen> {
                         horizontal: 20,
                         vertical: 16,
                       ),
-                      suffixIcon: _isTyping ? Icon(
+                      suffixIcon: _isTyping
+                          ? Icon(
                         Icons.emoji_emotions_outlined,
                         color: AppColors.primaryColor,
                         size: 22,
-                      ) : null,
+                      )
+                          : null,
                     ),
                     style: TextStyle(
                       color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
@@ -777,20 +785,24 @@ class _ChatScreenState extends State<ChatScreen> {
                     width: 50,
                     height: 50,
                     decoration: BoxDecoration(
-                      gradient: hasText ? const LinearGradient(
+                      gradient: hasText
+                          ? const LinearGradient(
                         colors: [AppColors.primaryColor, AppColors.secondaryColor],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                      ) : null,
+                      )
+                          : null,
                       color: hasText ? null : (themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade300),
                       shape: BoxShape.circle,
-                      boxShadow: hasText ? [
+                      boxShadow: hasText
+                          ? [
                         BoxShadow(
                           color: AppColors.primaryColor.withOpacity(0.3),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
-                      ] : null,
+                      ]
+                          : null,
                     ),
                     child: IconButton(
                       icon: isSending
@@ -804,7 +816,9 @@ class _ChatScreenState extends State<ChatScreen> {
                       )
                           : Icon(
                         Icons.send_rounded,
-                        color: hasText ? Colors.white : (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.grey.shade500),
+                        color: hasText
+                            ? Colors.white
+                            : (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.grey.shade500),
                         size: 22,
                       ),
                       onPressed: (isSending || !hasText) ? null : _sendMessage,
@@ -830,7 +844,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _showEnhancedAttachmentOptions() {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
 
     showModalBottomSheet(
       context: context,
@@ -898,7 +912,6 @@ class _ChatScreenState extends State<ChatScreen> {
                       // Implement document picker
                     },
                   ),
-
                 ],
               ),
               const SizedBox(height: 24),
@@ -915,7 +928,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                     side: BorderSide(color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.grey.shade300),
                   ),
-                  child: Text('Cancel', style: TextStyle(fontSize: 16, color: themeProvider.isDarkMode ? AppColors.darkText : null)),
+                  child: Text('Cancel',
+                      style: TextStyle(fontSize: 16, color: themeProvider.isDarkMode ? AppColors.darkText : null)),
                 ),
               ),
             ],
@@ -965,7 +979,8 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   void _showEnhancedUserProfile(BuildContext context, ChatUser user) {
-    final themeProvider = Provider.of<AppThemeProvider>(context ,listen: false);
+    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+    final imageProvider = _getProfileImage(user);
 
     showDialog(
       context: context,
@@ -1021,9 +1036,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         ],
                       ),
                       child: ClipOval(
-                        child: user.photoUrl != null
-                            ? Image.network(
-                          user.photoUrl!,
+                        child: imageProvider != null
+                            ? Image(
+                          image: imageProvider,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
                             return Container(
@@ -1124,7 +1139,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                                 side: BorderSide(color: AppColors.primaryColor),
                               ),
-                              child: Text('Close', style: TextStyle(fontSize: 16, color: AppColors.primaryColor)),
+                              child: Text('Close',
+                                  style: TextStyle(fontSize: 16, color: AppColors.primaryColor)),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -1218,15 +1234,10 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   bool _isDifferentDay(DateTime date1, DateTime date2) {
-    return date1.year != date2.year ||
-        date1.month != date2.month ||
-        date1.day != date2.day;
+    return date1.year != date2.year || date1.month != date2.month || date1.day != date2.day;
   }
 
-
-
   void _startVoiceCall(ChatUser user) {
-    // Implement voice call
     print('Starting voice call with ${user.name}');
   }
 

@@ -82,9 +82,7 @@ class _LoginScreenState extends State<LoginScreen> {
         : Colors.grey.shade600;
   }
 
-  /// -------------------------------
-  /// Converted to ScreenUtil
-  /// -------------------------------
+
   Widget _buildLanguageToggleIcon(BuildContext context) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final isArabic = localeProvider.locale.languageCode == 'ar';
