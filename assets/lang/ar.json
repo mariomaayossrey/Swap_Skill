@@ -61,6 +61,8 @@
   "information": "معلومات",
   "delete_account": "احذف الحساب",
   "delete_account_desc": "امسح حسابك للأبد",
+  "change_account": "تغيير كلمة السر",
+  "change_account_desc": "غير كلمة السر الخاصه بك",
   "reset_settings": "إعادة ضبط",
   "reset_preferences": "رجّع الإعدادات للوضع الافتراضي",
   "reset_preferences_desc": "متأكد تحب ترجّع كل الإعدادات زي الأول؟",

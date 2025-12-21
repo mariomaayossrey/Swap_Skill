@@ -270,28 +270,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _executeProfileUpdate() {
-    // Show loading dialog immediately
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.noHeader,
-      animType: AnimType.scale,
-      body: Padding(
-        padding: EdgeInsets.all(20.w),
-        child: Column(
-          children: [
-            CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
-            ),
-            SizedBox(height: 20.h),
-            Text(
-              AppLocalizations.of(context)!.translate('updating_profile'),
-              style: TextStyle(fontSize: 16.sp),
-            ),
-          ],
-        ),
-      ),
-    ).show();
-
     // Execute the profile update
     if (_selectedImage != null) {
       _updateProfileWithImage().then((_) {
@@ -316,26 +294,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   void _showSuccessAndNavigate() {
     Navigator.pop(context);
-
-    Future.delayed(Duration(milliseconds: 100), () {
-      AwesomeDialog(
-        context: context,
-        dialogType: DialogType.success,
-        animType: AnimType.scale,
-        title: AppLocalizations.of(context)!.translate('success'),
-        desc: AppLocalizations.of(context)!.translate('profile_updated_successfully'),
-        btnOkText: AppLocalizations.of(context)!.translate('ok'),
-        btnOkColor: AppColors.primaryColor,
-        btnOkOnPress: () {
-          Navigator.pushAndRemoveUntil(
-            context,
-            MaterialPageRoute(builder: (context) => ProfileScreen()),
-                (route) => false,
-          );
-        },
-        autoHide: Duration(seconds: 2),
-      ).show();
-    });
   }
 
   Future<void> _updateProfileWithImage() async {

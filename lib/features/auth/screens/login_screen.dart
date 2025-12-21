@@ -16,7 +16,7 @@ import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
 import '../../home/screens/home_screen.dart';
 import '../cubit/auth_state.dart';
-import 'forgot_password_screen.dart';
+import 'ForgotPasswordScreen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -354,7 +354,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           SizedBox(height: 15.h),
 
-                          /// Remember me + Forgot password
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -446,7 +445,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     SizedBox(height: 20.h),
 
-                    /// Signup link
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
