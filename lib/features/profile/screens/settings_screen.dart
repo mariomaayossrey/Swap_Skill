@@ -9,12 +9,15 @@ import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:swapskill/features/auth/screens/login_screen.dart';
+import 'package:swapskill/features/profile/screens/ChangePasswordScreen.dart';
 
 import '../../../core/providers/theme_provider.dart';
 import '../../../widgets/custom_button.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({
+    super.key,
+  });
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -317,7 +320,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(25),
+            padding: EdgeInsets.only(
+              left: 25,
+              right: 25,
+              top: 25,
+              bottom: 25 +
+                  kBottomNavigationBarHeight +
+                  MediaQuery.of(context).padding.bottom,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -387,9 +397,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.delete,
                   titleKey: 'delete_account',
                   subtitleKey: 'delete_account_desc',
-                  trailing: const Icon(Icons.chevron_right, color: Colors.red),
+                  trailing: Icon(Icons.chevron_right, color:  appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey),
                   onTap: () {
                     _showDeleteAccountDialog(context);
+                  },
+                ),
+                _buildSettingItem(
+                  icon: Icons.lock_reset_outlined,
+                  titleKey: 'change_account',
+                  subtitleKey: 'change_account_desc',
+                  trailing: Icon(Icons.chevron_right,
+                      color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey),
+                  onTap: () {
+                    Navigator.push(context, MaterialPageRoute(builder: (context) => ChangePasswordScreen()));
                   },
                 ),
               ],

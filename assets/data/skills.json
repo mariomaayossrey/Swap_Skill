@@ -13,6 +13,7 @@
   "Webpack",
   "Rollup",
   "Parcel",
+
   "Tailwind CSS",
   "Bootstrap",
   "Sass",
@@ -21,25 +22,30 @@
   "Chakra UI",
   "Material UI",
   "Ant Design",
-  "Frmer Motion",
+
+  "Framer Motion",
   "Three.js",
   "Babylon.js",
   "GSAP",
+
   "Low-Code Development",
   "No-Code Development",
   "Bubble.io",
   "Webflow",
   "Wix Studio",
+
   "Shopify Development",
   "WooCommerce Development",
   "WordPress Development",
   "Joomla",
   "Drupal",
+
   "API Security",
   "OAuth",
   "OpenID Connect",
   "SAML",
   "Zero Trust Security",
+
   "Cloud Architecture",
   "Serverless Computing",
   "AWS Lambda",
@@ -47,28 +53,34 @@
   "CloudFront",
   "Azure Functions",
   "Google Cloud Functions",
+
   "Terraform",
   "Ansible",
   "Puppet",
   "Chef",
+
   "Monitoring",
   "Prometheus",
   "Grafana",
   "New Relic",
   "Datadog",
   "Sentry",
+
   "Log Management",
   "ELK Stack",
   "Kibana",
   "Logstash",
+
   "CI Systems",
   "Jenkins",
   "GitHub Actions",
   "GitLab CI",
   "Bitbucket Pipelines",
+
   "Shell Scripting",
   "PowerShell",
   "Bash",
+
   "Systems Design",
   "High Availability",
   "Load Balancing",
@@ -77,6 +89,7 @@
   "CDN",
   "Performance Optimization",
   "Scalability Engineering",
+
   "Data Warehousing",
   "Snowflake",
   "BigQuery",
@@ -84,20 +97,24 @@
   "ETL",
   "Apache Airflow",
   "dbt",
+
   "Data Lakes",
   "Realtime Databases",
   "WebSockets",
   "MQTT",
   "RabbitMQ",
   "Apache Kafka",
+
   "Event-Driven Architecture",
   "Distributed Systems",
   "Concurrency",
   "Multithreading",
+
   "Operating Systems",
   "Virtualization",
   "VMware",
   "Hyper-V",
+
   "Container Security",
   "DevSecOps",
   "Incident Response",
@@ -107,25 +124,28 @@
   "SIEM",
   "Forensics Basics",
   "Risk Management",
+
   "Blockchain Architecture",
   "DeFi",
   "NFT Technology",
-  "Metaverse",
+
   "XR Development",
   "Augmented Reality",
   "Virtual Reality",
   "Mixed Reality",
+
   "3D Rendering",
   "Game Engine Optimization",
   "Shader Programming",
-  "Cinematic Rendering",
+
   "Audio Engineering",
   "Sound Design",
+
   "UI Animation",
   "Design Systems",
   "Accessibility (A11y)",
   "Human-Computer Interaction",
-  "Research & Testing",
+
   "Wireframing",
   "Prototyping",
   "Usability Testing",
@@ -133,46 +153,38 @@
   "Design Thinking",
   "Color Theory",
   "Typography",
-  "Brand Strategy",
-  "Motion UI",
-  "Storyboarding",
-  "Video Color Grading",
-  "Sound Mixing",
-  "Podcast Production",
+
   "Streaming Technology",
   "OBS Studio",
+
   "AI Automation",
   "RPA (Robotic Process Automation)",
   "Zapier",
   "Make (Integromat)",
+
   "AI Prompt Engineering",
   "LLM Integration",
   "Chatbot Development",
   "AI Agents",
   "OpenAI API",
   "LangChain",
+
   "Vector Databases",
   "Pinecone",
   "Weaviate",
   "Chroma",
-  "Document Retrieval",
+
   "OCR Systems",
   "Speech Recognition",
   "Voice Assistants",
-  "Face Recognition",
   "Object Detection",
-  "Time-Series Forecasting",
+
   "Recommendation Systems",
   "A/B Testing",
-  "Heatmaps",
   "Analytics Tools",
   "Google Analytics",
   "Hotjar",
-  "Tag Manager",
-  "Conversion Rate Optimization",
-  "Affiliate Marketing Tech",
-  "E-commerce Analytics",
-  "Cloud FinOps",
+
   "IT Support",
   "Help Desk",
   "Network Administration",
@@ -180,44 +192,175 @@
   "TCP/IP",
   "DNS Management",
   "VPN Systems",
-  "VoIP",
-  "5G Concepts",
-  "Telecom Technologies",
+
   "Embedded C",
   "Microcontrollers",
   "Arduino",
   "Raspberry Pi",
+
   "Robotics Basics",
   "PCB Design",
-  "CAD Modeling",
   "Automation Systems",
   "PLC Programming",
-  "Industrial IoT",
-  "Smart Home Automation",
-  "Sensor Technology",
-  "Wearable Tech",
-  "Bioinformatics Basics",
-  "Health-tech Systems",
+
   "Fintech Solutions",
-  "Insurtech",
   "EdTech Development",
   "SaaS Development",
-  "API Productization",
-  "Tech Consulting",
-  "System Auditing",
+
   "Quality Assurance",
   "Load Testing",
   "Test Automation",
-  "Mobile Performance Testing",
+
   "Localization",
   "Internationalization",
+
   "Version Control",
   "Package Management",
   "NPM",
   "Yarn",
   "PNPM",
+
   "Software Architecture",
   "Clean Code",
   "Refactoring",
-  "Design Patterns"
+  "Design Patterns",
+
+  "C",
+  "C++",
+  "C#",
+  "Java",
+  "Kotlin",
+  "Scala",
+  "Groovy",
+
+  "Python",
+  "Ruby",
+  "Perl",
+
+  "JavaScript",
+  "TypeScript",
+
+  "PHP",
+  "Hack",
+
+  "Go",
+  "Rust",
+
+  "Swift",
+  "Objective-C",
+
+  "Dart",
+
+  "R",
+  "MATLAB",
+  "Julia",
+
+  "Assembly",
+  "WebAssembly (Wasm)",
+
+  "Haskell",
+  "Elixir",
+  "Erlang",
+  "OCaml",
+  "F#",
+  "Lisp",
+  "Scheme",
+
+  "Prolog",
+
+  "Bash",
+  "Zsh",
+  "Fish",
+
+  "PowerShell",
+
+  "SQL",
+  "PL/SQL",
+  "T-SQL",
+
+  "NoSQL Query Languages",
+
+  "Solidity",
+  "Vyper",
+
+  "GDScript",
+  "Lua",
+
+  "COBOL",
+  "Fortran",
+
+  "Scratch",
+  "Blockly",
+
+  "Flutter",
+  "React",
+  "Angular",
+  "Vue.js",
+  "Svelte",
+  "Next.js",
+  "Nuxt.js",
+  "Remix",
+
+  "React Native",
+  "Expo",
+  "Ionic",
+
+  "Spring Boot",
+  "Spring Framework",
+  "Quarkus",
+  "Micronaut",
+
+  ".NET",
+  "ASP.NET Core",
+  "Blazor",
+
+  "Django",
+  "Flask",
+  "FastAPI",
+
+  "Ruby on Rails",
+  "Sinatra",
+
+  "Laravel",
+  "Symfony",
+  "CodeIgniter",
+
+  "NestJS",
+  "Express.js",
+  "Koa.js",
+
+  "Gin",
+  "Fiber",
+
+  "Phoenix",
+
+  "Electron",
+  "Tauri",
+
+  "Unity",
+  "Unreal Engine",
+  "Godot",
+
+  "TensorFlow",
+  "PyTorch",
+  "Keras",
+
+  "Hadoop",
+  "Spark",
+
+  "Xamarin",
+  ".NET MAUI",
+
+  "Qt",
+
+  "Sails.js",
+
+  "Meteor",
+
+  "Strapi",
+
+  "WordPress",
+  "Drupal",
+  "Joomla"
 ]
+

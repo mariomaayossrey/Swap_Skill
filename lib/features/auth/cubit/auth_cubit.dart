@@ -27,12 +27,11 @@ class AuthCubit extends Cubit<AuthState> {
       final User? user = await _authService.signInWithEmailAndPassword(email, password);
 
       if (user != null) {
-        print('✅ Firebase Authentication successful! User ID: ${user.uid}');
+        print('Firebase Authentication successful! User ID: ${user.uid}');
 
-        // 🔥 CHECK EMAIL VERIFICATION FIRST
         if (!user.emailVerified) {
-          print('❌ Email not verified!');
-          await _authService.signOut(); // Sign out unverified user
+          print('Email not verified!');
+          await _authService.signOut();
           emit(AuthError('Please verify your email before logging in. Check your inbox for the verification link.'));
           return;
         }
@@ -74,7 +73,6 @@ class AuthCubit extends Cubit<AuthState> {
       emit(AuthLoading('register'));
       print('🔄 Starting registration process...');
 
-      // Register user
       final User? user = await _authService.signUpWithEmailAndPassword(email, password);
 
       if (user == null) {
@@ -82,11 +80,9 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
-      // Send email verification
       await user.sendEmailVerification();
       print("📩 Verification email sent!");
 
-      // Save user model
       final userModel = UserModel(
         id: user.uid,
         email: email,
@@ -97,10 +93,8 @@ class AuthCubit extends Cubit<AuthState> {
 
       await _userService.createUser(userModel);
 
-      // 🔥 SIGN OUT USER AFTER REGISTRATION - Don't let them stay logged in
       await _authService.signOut();
 
-      // 🔥 Send state to show verification dialog
       emit(AuthEmailVerificationSent(email: email));
 
     } on FirebaseAuthException catch (e) {
@@ -112,7 +106,7 @@ class AuthCubit extends Cubit<AuthState> {
 
   Future<void> checkEmailVerification() async {
     User? user = FirebaseAuth.instance.currentUser;
-    await user?.reload();  // refresh user data
+    await user?.reload();
 
     if (user != null && user.emailVerified) {
       print("Email verified");

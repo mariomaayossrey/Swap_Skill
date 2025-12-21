@@ -61,6 +61,8 @@
   "information": "Information",
   "delete_account": "Delete Account",
   "delete_account_desc": "Permanently delete your account",
+  "change_account": "Change Password",
+  "change_account_desc": "Change your Password",
   "reset_settings": "Reset Settings",
   "reset_preferences": "Reset Preferences",
   "reset_preferences_desc": "Are you sure you want to reset all settings to default?",

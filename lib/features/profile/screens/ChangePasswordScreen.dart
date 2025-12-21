@@ -10,19 +10,18 @@ import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:swapskill/widgets/custom_button.dart';
 import 'package:swapskill/widgets/custom_text_field.dart';
 
-class ResetPasswordScreen extends StatefulWidget {
-  final String email;
+class ChangePasswordScreen extends StatefulWidget {
 
-  const ResetPasswordScreen({
+  const ChangePasswordScreen({
     super.key,
-    required this.email,
   });
 
   @override
-  State<ResetPasswordScreen> createState() => _ResetPasswordScreenState();
+  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
 }
 
-class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
+class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+  final TextEditingController _email = TextEditingController();
   final TextEditingController _newPasswordController = TextEditingController();
   final TextEditingController _confirmPasswordController = TextEditingController();
   final TextEditingController _oldPasswordController = TextEditingController();
@@ -71,29 +70,16 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       });
 
       try {
-        // First, try to authenticate user with old password
-        final email = widget.email;
-
-        // Create a credential with email and old password
+        final email = _email.text;
         final credential = EmailAuthProvider.credential(
-          email: email,
+          email: _email.text,
           password: _oldPasswordController.text,
         );
-
-        // Try to sign in to verify old password is correct
         await FirebaseAuth.instance.signInWithCredential(credential);
-
-        // If successful, get current user
         final user = FirebaseAuth.instance.currentUser;
-
         if (user != null) {
-          // Update password
           await user.updatePassword(_newPasswordController.text);
-
-          // Sign out after password change for security
           await FirebaseAuth.instance.signOut();
-
-          // Success message
           _showSuccessMessage();
         }
       } on FirebaseAuthException catch (authError) {
@@ -257,17 +243,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                       fontFamily: 'Tajawal',
                     ),
                   ).animate().fadeIn(duration: 400.ms),
-                  SizedBox(height: screenSize ? 8.h : 12.h),
-
-                  // Email display
-                  Text(
-                    widget.email,
-                    style: AppStyles.bodySmall.copyWith(
-                      color: _getTextColor(context).withOpacity(0.7),
-                      fontSize: screenSize ? 12.sp : 14.sp,
-                      fontFamily: 'Tajawal',
-                    ),
-                  ),
                   SizedBox(height: screenSize ? 32.h : 40.h),
 
                   // Card
@@ -289,6 +264,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     ),
                     child: Column(
                       children: [
+                        CustomTextField(
+                          label: AppLocalizations.of(context)!.translate('email'),
+                          prefixIcon: Icons.email_outlined,
+                          controller: _email,
+                        ),
+                        SizedBox(height: screenSize ? 16.h : 20.h),
                         // Old Password (required for verification)
                         CustomTextField(
                           label: AppLocalizations.of(context)!.translate('old_password'),
