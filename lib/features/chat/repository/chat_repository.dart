@@ -265,7 +265,6 @@ class ChatRepository {
           'bio': data['bio'],
           'skills': List<String>.from(data['skills'] ?? []),
           'skillsWantToLearn': List<String>.from(data['skillsWantToLearn'] ?? []),
-          'profileImageUrl': data['profileImageUrl'],
           'profileImageBase64': data['profileImageBase64'],
           'createdAt': (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
           'updatedAt': (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),

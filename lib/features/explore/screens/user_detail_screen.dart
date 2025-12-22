@@ -103,21 +103,6 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
         // Fall back to URL if base64 fails
       }
     }
-
-    // Priority 2: URL image (for backward compatibility)
-    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
-      print('🖼️ [UserDetail] Loading profile image from URL: ${user.profileImageUrl}');
-      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
-        try {
-          final file = File(user.profileImageUrl!);
-          if (file.existsSync()) return FileImage(file);
-        } catch (_) {
-          print('❌ [UserDetail] Error loading local file image');
-        }
-      } else {
-        return NetworkImage(user.profileImageUrl!);
-      }
-    }
     return null;
   }
 

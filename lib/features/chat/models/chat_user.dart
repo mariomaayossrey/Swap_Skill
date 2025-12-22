@@ -5,7 +5,6 @@ class ChatUser {
   final String id;
   final String name;
   final String email;
-  final String? profileImageUrl;
   final String? profileImageBase64;
   final List<String> skillsToTeach;
   final List<String> skillsToLearn;
@@ -17,7 +16,6 @@ class ChatUser {
     required this.id,
     required this.name,
     required this.email,
-    this.profileImageUrl,
     this.profileImageBase64,
     this.skillsToTeach = const [],
     this.skillsToLearn = const [],
@@ -50,7 +48,6 @@ class ChatUser {
       id: userId,
       name: data['name'] ?? 'Unknown User',
       email: data['email'] ?? '',
-      profileImageUrl: data['profileImageUrl'],
       profileImageBase64: data['profileImageBase64'],
       skillsToTeach: List<String>.from(data['skillsToTeach'] ?? data['skills'] ?? []),
       skillsToLearn: List<String>.from(data['skillsToLearn'] ?? data['desiredSkills'] ?? []),
@@ -64,7 +61,6 @@ class ChatUser {
     return {
       'name': name,
       'email': email,
-      'profileImageUrl': profileImageUrl,
       'profileImageBase64': profileImageBase64,
       'skillsToTeach': skillsToTeach,
       'skillsToLearn': skillsToLearn,
