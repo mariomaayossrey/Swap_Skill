@@ -6,9 +6,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/features/explore/screens/user_detail_screen.dart';
 import '../../../core/constants/colors.dart';
-import '../../../core/constants/styles.dart';
 import '../../../features/chat/cubit/chat_cubit.dart';
 import '../../auth/cubit/auth_state.dart';
+import '../cubit/explore_cubit.dart';
 import '../repository/friend_request_repository.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/models/user_model.dart';
@@ -17,10 +17,16 @@ import '../../../core/providers/theme_provider.dart';
 
 class FriendRequestsScreen extends StatelessWidget {
   final dynamic user;
+
   const FriendRequestsScreen({Key? key, this.user}) : super(key: key);
 
-  // Check for small screens
   bool get _isSmallScreen => 1.sw < 400;
+
+
+
+
+
+
 
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
@@ -231,6 +237,21 @@ class FriendRequestsScreen extends StatelessWidget {
     final requestId = request.id;
     final senderId = request['senderId'];
 
+    ImageProvider? _getCachedImageProvider() {
+      try {
+        final exploreCubit = context.read<ExploreCubit>();
+        return exploreCubit.getCachedImageProvider(user);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    ImageProvider? _cachedImageProvider;
+    final imageProvider = _getCachedImageProvider();
+
+
+
+
     return Container(
       margin: EdgeInsets.symmetric(
         horizontal: screenSize ? 16.w : 20.w,
@@ -255,7 +276,7 @@ class FriendRequestsScreen extends StatelessWidget {
             Row(
               children: [
                 _buildEnhancedProfileImage(
-                  user.profileImageUrl,
+                  user.profileImageBase64,
                   size: screenSize ? 48.w : 60.w,
                   isDarkMode: isDarkMode,
                 ),
@@ -368,7 +389,7 @@ class FriendRequestsScreen extends StatelessWidget {
   }
 
   Widget _buildEnhancedProfileImage(String? profileImageUrl,
-      {required double size, required bool isDarkMode}) {
+      {required double size, required bool isDarkMode, ImageProvider? imageProvider,}) {
     final imageProvider = _getProfileImage(profileImageUrl);
 
     return Container(

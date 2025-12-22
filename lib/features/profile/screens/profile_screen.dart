@@ -337,18 +337,7 @@ class _ProfileScreenContent extends StatelessWidget {
       }
     }
 
-    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
-      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
-        try {
-          final file = File(user.profileImageUrl!);
-          if (file.existsSync()) return FileImage(file);
-        } catch (_) {
-          print('❌ Error loading local file image');
-        }
-      } else {
-        return NetworkImage(user.profileImageUrl!);
-      }
-    }
+
     return null;
   }
 

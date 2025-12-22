@@ -69,7 +69,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void _initializeData() {
     _usernameController = TextEditingController(text: widget.user.username ?? '');
     _bioController = TextEditingController(text: widget.user.bio ?? '');
-    _imageUrl = widget.user.profileImageUrl;
     _profileImageBase64 = widget.user.profileImageBase64;
 
     // Initialize skills
@@ -135,7 +134,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  // Image Picker Methods
   Future<void> _pickImage(ImageSource source) async {
     try {
       final XFile? image = await _imagePicker.pickImage(
@@ -170,7 +168,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
-  // Dialog Methods
   void _showPermissionDeniedDialog(String permission) {
     AwesomeDialog(
       context: context,
@@ -302,7 +299,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       String imagePath = _selectedImage!.path;
 
-      // Convert image to base64
       String? base64Image = await _convertImageToBase64(imagePath);
 
       if (base64Image == null) {
@@ -311,7 +307,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return;
       }
 
-      // Update profile with base64 image
       context.read<ProfileCubit>().updateProfile(
         username: _usernameController.text.trim(),
         bio: _bioController.text.trim(),
@@ -362,7 +357,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _selectedSkillsHave.join(',') != (widget.user.skillsList?.join(',') ?? '') ||
         _selectedSkillsWant.join(',') != (widget.user.skillsWantToLearn?.join(',') ?? '') ||
         _selectedImage != null ||
-        _imageUrl != widget.user.profileImageUrl ||
         _profileImageBase64 != widget.user.profileImageBase64;
   }
 
