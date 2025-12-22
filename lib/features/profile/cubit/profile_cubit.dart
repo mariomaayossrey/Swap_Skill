@@ -27,7 +27,6 @@ class ProfileCubit extends Cubit<ProfileState> {
         print('📊 User data - Username: ${user.username}');
         print('📊 User data - Bio: ${user.bio}, Skills: ${user.skillsList}');
         print('📊 User data - Skills Want to Learn: ${user.skillsWantToLearn}');
-        print('🖼️ User data - Profile Image URL: ${user.profileImageUrl}');
         print('🖼️ User data - Has Base64 Image: ${user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty}');
         emit(ProfileLoaded(user));
       } else {
@@ -130,7 +129,6 @@ class ProfileCubit extends Cubit<ProfileState> {
       print('   - Bio: ${updatedUser.bio}');
       print('   - Skills I Have: ${updatedUser.skillsList}');
       print('   - Skills I Want to Learn: ${updatedUser.skillsWantToLearn}');
-      print('   - Has Profile Image URL: ${updatedUser.profileImageUrl != null}');
       print('   - Has Profile Image Base64: ${updatedUser.profileImageBase64 != null && updatedUser.profileImageBase64!.isNotEmpty}');
 
       // Emit ProfileUpdated for the EditProfileScreen to show success dialog
@@ -288,7 +286,6 @@ class ProfileCubit extends Cubit<ProfileState> {
         bio: fields['bio'] ?? _currentUser!.bio,
         skillsList: fields['skills'] ?? _currentUser!.skillsList,
         skillsWantToLearn: fields['skillsWantToLearn'] ?? _currentUser!.skillsWantToLearn,
-        profileImageUrl: fields['profileImageUrl'] ?? _currentUser!.profileImageUrl,
         profileImageBase64: fields['profileImageBase64'] ?? _currentUser!.profileImageBase64,
         updatedAt: DateTime.now(),
       );
@@ -368,7 +365,6 @@ class ProfileCubit extends Cubit<ProfileState> {
         bio: null,
         skillsList: null,
         skillsWantToLearn: null,
-        profileImageUrl: null,
         profileImageBase64: null,
         createdAt: _currentUser?.createdAt ?? DateTime.now(),
         updatedAt: DateTime.now(),
@@ -405,9 +401,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     if (_currentUser == null) return 'none';
     if (_currentUser!.profileImageBase64 != null && _currentUser!.profileImageBase64!.isNotEmpty) {
       return 'base64';
-    }
-    if (_currentUser!.profileImageUrl != null && _currentUser!.profileImageUrl!.isNotEmpty) {
-      return 'url';
     }
     return 'none';
   }

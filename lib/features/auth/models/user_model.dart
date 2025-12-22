@@ -7,7 +7,6 @@ class UserModel {
   final String? bio;
   final List<String>? skillsList;
   final List<String>? skillsWantToLearn;
-  final String? profileImageUrl;
   final String? profileImageBase64;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -20,7 +19,6 @@ class UserModel {
     this.bio,
     this.skillsList,
     this.skillsWantToLearn,
-    this.profileImageUrl,
     this.profileImageBase64,
     required this.createdAt,
     required this.updatedAt,
@@ -37,7 +35,6 @@ class UserModel {
       'bio': bio,
       'skills': skillsList,
       'skillsWantToLearn': skillsWantToLearn,
-      'profileImageUrl': profileImageUrl,
       'profileImageBase64': profileImageBase64,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
@@ -95,7 +92,6 @@ class UserModel {
       bio: map['bio'],
       skillsList: skillsList,
       skillsWantToLearn: skillsWantToLearn,
-      profileImageUrl: map['profileImageUrl'],
       profileImageBase64: map['profileImageBase64'],
       createdAt:
       (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
@@ -132,7 +128,6 @@ class UserModel {
       bio: bio ?? this.bio,
       skillsList: skillsList ?? this.skillsList,
       skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
-      profileImageUrl: profileImageUrl ?? this.profileImageUrl,
       profileImageBase64: profileImageBase64 ?? this.profileImageBase64,
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -173,8 +168,8 @@ class UserModel {
   bool get hasConnections => connections.isNotEmpty;
 
   bool get hasProfileImage =>
-      (profileImageBase64 != null && profileImageBase64!.isNotEmpty) ||
-          (profileImageUrl != null && profileImageUrl!.isNotEmpty);
+      (profileImageBase64 != null && profileImageBase64!.isNotEmpty);
+
 
   @override
   String toString() {

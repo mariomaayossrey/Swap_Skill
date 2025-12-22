@@ -45,7 +45,6 @@ class HomeCubit extends Cubit<HomeState> {
         print('✅ Home data loaded successfully from Firestore');
         print('📊 Home data - Name: ${user.username}, Username: ${user.username}');
         print('📊 Home data - Bio: ${user.bio}, Skills: ${user.skillsList}');
-        print('🖼️ Home data - Profile Image: ${user.profileImageUrl}');
 
         emit(HomeLoaded(user));
       } else {

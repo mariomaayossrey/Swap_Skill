@@ -77,12 +77,10 @@ class ExploreCubit extends Cubit<ExploreState> {
   ImageProvider? getCachedImageProvider(UserModel user) {
     final cacheKey = user.id;
 
-    // Return from cache if exists
     if (_imageCache.containsKey(cacheKey)) {
       return _imageCache[cacheKey];
     }
 
-    // Create and cache new image provider
     final imageProvider = _createImageProvider(user);
     if (imageProvider != null) {
       _imageCache[cacheKey] = imageProvider;
@@ -102,17 +100,7 @@ class ExploreCubit extends Cubit<ExploreState> {
       }
     }
 
-    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
-      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
-        try {
-          return FileImage(File(user.profileImageUrl!));
-        } catch (_) {
-          debugPrint('Error loading local file image');
-        }
-      } else {
-        return NetworkImage(user.profileImageUrl!);
-      }
-    }
+
     return null;
   }
 
