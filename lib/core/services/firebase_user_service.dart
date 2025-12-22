@@ -97,7 +97,6 @@ class FirebaseUserService {
           'id': doc.id,
           'name': data['username'] ?? 'Unknown User',
           'email': data['email'] ?? '',
-          'profileImageUrl': data['profileImageUrl'] ?? '',
           'skillsList': List<String>.from(data['skills'] ?? []),
         };
       }).toList();

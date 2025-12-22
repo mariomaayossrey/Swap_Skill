@@ -106,7 +106,6 @@ class _ChatScreenState extends State<ChatScreen> {
         id: 'unknown',
         name: 'Unknown User',
         email: '',
-        profileImageUrl: null,
         profileImageBase64: null,
         skillsToTeach: [],
         skillsToLearn: [],
@@ -130,21 +129,6 @@ class _ChatScreenState extends State<ChatScreen> {
         return MemoryImage(bytes);
       } catch (e) {
         print('❌ [ChatScreen] Error decoding base64 image: $e');
-      }
-    }
-
-    // Priority 2: URL image (for backward compatibility)
-    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
-      print('🖼️ [ChatScreen] Loading profile image from URL: ${user.profileImageUrl}');
-      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
-        try {
-          final file = File(user.profileImageUrl!);
-          if (file.existsSync()) return FileImage(file);
-        } catch (_) {
-          print('❌ [ChatScreen] Error loading local file image');
-        }
-      } else {
-        return NetworkImage(user.profileImageUrl!);
       }
     }
     return null;

@@ -85,7 +85,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     required String bio,
     required List<String> skills,
     required List<String> skillsWantToLearn,
-    String? profileImageUrl,
     String? profileImageBase64, // NEW: Base64 image support
   }) async {
     try {
@@ -94,7 +93,6 @@ class ProfileCubit extends Cubit<ProfileState> {
       print('📝 Update data - Username: $username, Bio: $bio');
       print('📝 Update data - Skills I Have: $skills');
       print('📝 Update data - Skills I Want to Learn: $skillsWantToLearn');
-      print('🖼️ Update data - Profile Image URL: $profileImageUrl');
       print('🖼️ Update data - Profile Image Base64: ${profileImageBase64 != null ? "${profileImageBase64.substring(0, 50)}..." : "null"}');
 
       if (_currentUser == null) {
@@ -112,7 +110,6 @@ class ProfileCubit extends Cubit<ProfileState> {
         bio: bio,
         skillsList: skills,
         skillsWantToLearn: skillsWantToLearn,
-        profileImageUrl: profileImageUrl,
         profileImageBase64: profileImageBase64, // NEW: Include base64 image
         updatedAt: DateTime.now(),
       );
@@ -162,7 +159,6 @@ class ProfileCubit extends Cubit<ProfileState> {
       }
 
       final updatedUser = _currentUser!.copyWith(
-        profileImageUrl: imageUrl,
         profileImageBase64: null, // Clear base64 when using URL
         updatedAt: DateTime.now(),
       );
@@ -203,7 +199,6 @@ class ProfileCubit extends Cubit<ProfileState> {
 
       final updatedUser = _currentUser!.copyWith(
         profileImageBase64: base64Image,
-        profileImageUrl: null, // Clear URL when using base64
         updatedAt: DateTime.now(),
       );
 
@@ -241,7 +236,6 @@ class ProfileCubit extends Cubit<ProfileState> {
       }
 
       final updatedUser = _currentUser!.copyWith(
-        profileImageUrl: null,
         profileImageBase64: null,
         updatedAt: DateTime.now(),
       );

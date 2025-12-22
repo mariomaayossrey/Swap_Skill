@@ -1221,21 +1221,6 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
         print('❌ [Home] Error decoding base64 image: $e');
       }
     }
-
-    // Priority 2: URL image (for backward compatibility)
-    if (user.profileImageUrl != null && user.profileImageUrl!.isNotEmpty) {
-      print('🖼️ [Home] Loading profile image from URL: ${user.profileImageUrl}');
-      if (user.profileImageUrl!.contains('/') && !user.profileImageUrl!.startsWith('http')) {
-        try {
-          final file = File(user.profileImageUrl!);
-          if (file.existsSync()) return FileImage(file);
-        } catch (_) {
-          print('❌ [Home] Error loading local file image');
-        }
-      } else {
-        return NetworkImage(user.profileImageUrl!);
-      }
-    }
     return null;
   }
 

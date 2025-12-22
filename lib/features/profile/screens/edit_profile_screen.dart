@@ -281,7 +281,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         bio: _bioController.text.trim(),
         skills: _selectedSkillsHave,
         skillsWantToLearn: _selectedSkillsWant,
-        profileImageUrl: _imageUrl,
         profileImageBase64: _profileImageBase64,
       );
 
@@ -312,7 +311,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         bio: _bioController.text.trim(),
         skills: _selectedSkillsHave,
         skillsWantToLearn: _selectedSkillsWant,
-        profileImageUrl: null,
         profileImageBase64: base64Image,
       );
     } catch (e) {

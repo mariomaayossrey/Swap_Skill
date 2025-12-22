@@ -388,9 +388,8 @@ class FriendRequestsScreen extends StatelessWidget {
     ).animate().scale(duration: 500.ms).fadeIn();
   }
 
-  Widget _buildEnhancedProfileImage(String? profileImageUrl,
+  Widget _buildEnhancedProfileImage(String? profileImagebase64,
       {required double size, required bool isDarkMode, ImageProvider? imageProvider,}) {
-    final imageProvider = _getProfileImage(profileImageUrl);
 
     return Container(
       decoration: BoxDecoration(
@@ -443,15 +442,6 @@ class FriendRequestsScreen extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  ImageProvider? _getProfileImage(String? profileImageUrl) {
-    if (profileImageUrl != null && profileImageUrl.isNotEmpty) {
-      if (profileImageUrl.startsWith('http')) {
-        return NetworkImage(profileImageUrl);
-      }
-    }
-    return null;
   }
 
   List<String> _getSkillsList(dynamic skillsData) {

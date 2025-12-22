@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -49,11 +50,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           children: [
             _buildLanguageOption(
+              'assets/images/america.png',
                 AppLocalizations.of(context)!.translate('english'),
                 'en'
             ),
             SizedBox(height: 15.h),
             _buildLanguageOption(
+              'assets/images/egypt.png',
                 AppLocalizations.of(context)!.translate('arabic'),
                 'ar'
             ),
@@ -63,7 +66,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ).show();
   }
 
-  Widget _buildLanguageOption(String language, String languageCode) {
+  Widget _buildLanguageOption(String language, String image, String languageCode) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final appThemeProvider = Provider.of<AppThemeProvider>(context, listen: false); // Updated
     final isSelected = localeProvider.locale.languageCode == languageCode;
@@ -81,15 +84,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
       child: RadioListTile(
-        title: Text(
-          language,
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Tajawal',
-            color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
-          ),
+        title: Row(
+          children: [
+            Row(
+              children: [
+                Text(
+                  language,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Tajawal',
+                    color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
+                  ),
+                ),
+                SvgPicture.string(image)
+              ],
+            ),
+
+
+          ],
         ),
+        
+
+
         value: languageCode,
         groupValue: localeProvider.locale.languageCode,
         onChanged: (value) {

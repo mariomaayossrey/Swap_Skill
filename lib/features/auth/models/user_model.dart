@@ -116,7 +116,6 @@ class UserModel {
     String? bio,
     List<String>? skillsList,
     List<String>? skillsWantToLearn,
-    String? profileImageUrl,
     String? profileImageBase64,
     DateTime? updatedAt,
     List<String>? connections,

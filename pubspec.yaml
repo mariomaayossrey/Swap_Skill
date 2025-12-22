@@ -54,6 +54,7 @@ dependencies:
   flutter_screenutil: ^5.9.3
   foundation: ^0.0.5
   flutter_launcher_icons: ^0.14.4
+  flutter_svg: ^2.2.3
 
 
 flutter_launcher_icons:
