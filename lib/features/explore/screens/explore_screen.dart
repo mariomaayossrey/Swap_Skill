@@ -935,102 +935,105 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     final imageProvider = _cachedImageProvider ?? _getCachedImageProvider();
     final screenSize = _isSmallScreen;
 
-    return GestureDetector(
-      onTap: _navigateToUserDetails,
-      child: Container(
-        decoration: BoxDecoration(
-          color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-          borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Padding(
-          padding: EdgeInsets.all(screenSize ? 12.w : 16.w),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                  _buildEnhancedProfileImage(
-                    imageProvider: imageProvider,
-                    size: screenSize ? 36.w : 48.w,
-                  ),
-                  SizedBox(width: screenSize ? 12.w : 16.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.user?.username ?? 'Unknown User',
-                          style: TextStyle(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText
-                                : AppColors.darkBlue,
-                            fontSize: screenSize ? 13.sp : 14.sp,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Tajawal',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        SizedBox(height: screenSize ? 2.h : 4.h),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: screenSize ? 12.h : 16.h),
-              FutureBuilder<Map<String, bool>>(
-                future: _connectionStatusFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return _buildLoadingButton(context);
-                  }
-
-                  if (snapshot.hasError) {
-                    return _buildStatusButton(
-                      context,
-                      AppLocalizations.of(context)!.translate('error'),
-                      Colors.red,
-                    );
-                  }
-
-                  final data = snapshot.data;
-                  if (data == null) {
-                    return _buildStatusButton(
-                      context,
-                      'Error',
-                      Colors.red,
-                    );
-                  }
-
-                  final isConnected = data['isConnected'] ?? false;
-                  final isPending = data['isPending'] ?? false;
-
-                  if (isConnected) {
-                    return _buildStatusButton(
-                      context,
-                      AppLocalizations.of(context)!.translate('friends'),
-                      Colors.green,
-                    );
-                  }
-
-                  if (isPending) {
-                    return _buildStatusButton(
-                      context,
-                      AppLocalizations.of(context)!.translate('pending'),
-                      Colors.orange,
-                    );
-                  }
-
-                  return _buildConnectButton(context);
-                },
+    return PopScope(
+      canPop: false,
+      child: GestureDetector(
+        onTap: _navigateToUserDetails,
+        child: Container(
+          decoration: BoxDecoration(
+            color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+            borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.08),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
               ),
             ],
+          ),
+          child: Padding(
+            padding: EdgeInsets.all(screenSize ? 12.w : 16.w),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    _buildEnhancedProfileImage(
+                      imageProvider: imageProvider,
+                      size: screenSize ? 36.w : 48.w,
+                    ),
+                    SizedBox(width: screenSize ? 12.w : 16.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.user?.username ?? 'Unknown User',
+                            style: TextStyle(
+                              color: themeProvider.isDarkMode
+                                  ? AppColors.darkText
+                                  : AppColors.darkBlue,
+                              fontSize: screenSize ? 13.sp : 14.sp,
+                              fontWeight: FontWeight.w600,
+                              fontFamily: 'Tajawal',
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          SizedBox(height: screenSize ? 2.h : 4.h),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: screenSize ? 12.h : 16.h),
+                FutureBuilder<Map<String, bool>>(
+                  future: _connectionStatusFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return _buildLoadingButton(context);
+                    }
+
+                    if (snapshot.hasError) {
+                      return _buildStatusButton(
+                        context,
+                        AppLocalizations.of(context)!.translate('error'),
+                        Colors.red,
+                      );
+                    }
+
+                    final data = snapshot.data;
+                    if (data == null) {
+                      return _buildStatusButton(
+                        context,
+                        'Error',
+                        Colors.red,
+                      );
+                    }
+
+                    final isConnected = data['isConnected'] ?? false;
+                    final isPending = data['isPending'] ?? false;
+
+                    if (isConnected) {
+                      return _buildStatusButton(
+                        context,
+                        AppLocalizations.of(context)!.translate('friends'),
+                        Colors.green,
+                      );
+                    }
+
+                    if (isPending) {
+                      return _buildStatusButton(
+                        context,
+                        AppLocalizations.of(context)!.translate('pending'),
+                        Colors.orange,
+                      );
+                    }
+
+                    return _buildConnectButton(context);
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

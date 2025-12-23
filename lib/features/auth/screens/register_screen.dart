@@ -306,7 +306,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
           ),
           child: SafeArea(
-            child: SingleChildScrollView(
+            child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: screenSize ? 16.w : 20.w,
                 vertical: screenSize ? 16.h : 20.h,
@@ -343,33 +343,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                       ],
                     ),
-                    SizedBox(height: screenSize ? 16.h : 20.h),
 
                     // Logo
                     Image.asset(
                       'assets/images/Logo_removeback.png',
-                      width: screenSize ? 80.w : 100.w,
-                      height: screenSize ? 80.w : 100.w,
+                      width: 140.w,
+                      height: 140.w,
                       color: themeProvider.isDarkMode ? Colors.white : null,
                     ).animate().scale(duration: 500.ms).fadeIn(),
-                    SizedBox(height: screenSize ? 16.h : 20.h),
-
-                    // Title
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: screenSize ? 20.w : 40.w),
-                      child: Text(
-                        AppLocalizations.of(context)!.translate('create_account'),
-                        style: TextStyle(
-                          color: _getTextColor(context),
-                          fontSize: screenSize ? 22.sp : 28.sp,
-                          fontWeight: FontWeight.bold,
-                          fontFamily: 'Tajawal',
-                        ),
-                      ),
-                    ).animate().fadeIn(duration: 400.ms),
-                    SizedBox(height: screenSize ? 8.h : 12.h),
-
-                    // Subtitle
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: screenSize ? 16.w : 32.w),
                       child: Text(
@@ -383,9 +364,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         textAlign: TextAlign.center,
                       ),
                     ).animate().fadeIn(duration: 500.ms),
-                    SizedBox(height: screenSize ? 32.h : 40.h),
+                    SizedBox(height: 20.h),
 
-                    // Registration Card
                     Container(
                       padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
                       decoration: BoxDecoration(
@@ -523,42 +503,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                           SizedBox(height: screenSize ? 16.h : 20.h),
 
-                          // Already have account
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                AppLocalizations.of(context)!.translate('already_have_account'),
-                                style: TextStyle(
-                                  fontSize: screenSize ? 12.sp : 14.sp,
-                                  color: _getTextColor(context).withOpacity(0.8),
-                                  fontFamily: 'Tajawal',
-                                ),
-                              ),
-                              SizedBox(width: screenSize ? 4.w : 6.w),
-                              GestureDetector(
-                                onTap: () {
-                                  Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => const LoginScreen(),
-                                    ),
-                                  );
-                                },
-                                child: Text(
-                                  AppLocalizations.of(context)!.translate('sign_in'),
-                                  style: TextStyle(
-                                    color: AppColors.primaryColor,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: screenSize ? 12.sp : 14.sp,
-                                    fontFamily: 'Tajawal',
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
 
-                          SizedBox(height: screenSize ? 16.h : 20.h),
+
+
 
                           // Divider
                           Row(

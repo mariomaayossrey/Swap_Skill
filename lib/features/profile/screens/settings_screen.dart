@@ -227,7 +227,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     final appThemeProvider = Provider.of<AppThemeProvider>(context); // Updated
 
-    return Container(
+    return PopScope(
+        canPop: false,
+      child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: appThemeProvider.isDarkMode ? AppColors.darkCard : Colors.white, // Updated
@@ -271,7 +273,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       ),
-    ).animate().slideX(begin: 0.3, duration: 400.ms).fadeIn();
+    ).animate().slideX(begin: 0.3, duration: 400.ms).fadeIn()
+    );
   }
 
   Widget _buildSectionTitle(String titleKey) {
