@@ -65,7 +65,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           dismissOnTouchOutside: true,
         ).show();
 
-
         // Navigate back after success
         Future.delayed(const Duration(seconds: 2), () {
           Navigator.pop(context);
@@ -76,29 +75,57 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           _isLoading = false;
         });
 
+        String title = '';
         String message = '';
+        DialogType dialogType = DialogType.error;
+
         if (e.code == 'user-not-found') {
-          message = AppLocalizations.of(context)!.translate('email_not_found');
+          title = AppLocalizations.of(context)!.translate('email_not_found');
+          message = AppLocalizations.of(context)!.translate('email_not_found_description');
         } else if (e.code == 'invalid-email') {
-          message = AppLocalizations.of(context)!.translate('email_invalid');
+          title = AppLocalizations.of(context)!.translate('email_invalid');
+          message = AppLocalizations.of(context)!.translate('email_invalid_description');
+        } else if (e.code == 'network-request-failed') {
+          title = AppLocalizations.of(context)!.translate('network_error');
+          message = AppLocalizations.of(context)!.translate('network_error_description');
+        } else if (e.code == 'too-many-requests') {
+          title = AppLocalizations.of(context)!.translate('too_many_requests');
+          message = AppLocalizations.of(context)!.translate('too_many_requests_description');
         } else {
-          message = e.message ?? "Something went wrong";
+          title = AppLocalizations.of(context)!.translate('error');
+          message = e.message ?? AppLocalizations.of(context)!.translate('something_went_wrong');
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(15),
-            ),
-          ),
-        );
+        // Show AwesomeDialog for error
+        AwesomeDialog(
+          context: context,
+          dialogType: dialogType,
+          animType: AnimType.scale,
+          title: title,
+          desc: message,
+          btnOkOnPress: () {},
+          btnOkColor: Colors.red,
+          dismissOnTouchOutside: true,
+        ).show();
+      } catch (e) {
+        setState(() {
+          _isLoading = false;
+        });
+
+        // Show generic error dialog
+        AwesomeDialog(
+          context: context,
+          dialogType: DialogType.error,
+          animType: AnimType.scale,
+          title: AppLocalizations.of(context)!.translate('error'),
+          desc: AppLocalizations.of(context)!.translate('something_went_wrong'),
+          btnOkOnPress: () {},
+          btnOkColor: Colors.red,
+          dismissOnTouchOutside: true,
+        ).show();
       }
     }
   }
-
 
   @override
   Widget build(BuildContext context) {

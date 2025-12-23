@@ -79,7 +79,7 @@ class _ProfileScreenContent extends StatelessWidget {
     ).show();
   }
 
-  Widget _buildTextField({
+  Widget _buildProfileField({
     required BuildContext context,
     required IconData icon,
     required String labelKey,
@@ -88,6 +88,7 @@ class _ProfileScreenContent extends StatelessWidget {
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final isSmallScreen = 1.sw < 400;
 
     return Container(
       decoration: BoxDecoration(
@@ -98,33 +99,48 @@ class _ProfileScreenContent extends StatelessWidget {
           width: borderColor != null ? 1.5 : 0.8,
         ),
       ),
-      child: TextField(
-        decoration: InputDecoration(
-          labelText: AppLocalizations.of(context)!.translate(labelKey),
-          labelStyle: TextStyle(
-            color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!),
-            fontWeight: FontWeight.w500,
-            fontSize: 14.sp,
-            fontFamily: 'Tajawal',
-          ),
-          prefixIcon: Icon(icon,
-            color: borderColor ?? AppColors.primaryColor,
-            size: 20.sp,
-          ),
-          filled: true,
-          fillColor: Colors.transparent,
-          border: InputBorder.none,
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: 14.w,
-            vertical: 16.h,
-          ),
+      child: Padding(
+        padding: EdgeInsets.only(
+          left: 14.w,
+          top: 16.h,
+          bottom: 16.h,
+          right: 14.w,
         ),
-        controller: TextEditingController(text: value),
-        readOnly: true,
-        style: TextStyle(
-          fontFamily: 'Tajawal',
-          color: isDarkMode ? AppColors.darkText : Colors.black87,
-          fontSize: 16.sp,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  icon,
+                  color: borderColor ?? AppColors.primaryColor,
+                  size: isSmallScreen ? 18.sp : 20.sp,
+                ),
+                SizedBox(width: 8.w),
+                Text(
+                  AppLocalizations.of(context)!.translate(labelKey),
+                  style: TextStyle(
+                    color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!),
+                    fontWeight: FontWeight.w500,
+                    fontSize: isSmallScreen ? 12.sp : 14.sp,
+                    fontFamily: 'Tajawal',
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              value.isNotEmpty ? value : '—',
+              style: TextStyle(
+                fontFamily: 'Tajawal',
+                color: isDarkMode ? AppColors.darkText : Colors.black87,
+                fontSize: isSmallScreen ? 14.sp : 16.sp,
+                height: 1.4,
+              ),
+              maxLines: labelKey == 'bio' ? 3 : 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
       ),
     );
@@ -209,6 +225,7 @@ class _ProfileScreenContent extends StatelessWidget {
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final isSmallScreen = 1.sw < 400;
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -231,7 +248,7 @@ class _ProfileScreenContent extends StatelessWidget {
                 child: Icon(
                     icon,
                     color: color,
-                    size: 18.sp
+                    size: isSmallScreen ? 16.sp : 18.sp
                 ),
               ),
               SizedBox(width: 12.w),
@@ -242,7 +259,7 @@ class _ProfileScreenContent extends StatelessWidget {
                     Text(
                       AppLocalizations.of(context)!.translate(titleKey),
                       style: TextStyle(
-                        fontSize: 16.sp,
+                        fontSize: isSmallScreen ? 14.sp : 16.sp,
                         fontWeight: FontWeight.w600,
                         color: color,
                         fontFamily: 'Tajawal',
@@ -253,7 +270,7 @@ class _ProfileScreenContent extends StatelessWidget {
                       '${skills.length} ${AppLocalizations.of(context)!.translate('skills')}',
                       style: TextStyle(
                         color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!,
-                        fontSize: 12.sp,
+                        fontSize: isSmallScreen ? 11.sp : 12.sp,
                         fontFamily: 'Tajawal',
                       ),
                     ),
@@ -263,7 +280,7 @@ class _ProfileScreenContent extends StatelessWidget {
             ],
           ),
 
-          SizedBox(height: 16.h),
+          SizedBox(height: isSmallScreen ? 12.h : 16.h),
 
           // Skills chips with responsive layout
           if (skills.isNotEmpty)
@@ -284,14 +301,14 @@ class _ProfileScreenContent extends StatelessWidget {
                 children: [
                   Icon(Icons.info_outline,
                       color: color.withOpacity(0.7),
-                      size: 16.sp
+                      size: isSmallScreen ? 14.sp : 16.sp
                   ),
                   SizedBox(width: 8.w),
                   Text(
                     AppLocalizations.of(context)!.translate('no_skills_added'),
                     style: TextStyle(
                       color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!,
-                      fontSize: 12.sp,
+                      fontSize: isSmallScreen ? 11.sp : 12.sp,
                       fontFamily: 'Tajawal',
                     ),
                   ),
@@ -304,6 +321,8 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
   Widget _buildSkillChip(String skill, Color color, BuildContext context) {
+    final isSmallScreen = 1.sw < 400;
+
     return Chip(
       labelPadding: EdgeInsets.symmetric(
         horizontal: 8.w,
@@ -314,7 +333,7 @@ class _ProfileScreenContent extends StatelessWidget {
         style: TextStyle(
           color: color,
           fontWeight: FontWeight.w500,
-          fontSize: 11.sp,
+          fontSize: isSmallScreen ? 10.sp : 11.sp,
           fontFamily: 'Tajawal',
         ),
       ),
@@ -337,12 +356,12 @@ class _ProfileScreenContent extends StatelessWidget {
       }
     }
 
-
     return null;
   }
 
   Widget _buildProfileImage(UserModel user, BuildContext context) {
     final imageProvider = _getProfileImage(user);
+    final isSmallScreen = 1.sw < 400;
 
     return Container(
       decoration: BoxDecoration(
@@ -358,15 +377,15 @@ class _ProfileScreenContent extends StatelessWidget {
         ],
       ),
       child: CircleAvatar(
-        radius: 60.r,
+        radius: isSmallScreen ? 50.r : 60.r,
         backgroundColor: Colors.white,
         child: CircleAvatar(
-          radius: 58.r,
+          radius: isSmallScreen ? 48.r : 58.r,
           backgroundColor: Colors.grey.shade300,
           backgroundImage: imageProvider,
           child: imageProvider == null
               ? Icon(Icons.person,
-              size: 36.sp,
+              size: isSmallScreen ? 28.sp : 36.sp,
               color: Colors.grey.shade400
           )
               : null,
@@ -380,9 +399,11 @@ class _ProfileScreenContent extends StatelessWidget {
     required IconData icon,
     required VoidCallback onTap,
   }) {
+    final isSmallScreen = 1.sw < 400;
+
     return Container(
-      width: 44.r,
-      height: 44.r,
+      width: isSmallScreen ? 40.r : 44.r,
+      height: isSmallScreen ? 40.r : 44.r,
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.2),
         shape: BoxShape.circle,
@@ -395,7 +416,7 @@ class _ProfileScreenContent extends StatelessWidget {
         ],
       ),
       child: IconButton(
-        icon: Icon(icon, color: Colors.white, size: 24.sp),
+        icon: Icon(icon, color: Colors.white, size: isSmallScreen ? 20.sp : 24.sp),
         onPressed: onTap,
         padding: EdgeInsets.zero,
       ),
@@ -405,6 +426,7 @@ class _ProfileScreenContent extends StatelessWidget {
   Widget _buildStatsSection(UserModel user, BuildContext context) {
     final skillsHave = user.skillsList ?? [];
     final skillsWant = user.skillsWantToLearn ?? [];
+    final isSmallScreen = 1.sw < 400;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -431,7 +453,6 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
   Widget _buildActionButtons(BuildContext context, UserModel user, ProfileCubit cubit) {
-    // Simple check for screen width
     final isSmallScreen = 1.sw < 400;
 
     if (isSmallScreen) {
@@ -505,6 +526,7 @@ class _ProfileScreenContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
+    final isSmallScreen = 1.sw < 400;
 
     return BlocConsumer<ProfileCubit, ProfileState>(
       listener: (context, state) {
@@ -535,7 +557,7 @@ class _ProfileScreenContent extends StatelessWidget {
               child: SafeArea(
                 child: SingleChildScrollView(
                   padding: EdgeInsets.symmetric(
-                    horizontal: 20.w,
+                    horizontal: isSmallScreen ? 16.w : 20.w,
                     vertical: 16.h,
                   ),
                   child: Column(
@@ -552,13 +574,13 @@ class _ProfileScreenContent extends StatelessWidget {
                           ).animate().fadeIn(duration: 300.ms),
                         ],
                       ),
-                      SizedBox(height: 16.h),
+                      SizedBox(height: isSmallScreen ? 12.h : 16.h),
                       // Profile image
                       _buildProfileImage(user, context)
                           .animate()
                           .scale(duration: 500.ms)
                           .fadeIn(),
-                      SizedBox(height: 16.h),
+                      SizedBox(height: isSmallScreen ? 12.h : 16.h),
                       // User name
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 16.w),
@@ -566,7 +588,7 @@ class _ProfileScreenContent extends StatelessWidget {
                           user.username ?? 'User',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 24.sp,
+                            fontSize: isSmallScreen ? 20.sp : 24.sp,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
                             fontFamily: 'Tajawal',
@@ -575,19 +597,19 @@ class _ProfileScreenContent extends StatelessWidget {
                         ),
                       ),
 
-                      SizedBox(height: 24.h),
+                      SizedBox(height: isSmallScreen ? 20.h : 24.h),
 
                       // Stats cards
                       _buildStatsSection(user, context),
 
-                      SizedBox(height: 28.h),
+                      SizedBox(height: isSmallScreen ? 24.h : 28.h),
 
                       // Profile details container
                       Container(
-                        padding: EdgeInsets.all(20.w),
+                        padding: EdgeInsets.all(isSmallScreen ? 16.w : 20.w),
                         decoration: BoxDecoration(
                           color: isDarkMode ? AppColors.darkCard : Colors.white,
-                          borderRadius: BorderRadius.circular(24.r),
+                          borderRadius: BorderRadius.circular(isSmallScreen ? 20.r : 24.r),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.1),
@@ -599,22 +621,22 @@ class _ProfileScreenContent extends StatelessWidget {
                         child: Column(
                           children: [
                             // Email field
-                            _buildTextField(
+                            _buildProfileField(
                               context: context,
                               icon: Icons.email_outlined,
                               labelKey: 'email',
-                              value: user.email ?? '—',
+                              value: user.email ?? '',
                             ),
-                            SizedBox(height: 16.h),
+                            SizedBox(height: isSmallScreen ? 12.h : 16.h),
 
-                            // Bio field
-                            _buildTextField(
+                            // Bio field - Now looks exactly like username/email field
+                            _buildProfileField(
                               context: context,
                               icon: Icons.info_outline,
                               labelKey: 'bio',
-                              value: user.bio ?? '—',
+                              value: user.bio ?? '',
                             ),
-                            SizedBox(height: 20.h),
+                            SizedBox(height: isSmallScreen ? 20.h : 24.h),
 
                             // Skills sections
                             Column(
@@ -626,7 +648,7 @@ class _ProfileScreenContent extends StatelessWidget {
                                   color: Colors.green,
                                   icon: Icons.check_circle_outline,
                                 ),
-                                SizedBox(height: 16.h),
+                                SizedBox(height: isSmallScreen ? 12.h : 16.h),
                                 _buildSkillsChipsSection(
                                   context: context,
                                   titleKey: 'skills_i_want_to_learn',
@@ -637,7 +659,7 @@ class _ProfileScreenContent extends StatelessWidget {
                               ],
                             ),
 
-                            SizedBox(height: 24.h),
+                            SizedBox(height: isSmallScreen ? 20.h : 24.h),
 
                             // Action buttons
                             _buildActionButtons(context, user, cubit),

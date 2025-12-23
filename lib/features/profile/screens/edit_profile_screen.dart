@@ -14,7 +14,6 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
-import 'package:swapskill/features/profile/screens/profile_screen.dart';
 
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
@@ -1053,12 +1052,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
                           SizedBox(height: isSmallScreen ? 12.h : 20.h),
 
-                          // Bio Field
+                          // Bio Field - Using CustomTextField like username
                           CustomTextField(
                             label: AppLocalizations.of(context)!.translate('bio'),
                             prefixIcon: Icons.info_outline,
                             controller: _bioController,
-                            maxLines: 3,
+                            maxLines: 1,
                             validator: (value) {
                               if (value != null && value.length > 150) {
                                 return 'Bio must be less than 150 characters';
