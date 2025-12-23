@@ -1,5 +1,7 @@
 import 'package:bloc/bloc.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
 import 'profile_state.dart';
@@ -79,13 +81,13 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-  // Update profile with base64 image support
+
   Future<void> updateProfile({
     required String username,
     required String bio,
     required List<String> skills,
     required List<String> skillsWantToLearn,
-    String? profileImageBase64, // NEW: Base64 image support
+    String? profileImageBase64,
   }) async {
     try {
       emit(ProfileUpdating());
@@ -181,82 +183,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-  // NEW: Update profile image with base64
-  Future<void> updateProfileImageWithBase64(String base64Image) async {
-    try {
-      emit(ProfileUpdating());
-      print('🔄 Updating profile image with base64 for user: $userId');
-      print('🖼️ Base64 image length: ${base64Image.length} characters');
-
-      if (_currentUser == null) {
-        print('❌ No current user data available, loading profile first...');
-        await loadProfile();
-        if (_currentUser == null) {
-          emit(ProfileError('No user data available'));
-          return;
-        }
-      }
-
-      final updatedUser = _currentUser!.copyWith(
-        profileImageBase64: base64Image,
-        updatedAt: DateTime.now(),
-      );
-
-      print('🔄 Saving base64 profile image to Firestore...');
-      await userService.updateUser(updatedUser);
-
-      _currentUser = updatedUser;
-      print('✅ Base64 profile image updated successfully');
-
-      // Emit ProfileUpdated for the listener
-      emit(ProfileUpdated(updatedUser));
-
-      // IMPORTANT: Also emit ProfileLoaded to return to normal state
-      emit(ProfileLoaded(updatedUser));
-
-    } catch (e) {
-      print('❌ Failed to update profile image with base64: $e');
-      emit(ProfileError('Failed to update profile image: ${e.toString()}'));
-    }
-  }
-
-  // NEW: Remove profile image (both URL and base64)
-  Future<void> removeProfileImage() async {
-    try {
-      emit(ProfileUpdating());
-      print('🔄 Removing profile image for user: $userId');
-
-      if (_currentUser == null) {
-        print('❌ No current user data available, loading profile first...');
-        await loadProfile();
-        if (_currentUser == null) {
-          emit(ProfileError('No user data available'));
-          return;
-        }
-      }
-
-      final updatedUser = _currentUser!.copyWith(
-        profileImageBase64: null,
-        updatedAt: DateTime.now(),
-      );
-
-      print('🔄 Removing profile image from Firestore...');
-      await userService.updateUser(updatedUser);
-
-      _currentUser = updatedUser;
-      print('✅ Profile image removed successfully');
-
-      // Emit ProfileUpdated for the listener
-      emit(ProfileUpdated(updatedUser));
-
-      // IMPORTANT: Also emit ProfileLoaded to return to normal state
-      emit(ProfileLoaded(updatedUser));
-
-    } catch (e) {
-      print('❌ Failed to remove profile image: $e');
-      emit(ProfileError('Failed to remove profile image: ${e.toString()}'));
-    }
-  }
 
   // NEW: Update specific fields only (optimized for partial updates)
   Future<void> updateProfileFields(Map<String, dynamic> fields) async {
