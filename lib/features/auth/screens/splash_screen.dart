@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
-import 'package:swapskill/core/constants/strings.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/screens/login_screen.dart';
 

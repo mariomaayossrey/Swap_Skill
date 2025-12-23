@@ -279,6 +279,23 @@
   "something_went_wrong": "Something went wrong. Please try again",
   "reset_email_error": "Unable to send reset email. Please try again.",
   "email_not_found": "Email address not found.",
-  "email_invalid": "Please enter a valid email address."
+  "email_invalid": "Please enter a valid email address.",
+  "invalid_credentials": "Invalid email or password. Please try again.",
+  "network_error": "Network error. Please check your internet connection.",
+  "too_many_attempts": "Too many login attempts. Please try again later.",
+  "email_already_used": "This email is already registered.",
+  "weak_password": "Password is too weak. Please use a stronger password.",
+  "account_disabled": "This account has been disabled.",
+  "email_not_verified": "Please verify your email address before logging in.",
+  "invalid_email_format": "Please enter a valid email address.",
+  "login_error_generic": "An error occurred during login. Please try again.",
+
+  "email_required": "Email is required",
+  "password_required": "Password is required",
+  "password_min_length": "Password must be at least 6 characters",
+
+  "email_verification": "Email Verification Required",
+  "ok": "OK",
+  "close": "Close"
 
 }

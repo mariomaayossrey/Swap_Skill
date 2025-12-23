@@ -11,10 +11,10 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/screens/register_screen.dart';
+import '../../../BottomNavigation.dart';
 import '../../../core/providers/theme_provider.dart';
 import '../../../widgets/custom_button.dart';
 import '../../../widgets/custom_text_field.dart';
-import '../../home/screens/home_screen.dart';
 import '../cubit/auth_state.dart';
 import 'ForgotPasswordScreen.dart';
 
@@ -81,7 +81,6 @@ class _LoginScreenState extends State<LoginScreen> {
         ? AppColors.darkText.withOpacity(0.6)
         : Colors.grey.shade600;
   }
-
 
   Widget _buildLanguageToggleIcon(BuildContext context) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
@@ -159,8 +158,79 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isGoogleLoading(AuthState state) =>
       state is AuthLoading && state.type == 'google';
 
+  // New function to translate error messages
+  String _getUserFriendlyErrorMessage(BuildContext context, String error) {
+    final appLocalizations = AppLocalizations.of(context)!;
+    final errorLower = error.toLowerCase();
+
+    // Check for Firebase error patterns
+    if (errorLower.contains('invalid-credential') ||
+        errorLower.contains('wrong-password') ||
+        errorLower.contains('user-not-found') ||
+        errorLower.contains('the password is invalid') ||
+        errorLower.contains('there is no user record')) {
+      return appLocalizations.translate('invalid_credentials');
+    }
+    else if (errorLower.contains('network') ||
+        errorLower.contains('socket') ||
+        errorLower.contains('timeout') ||
+        errorLower.contains('connection') ||
+        errorLower.contains('network request failed')) {
+      return appLocalizations.translate('network_error');
+    }
+    else if (errorLower.contains('too-many-requests') ||
+        errorLower.contains('too many requests') ||
+        errorLower.contains('we have blocked all requests')) {
+      return appLocalizations.translate('too_many_attempts');
+    }
+    else if (errorLower.contains('email-already-in-use') ||
+        errorLower.contains('the email address is already in use')) {
+      return appLocalizations.translate('email_already_used');
+    }
+    else if (errorLower.contains('weak-password') ||
+        errorLower.contains('password should be at least')) {
+      return appLocalizations.translate('weak_password');
+    }
+    else if (errorLower.contains('user-disabled') ||
+        errorLower.contains('the user account has been disabled')) {
+      return appLocalizations.translate('account_disabled');
+    }
+    else if (errorLower.contains('verify your email') ||
+        errorLower.contains('email not verified') ||
+        errorLower.contains('requires verification') ||
+        errorLower.contains('email-not-verified')) {
+      return appLocalizations.translate('email_not_verified');
+    }
+    else if (errorLower.contains('invalid-email') ||
+        errorLower.contains('the email address is badly formatted') ||
+        errorLower.contains('malformed email address')) {
+      return appLocalizations.translate('invalid_email_format');
+    }
+    else if (errorLower.contains('operation-not-allowed') ||
+        errorLower.contains('this operation is not allowed')) {
+      return appLocalizations.translate('login_error_generic');
+    }
+    else if (errorLower.contains('requires-recent-login') ||
+        errorLower.contains('this operation is sensitive')) {
+      return appLocalizations.translate('login_error_generic');
+    }
+    else if (errorLower.contains('provider-already-linked')) {
+      return appLocalizations.translate('email_already_used');
+    }
+    else if (errorLower.contains('credential-already-in-use')) {
+      return appLocalizations.translate('email_already_used');
+    }
+    else {
+      // For unknown errors, you can log them and show a generic message
+      print('Unhandled auth error: $error');
+      return appLocalizations.translate('login_error_generic');
+    }
+  }
+
   void _showEmailVerificationErrorDialog(BuildContext context, String message) {
     _dismissCurrentDialog();
+    final userFriendlyMessage = _getUserFriendlyErrorMessage(context, message);
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -168,14 +238,26 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Icon(Icons.email, color: Colors.orange),
             SizedBox(width: 10.w),
-            Text('Email Not Verified'),
+            Text(
+              AppLocalizations.of(context)!.translate('email_verification'),
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
-        content: Text(message),
+        content: Text(
+          userFriendlyMessage,
+          style: TextStyle(fontSize: 14.sp),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('OK'),
+            child: Text(
+              AppLocalizations.of(context)!.translate('ok'),
+              style: TextStyle(fontSize: 14.sp),
+            ),
           ),
         ],
       ),
@@ -190,24 +272,22 @@ class _LoginScreenState extends State<LoginScreen> {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) async {
         if (state is AuthLoading &&
-            (state.type == 'email' || state.type == 'google')) {
-
+            (state.type == 'email')) {
           _showLoadingDialog(
             context,
             AppLocalizations.of(context)!.translate(
-              state.type == 'email'
-                  ? 'signing_in'
-                  : 'connecting_google',
+              state.type == 'email' ? 'signing_in' : 'connecting_google',
             ),
           );
-        }
-        else if (state is AuthError) {
+        } else if (state is AuthError) {
           _dismissCurrentDialog();
 
+          final userFriendlyMessage = _getUserFriendlyErrorMessage(context, state.message);
+
           if (state.message.contains('verify your email')) {
-            _showEmailVerificationErrorDialog(context, state.message);
+            _showEmailVerificationErrorDialog(context, userFriendlyMessage);
           } else {
-            _showErrorDialog(context, state.message);
+            _showErrorDialog(context, userFriendlyMessage);
           }
         } else if (state is AuthAuthenticated) {
           await _saveEmail();
@@ -219,274 +299,289 @@ class _LoginScreenState extends State<LoginScreen> {
           _dismissCurrentDialog();
         }
       },
-      child: Scaffold(
-        body: Container(
-          width: double.infinity,
-          height: double.infinity,
-          decoration: BoxDecoration(
-            gradient: themeProvider.isDarkMode
-                ? LinearGradient(
-              colors: [
-                AppColors.darkSurface,
-                AppColors.darkBackground
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            )
-                : const LinearGradient(
-              colors: [
-                AppColors.primaryColor,
-                AppColors.secondaryColor
-              ],
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-            ),
-          ),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(
-                horizontal: padding,
-                vertical: padding,
+      child: PopScope(
+        canPop: false,
+        child: Scaffold(
+          body: Container(
+            width: double.infinity,
+            height: double.infinity,
+            decoration: BoxDecoration(
+              gradient: themeProvider.isDarkMode
+                  ? LinearGradient(
+                colors: [
+                  AppColors.darkSurface,
+                  AppColors.darkBackground
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              )
+                  : const LinearGradient(
+                colors: [
+                  AppColors.primaryColor,
+                  AppColors.secondaryColor
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
               ),
-              child: Form(
-                key: formKey,
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            ),
+            child: SafeArea(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: padding,
+                    vertical: padding,),
+                  child: Form(
+                    key: formKey,
+                    child: Column(
                       children: [
-                        _buildThemeToggleIcon(context),
-                        _buildLanguageToggleIcon(context),
-                      ],
-                    ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _buildThemeToggleIcon(context),
+                            _buildLanguageToggleIcon(context),
+                          ],
+                        ),
 
-                    SizedBox(height: 30.h),
+                        SizedBox(height: 10.h),
 
-                    /// Logo
-                    Image.asset(
-                      'assets/images/Logo_removeback.png',
-                      width: 140.w,
-                      height: 140.w,
-                      color: themeProvider.isDarkMode ? Colors.white : null,
-                    ),
 
-                    SizedBox(height: 20.h),
+                        Image.asset(
+                          'assets/images/Logo_removeback.png',
+                          width: 140.w,
+                          height: 140.w,
+                          color: themeProvider.isDarkMode ? Colors.white : null,
+                        ),
 
-                    Text(
-                      AppLocalizations.of(context)!.translate('tagline'),
-                      style: AppStyles.bodySmall.copyWith(
-                        color: _getTextColor(context),
-                        fontSize: 14.sp,
-                        fontFamily: 'Tajawal',
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
 
-                    SizedBox(height: 40.h),
-
-                    /// Card
-                    Container(
-                      padding: EdgeInsets.all(20.w),
-                      decoration: BoxDecoration(
-                        color: _getCardColor(context),
-                        borderRadius: BorderRadius.circular(20.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 15.r,
-                            offset: const Offset(0, 5),
+                        Text(
+                          AppLocalizations.of(context)!.translate('tagline'),
+                          style: AppStyles.bodySmall.copyWith(
+                            color: _getTextColor(context),
+                            fontSize: 14.sp,
+                            fontFamily: 'Tajawal',
                           ),
-                        ],
-                      ),
-                      child: Column(
-                        children: [
-                          CustomTextField(
-                            label: AppLocalizations.of(context)!.translate('email'),
-                            prefixIcon: Icons.email_outlined,
-                            controller: emailController,
-                            keyboardType: TextInputType.emailAddress,
-                          ),
+                          textAlign: TextAlign.center,
+                        ),
 
-                          SizedBox(height: 20.h),
+                        SizedBox(height: 25.h),
 
-                          CustomTextField(
-                            label: AppLocalizations.of(context)!.translate('password'),
-                            prefixIcon: Icons.lock_outline,
-                            obscureText: _obscurePassword,
-                            controller: passwordController,
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off
-                                    : Icons.visibility,
-                                color: _getHintTextColor(context),
-                                size: 20.sp,
+                        /// Card
+                        Container(
+                          padding: EdgeInsets.all(20.w),
+                          decoration: BoxDecoration(
+                            color: _getCardColor(context),
+                            borderRadius: BorderRadius.circular(20.r),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 15.r,
+                                offset: const Offset(0, 5),
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
-                            ),
+                            ],
                           ),
-
-                          SizedBox(height: 25.h),
-
-                          BlocBuilder<AuthCubit, AuthState>(
-                            builder: (context, state) {
-                              final loading = _isEmailLoading(state);
-                              return CustomButton(
-                                text: AppLocalizations.of(context)!.translate('login'),
-                                onPressed: loading
-                                    ? (){}
-                                    : () {
-                                  if (formKey.currentState!.validate()) {
-                                    context.read<AuthCubit>().signIn(
-                                      emailController.text.trim(),
-                                      passwordController.text.trim(),
-                                    );
-                                  }
-                                },
-                                isLoading: loading,
-                              );
-                            },
-                          ),
-
-                          SizedBox(height: 15.h),
-
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          child: Column(
                             children: [
-                              Row(
-                                children: [
-                                  Checkbox(
-                                    value: rememberMe,
-                                    onChanged: (val) =>
-                                        setState(() => rememberMe = val!),
+                              CustomTextField(
+                                label: AppLocalizations.of(context)!.translate('email'),
+                                prefixIcon: Icons.email_outlined,
+                                controller: emailController,
+                                keyboardType: TextInputType.emailAddress,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return AppLocalizations.of(context)!
+                                        .translate('email_required');
+                                  }
+                                  if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+                                    return AppLocalizations.of(context)!
+                                        .translate('invalid_email_format');
+                                  }
+                                  return null;
+                                },
+                              ),
+
+                              SizedBox(height: 20.h),
+
+                              CustomTextField(
+                                label: AppLocalizations.of(context)!.translate('password'),
+                                prefixIcon: Icons.lock_outline,
+                                obscureText: _obscurePassword,
+                                controller: passwordController,
+                                validator: (value) {
+                                  if (value == null || value.isEmpty) {
+                                    return AppLocalizations.of(context)!
+                                        .translate('password_required');
+                                  }
+                                  if (value.length < 6) {
+                                    return AppLocalizations.of(context)!
+                                        .translate('password_min_length');
+                                  }
+                                  return null;
+                                },
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: _getHintTextColor(context),
+                                    size: 20.sp,
                                   ),
-                                  Text(
-                                    AppLocalizations.of(context)!
-                                        .translate('remember_me'),
-                                    style: TextStyle(
-                                      color: _getTextColor(context),
-                                      fontSize: 13.sp,
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
+                              ),
+
+                              SizedBox(height: 25.h),
+
+                              BlocBuilder<AuthCubit, AuthState>(
+                                builder: (context, state) {
+                                  final loading = _isEmailLoading(state);
+                                  return CustomButton(
+                                    text: AppLocalizations.of(context)!.translate('login'),
+                                    onPressed: loading
+                                        ? () {}
+                                        : () {
+                                      if (formKey.currentState!.validate()) {
+                                        context.read<AuthCubit>().signIn(
+                                          emailController.text.trim(),
+                                          passwordController.text.trim(),
+                                        );
+                                      }
+                                    },
+                                    isLoading: loading,
+                                  );
+                                },
+                              ),
+
+                              SizedBox(height: 15.h),
+
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Checkbox(
+                                        value: rememberMe,
+                                        onChanged: (val) =>
+                                            setState(() => rememberMe = val!),
+                                      ),
+                                      Text(
+                                        AppLocalizations.of(context)!
+                                            .translate('remember_me'),
+                                        style: TextStyle(
+                                          color: _getTextColor(context),
+                                          fontSize: 13.sp,
+                                        ),
+                                      )
+                                    ],
+                                  ),
+                                  InkWell(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const ForgotPasswordScreen(),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(
+                                      AppLocalizations.of(context)!
+                                          .translate('forget_password'),
+                                      style: TextStyle(
+                                        color: AppColors.primaryColor,
+                                        fontSize: 13.sp,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                   )
                                 ],
                               ),
-                              InkWell(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                      const ForgotPasswordScreen(),
+
+                              SizedBox(height: 20.h),
+
+                              /// Divider
+                              Row(
+                                children: [
+                                  Expanded(child: Divider()),
+                                  Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 10.w),
+                                    child: Text(
+                                      AppLocalizations.of(context)!
+                                          .translate('or_continue_with'),
+                                      style: TextStyle(
+                                        color: _getTextColor(context).withOpacity(0.6),
+                                        fontSize: 11.sp,
+                                      ),
+                                    ),
+                                  ),
+                                  Expanded(child: Divider()),
+                                ],
+                              ),
+
+                              SizedBox(height: 20.h),
+
+                              /// Google Button
+                              BlocBuilder<AuthCubit, AuthState>(
+                                builder: (context, state) {
+                                  final loading = _isGoogleLoading(state);
+                                  return GestureDetector(
+                                    onTap: loading
+                                        ? null
+                                        : () => context.read<AuthCubit>().signInWithGoogle(),
+                                    child: Image.asset(
+                                      "assets/images/google.png",
+                                      width: 50.w,
+                                      height: 50.w,
                                     ),
                                   );
                                 },
-                                child: Text(
-                                  AppLocalizations.of(context)!
-                                      .translate('forget_password'),
-                                  style: TextStyle(
-                                    color: AppColors.primaryColor,
-                                    fontSize: 13.sp,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              )
-                            ],
-                          ),
-
-                          SizedBox(height: 20.h),
-
-                          /// Divider
-                          Row(
-                            children: [
-                              Expanded(child: Divider()),
-                              Padding(
-                                padding: EdgeInsets.symmetric(horizontal: 10.w),
-                                child: Text(
-                                  AppLocalizations.of(context)!
-                                      .translate('or_continue_with'),
-                                  style: TextStyle(
-                                    color:
-                                    _getTextColor(context).withOpacity(0.6),
-                                    fontSize: 11.sp,
-                                  ),
-                                ),
                               ),
-                              Expanded(child: Divider()),
                             ],
                           ),
-
-                          SizedBox(height: 20.h),
-
-                          /// Google Button
-                          BlocBuilder<AuthCubit, AuthState>(
-                            builder: (context, state) {
-                              final loading = _isGoogleLoading(state);
-                              return GestureDetector(
-                                onTap: loading
-                                    ? null
-                                    : () => context
-                                    .read<AuthCubit>()
-                                    .signInWithGoogle(),
-                                child: Image.asset(
-                                  "assets/images/google.png",
-                                  width: 50.w,
-                                  height: 50.w,
-                                ),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    SizedBox(height: 20.h),
-
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          AppLocalizations.of(context)!
-                              .translate('dont_have_account'),
-                          style: TextStyle(fontSize: 12.sp),
                         ),
-                        SizedBox(width: 5.w),
-                        GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const RegisterScreen(),
-                              ),
-                            );
-                          },
-                          child: Text(
-                            AppLocalizations.of(context)!.translate('sign_up'),
-                            style: TextStyle(
-                              color: AppColors.primaryColor,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12.sp,
+
+                        SizedBox(height: 20.h),
+
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context)!.translate('dont_have_account'),
+                              style: TextStyle(fontSize: 12.sp),
                             ),
-                          ),
+                            SizedBox(width: 5.w),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const RegisterScreen(),
+                                  ),
+                                );
+                              },
+                              child: Text(
+                                AppLocalizations.of(context)!.translate('sign_up'),
+                                style: TextStyle(
+                                  color: AppColors.primaryColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12.sp,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
+
             ),
           ),
         ),
       ),
     );
   }
-
-  // ----------------------------------------------------------------
-  // SAME DIALOGS — only converted font sizes to .sp and paddings to .r
-  // ----------------------------------------------------------------
 
   void _showErrorDialog(BuildContext context, String message) {
     final textColor = _getTextColor(context);
@@ -533,7 +628,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _currentDialog?.dismiss();
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
+        MaterialPageRoute(builder: (_) => Bottomnavigation()),
       );
     });
   }
@@ -550,8 +645,7 @@ class _LoginScreenState extends State<LoginScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             CircularProgressIndicator(
-              valueColor:
-              AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
             ),
             SizedBox(height: 15.h),
             Text(

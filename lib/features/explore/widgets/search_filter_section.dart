@@ -52,7 +52,7 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
             controller: widget.searchController,
             onChanged: widget.onSearchChanged,
             decoration: InputDecoration(
-              hintText: 'Search by name, skill, or city...',
+              hintText: 'Search by name',
               hintStyle: AppStyles.bodyMedium.copyWith(color: AppColors.grey),
               border: InputBorder.none,
               prefixIcon: Icon(Icons.search, color: AppColors.primaryColor),
