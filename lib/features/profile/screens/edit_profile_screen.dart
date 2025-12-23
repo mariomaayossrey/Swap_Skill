@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,7 +39,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   // Image picker
   final ImagePicker _imagePicker = ImagePicker();
   XFile? _selectedImage;
-  String? _imageUrl;
   String? _profileImageBase64;
 
   // Skills management
@@ -145,7 +146,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (image != null) {
         setState(() {
           _selectedImage = image;
-          _imageUrl = null;
           _profileImageBase64 = null;
         });
       }
@@ -159,13 +159,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  void _removeProfilePicture() {
-    setState(() {
-      _selectedImage = null;
-      _imageUrl = null;
-      _profileImageBase64 = null;
-    });
+
+
+  void _removeProfilePicture() async {
+    final userId = FirebaseAuth.instance.currentUser!.uid;
+    debugPrint('AUTH UID = $userId');
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update({
+        'profileImageBase64': null,
+      });
+
+      setState(() {
+        _selectedImage = null;
+        _profileImageBase64 = null;
+      });
+    } catch (e) {
+      debugPrint('Error removing profile picture: $e');
+    }
   }
+
 
   void _showPermissionDeniedDialog(String permission) {
     AwesomeDialog(
@@ -266,7 +281,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _executeProfileUpdate() {
-    // Execute the profile update
     if (_selectedImage != null) {
       _updateProfileWithImage().then((_) {
         _showSuccessAndNavigate();
@@ -370,17 +384,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         print('Error decoding base64 image: $e');
       }
     }
-    else if (_imageUrl != null && _imageUrl!.isNotEmpty) {
-      if (_imageUrl!.contains('/') && !_imageUrl!.startsWith('http')) {
-        return FileImage(File(_imageUrl!));
-      } else {
-        return NetworkImage(_imageUrl!);
-      }
-    }
+
     return null;
   }
 
-  // Responsive helper methods
   bool get _isSmallScreen => 1.sw < 400;
   bool get _isMediumScreen => 1.sw >= 400 && 1.sw < 600;
   bool get _isLargeScreen => 1.sw >= 600;
