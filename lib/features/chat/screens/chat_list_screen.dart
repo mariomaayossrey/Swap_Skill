@@ -334,32 +334,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: (themeProvider.isDarkMode
-                            ? AppColors.darkText.withOpacity(0.2)
-                            : Colors.white.withOpacity(0.2)),
-                        borderRadius: BorderRadius.circular(15.r),
-                        border: Border.all(
-                          color: (themeProvider.isDarkMode
-                              ? AppColors.darkText.withOpacity(0.3)
-                              : Colors.white.withOpacity(0.3)),
-                        ),
-                      ),
-                      child: IconButton(
-                        icon: Icon(
-                          Icons.arrow_back,
-                          color: themeProvider.isDarkMode
-                              ? AppColors.darkText
-                              : Colors.white,
-                          size: 20.sp,
-                        ),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => BottomNavigation(initialIndex: 2)),
-                        ),
-                      ),
-                    ).animate().scale(duration: 600.ms),
+
                     SizedBox(width: 8.w),
 
                     Row(
@@ -1787,9 +1762,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _findMatches() {
-    Navigator.push(
+    Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => ExploreScreen()),
+      MaterialPageRoute(
+        builder: (context) => const BottomNavigation(initialIndex: 2),
+      ),
+          (route) => false,
     );
   }
 

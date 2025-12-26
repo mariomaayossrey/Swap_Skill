@@ -20,6 +20,8 @@ import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:swapskill/features/profile/screens/profile_screen.dart'
     as profile;
 
+import '../../../BottomNavigation.dart';
+
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -1350,7 +1352,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => chat_list.ChatListScreen(),
+                      builder: (context) => BottomNavigation(initialIndex: 3,),
                     ),
                   );
                 },

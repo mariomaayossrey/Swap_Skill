@@ -39,7 +39,6 @@ class _BottomNavigationState extends State<BottomNavigation> {
 
   @override
   void dispose() {
-
     _pageController.dispose();
     super.dispose();
   }
