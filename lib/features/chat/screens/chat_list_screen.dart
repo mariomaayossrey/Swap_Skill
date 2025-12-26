@@ -331,14 +331,28 @@ class _ChatListScreenState extends State<ChatListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-
-                    SizedBox(width: 8.w),
 
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
+                        Text(
+                          'Messages',
+                          style: TextStyle(
+                            color: themeProvider.isDarkMode
+                                ? AppColors.darkText
+                                : Colors.white,
+                            fontSize: 28.sp,
+                            fontWeight: FontWeight.bold,
+                            shadows: [
+                              Shadow(
+                                color: Colors.black.withOpacity(0.1),
+                                blurRadius: 4.r,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                        ).animate().fadeIn(duration: 500.ms),
+                        SizedBox(width: 8.w),
                         Container(
                           decoration: BoxDecoration(
                             color: (themeProvider.isDarkMode
@@ -367,26 +381,9 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ),
                   ],
                 ),
-                SizedBox(height: 20.h),
-                Text(
-                  'Messages',
-                  style: TextStyle(
-                    color: themeProvider.isDarkMode
-                        ? AppColors.darkText
-                        : Colors.white,
-                    fontSize: 28.sp,
-                    fontWeight: FontWeight.bold,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 4.r,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                ).animate().fadeIn(duration: 500.ms),
-              ],
-            ),
+
+
+
           ),
         ),
       ),
@@ -545,7 +542,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                 slivers: [
                   // Enhanced Header with Parallax
                   SliverAppBar(
-                    expandedHeight: 150.h,
+                    expandedHeight: 100.h,
                     automaticallyImplyLeading: false,
                     floating: false,
                     pinned: true,
