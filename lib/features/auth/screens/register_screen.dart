@@ -440,7 +440,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Header with back button and toggles
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -699,12 +698,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             ],
                           ),
                         ),
-
-                        // Bottom padding for better scrolling with keyboard
-                        SizedBox(height: screenSize ? 16.h : 20.h),
-
-                        // Add extra space when keyboard is open
-                        SizedBox(height: MediaQuery.of(context).viewInsets.bottom > 0 ? 100.h : 0),
                       ],
                     ),
                   ),

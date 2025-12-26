@@ -373,7 +373,6 @@ class _LoginScreenState extends State<LoginScreen> {
       child: PopScope(
         canPop: false,
         child: Scaffold(
-          // This allows scrolling when keyboard is open
           resizeToAvoidBottomInset: true,
           body: Container(
             width: double.infinity,
@@ -407,7 +406,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     vertical: padding,
                   ),
                   child: SingleChildScrollView(
-                    // Changed to allow scrolling when keyboard is open
                     physics: AlwaysScrollableScrollPhysics(),
                     child: Form(
                       key: formKey,
@@ -663,8 +661,6 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
 
-                          // Add extra space at bottom for keyboard
-                          SizedBox(height: MediaQuery.of(context).viewInsets.bottom > 0 ? 100.h : 0),
                         ],
                       ),
                     ),
