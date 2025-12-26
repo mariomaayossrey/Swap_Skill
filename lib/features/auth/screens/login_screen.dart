@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:provider/provider.dart';
@@ -33,11 +34,20 @@ class _LoginScreenState extends State<LoginScreen> {
   bool rememberMe = false;
   bool _obscurePassword = true;
   NavigatorState? _navigator;
+  final FocusNode _emailFocusNode = FocusNode();
+  final FocusNode _passwordFocusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
     _loadSavedEmail();
+  }
+
+  @override
+  void dispose() {
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
+    super.dispose();
   }
 
   Future<void> _loadSavedEmail() async {
@@ -264,10 +274,71 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  // Validate all fields and show errors
+  bool _validateForm() {
+    final isValid = formKey.currentState?.validate() ?? false;
+    return isValid;
+  }
+
+  String? _emailValidator(String? value) {
+    if (value == null || value.isEmpty) {
+      return AppLocalizations.of(context)!.translate('email_required');
+    }
+    if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
+      return AppLocalizations.of(context)!.translate('invalid_email_format');
+    }
+    return null;
+  }
+
+  String? _passwordValidator(String? value) {
+    if (value == null || value.isEmpty) {
+      return AppLocalizations.of(context)!.translate('password_required');
+    }
+    if (value.length < 6) {
+      return AppLocalizations.of(context)!.translate('password_min_length');
+    }
+    return null;
+  }
+
+  // Handle keyboard navigation
+  void _handleEmailSubmitted() {
+    // Move focus to password field
+    _passwordFocusNode.requestFocus();
+  }
+
+  void _handlePasswordSubmitted() {
+    // Close keyboard and try to login
+    _passwordFocusNode.unfocus();
+
+    // Validate and login
+    if (_validateForm()) {
+      context.read<AuthCubit>().signIn(
+        emailController.text.trim(),
+        passwordController.text.trim(),
+      );
+    }
+  }
+
+  // Handle keyboard events for navigation
+  void _handleKeyEvent(KeyEvent event) {
+    if (event is KeyDownEvent) {
+      if (event.logicalKey == LogicalKeyboardKey.enter ||
+          event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+        if (_emailFocusNode.hasFocus) {
+          _handleEmailSubmitted();
+        } else if (_passwordFocusNode.hasFocus) {
+          _handlePasswordSubmitted();
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final padding = 20.w;
+    final screenHeight = MediaQuery.of(context).size.height;
+    final isSmallScreen = screenHeight < 600;
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) async {
@@ -302,6 +373,8 @@ class _LoginScreenState extends State<LoginScreen> {
       child: PopScope(
         canPop: false,
         child: Scaffold(
+          // This allows scrolling when keyboard is open
+          resizeToAvoidBottomInset: true,
           body: Container(
             width: double.infinity,
             height: double.infinity,
@@ -325,257 +398,279 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             child: SafeArea(
+              child: KeyboardListener(
+                focusNode: FocusNode(),
+                onKeyEvent: _handleKeyEvent,
                 child: Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: padding,
-                    vertical: padding,),
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            _buildThemeToggleIcon(context),
-                            _buildLanguageToggleIcon(context),
-                          ],
-                        ),
-
-                        SizedBox(height: 10.h),
-
-
-                        Image.asset(
-                          'assets/images/Logo_removeback.png',
-                          width: 140.w,
-                          height: 140.w,
-                          color: themeProvider.isDarkMode ? Colors.white : null,
-                        ),
-
-
-                        Text(
-                          AppLocalizations.of(context)!.translate('tagline'),
-                          style: AppStyles.bodySmall.copyWith(
-                            color: _getTextColor(context),
-                            fontSize: 14.sp,
-                            fontFamily: 'Tajawal',
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-
-                        SizedBox(height: 25.h),
-
-                        /// Card
-                        Container(
-                          padding: EdgeInsets.all(20.w),
-                          decoration: BoxDecoration(
-                            color: _getCardColor(context),
-                            borderRadius: BorderRadius.circular(20.r),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.1),
-                                blurRadius: 15.r,
-                                offset: const Offset(0, 5),
-                              ),
+                    vertical: padding,
+                  ),
+                  child: SingleChildScrollView(
+                    // Changed to allow scrolling when keyboard is open
+                    physics: AlwaysScrollableScrollPhysics(),
+                    child: Form(
+                      key: formKey,
+                      autovalidateMode: AutovalidateMode.disabled,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              _buildThemeToggleIcon(context),
+                              _buildLanguageToggleIcon(context),
                             ],
                           ),
-                          child: Column(
-                            children: [
-                              CustomTextField(
-                                label: AppLocalizations.of(context)!.translate('email'),
-                                prefixIcon: Icons.email_outlined,
-                                controller: emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context)!
-                                        .translate('email_required');
-                                  }
-                                  if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                                    return AppLocalizations.of(context)!
-                                        .translate('invalid_email_format');
-                                  }
-                                  return null;
-                                },
-                              ),
 
-                              SizedBox(height: 20.h),
+                          SizedBox(height: isSmallScreen ? 10.h : 15.h),
 
-                              CustomTextField(
-                                label: AppLocalizations.of(context)!.translate('password'),
-                                prefixIcon: Icons.lock_outline,
-                                obscureText: _obscurePassword,
-                                controller: passwordController,
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) {
-                                    return AppLocalizations.of(context)!
-                                        .translate('password_required');
-                                  }
-                                  if (value.length < 6) {
-                                    return AppLocalizations.of(context)!
-                                        .translate('password_min_length');
-                                  }
-                                  return null;
-                                },
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                    color: _getHintTextColor(context),
-                                    size: 20.sp,
-                                  ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _obscurePassword = !_obscurePassword;
-                                    });
-                                  },
+                          Image.asset(
+                            'assets/images/Logo_removeback.png',
+                            width: isSmallScreen ? 100.w : 140.w,
+                            height: isSmallScreen ? 100.w : 140.w,
+                            color: themeProvider.isDarkMode ? Colors.white : null,
+                          ),
+
+                          SizedBox(height: isSmallScreen ? 5.h : 10.h),
+
+                          Text(
+                            AppLocalizations.of(context)!.translate('tagline'),
+                            style: AppStyles.bodySmall.copyWith(
+                              color: _getTextColor(context),
+                              fontSize: isSmallScreen ? 12.sp : 14.sp,
+                              fontFamily: 'Tajawal',
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+
+                          SizedBox(height: isSmallScreen ? 15.h : 25.h),
+
+                          /// Card
+                          Container(
+                            padding: EdgeInsets.all(20.w),
+                            decoration: BoxDecoration(
+                              color: _getCardColor(context),
+                              borderRadius: BorderRadius.circular(20.r),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 15.r,
+                                  offset: const Offset(0, 5),
                                 ),
-                              ),
-
-                              SizedBox(height: 25.h),
-
-                              BlocBuilder<AuthCubit, AuthState>(
-                                builder: (context, state) {
-                                  final loading = _isEmailLoading(state);
-                                  return CustomButton(
-                                    text: AppLocalizations.of(context)!.translate('login'),
-                                    onPressed: loading
-                                        ? () {}
-                                        : () {
-                                      if (formKey.currentState!.validate()) {
-                                        context.read<AuthCubit>().signIn(
-                                          emailController.text.trim(),
-                                          passwordController.text.trim(),
-                                        );
-                                      }
-                                    },
-                                    isLoading: loading,
-                                  );
-                                },
-                              ),
-
-                              SizedBox(height: 15.h),
-
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Checkbox(
-                                        value: rememberMe,
-                                        onChanged: (val) =>
-                                            setState(() => rememberMe = val!),
-                                      ),
-                                      Text(
-                                        AppLocalizations.of(context)!
-                                            .translate('remember_me'),
-                                        style: TextStyle(
-                                          color: _getTextColor(context),
-                                          fontSize: 13.sp,
-                                        ),
-                                      )
-                                    ],
-                                  ),
-                                  InkWell(
-                                    onTap: () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => const ForgotPasswordScreen(),
+                              ],
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // Email Field with TextInputAction.next functionality
+                                Focus(
+                                  focusNode: _emailFocusNode,
+                                  child: Builder(
+                                    builder: (context) {
+                                      return GestureDetector(
+                                        onTap: () {
+                                          _emailFocusNode.requestFocus();
+                                        },
+                                        child: CustomTextField(
+                                          label: AppLocalizations.of(context)!.translate('email'),
+                                          prefixIcon: Icons.email_outlined,
+                                          controller: emailController,
+                                          keyboardType: TextInputType.emailAddress,
+                                          validator: _emailValidator,
                                         ),
                                       );
                                     },
-                                    child: Text(
-                                      AppLocalizations.of(context)!
-                                          .translate('forget_password'),
-                                      style: TextStyle(
-                                        color: AppColors.primaryColor,
-                                        fontSize: 13.sp,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  )
-                                ],
-                              ),
-
-                              SizedBox(height: 20.h),
-
-                              /// Divider
-                              Row(
-                                children: [
-                                  Expanded(child: Divider()),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: 10.w),
-                                    child: Text(
-                                      AppLocalizations.of(context)!
-                                          .translate('or_continue_with'),
-                                      style: TextStyle(
-                                        color: _getTextColor(context).withOpacity(0.6),
-                                        fontSize: 11.sp,
-                                      ),
-                                    ),
                                   ),
-                                  Expanded(child: Divider()),
-                                ],
+                                ),
+
+                                SizedBox(height: isSmallScreen ? 15.h : 20.h),
+
+                                // Password Field with TextInputAction.done functionality
+                                Focus(
+                                  focusNode: _passwordFocusNode,
+                                  child: Builder(
+                                    builder: (context) {
+                                      return GestureDetector(
+                                        onTap: () {
+                                          _passwordFocusNode.requestFocus();
+                                        },
+                                        child: CustomTextField(
+                                          label: AppLocalizations.of(context)!.translate('password'),
+                                          prefixIcon: Icons.lock_outline,
+                                          obscureText: _obscurePassword,
+                                          controller: passwordController,
+                                          validator: _passwordValidator,
+                                          suffixIcon: IconButton(
+                                            icon: Icon(
+                                              _obscurePassword
+                                                  ? Icons.visibility_off
+                                                  : Icons.visibility,
+                                              color: _getHintTextColor(context),
+                                              size: isSmallScreen ? 18.sp : 20.sp,
+                                            ),
+                                            onPressed: () {
+                                              setState(() {
+                                                _obscurePassword = !_obscurePassword;
+                                              });
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ),
+
+                                SizedBox(height: isSmallScreen ? 15.h : 25.h),
+
+                                BlocBuilder<AuthCubit, AuthState>(
+                                  builder: (context, state) {
+                                    final loading = _isEmailLoading(state);
+                                    return CustomButton(
+                                      text: AppLocalizations.of(context)!.translate('login'),
+                                      onPressed: loading
+                                          ? () {}
+                                          : () {
+                                        // Validate form before submitting
+                                        if (_validateForm()) {
+                                          context.read<AuthCubit>().signIn(
+                                            emailController.text.trim(),
+                                            passwordController.text.trim(),
+                                          );
+                                        }
+                                      },
+                                      isLoading: loading,
+                                    );
+                                  },
+                                ),
+
+                                SizedBox(height: isSmallScreen ? 10.h : 15.h),
+
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Checkbox(
+                                          value: rememberMe,
+                                          onChanged: (val) =>
+                                              setState(() => rememberMe = val!),
+                                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        Text(
+                                          AppLocalizations.of(context)!
+                                              .translate('remember_me'),
+                                          style: TextStyle(
+                                            color: _getTextColor(context),
+                                            fontSize: isSmallScreen ? 11.sp : 13.sp,
+                                          ),
+                                        )
+                                      ],
+                                    ),
+                                    InkWell(
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) => const ForgotPasswordScreen(),
+                                          ),
+                                        );
+                                      },
+                                      child: Text(
+                                        AppLocalizations.of(context)!
+                                            .translate('forget_password'),
+                                        style: TextStyle(
+                                          color: AppColors.primaryColor,
+                                          fontSize: isSmallScreen ? 11.sp : 13.sp,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    )
+                                  ],
+                                ),
+
+                                SizedBox(height: isSmallScreen ? 15.h : 20.h),
+
+                                /// Divider
+                                Row(
+                                  children: [
+                                    Expanded(child: Divider()),
+                                    Padding(
+                                      padding: EdgeInsets.symmetric(horizontal: 10.w),
+                                      child: Text(
+                                        AppLocalizations.of(context)!
+                                            .translate('or_continue_with'),
+                                        style: TextStyle(
+                                          color: _getTextColor(context).withOpacity(0.6),
+                                          fontSize: isSmallScreen ? 10.sp : 11.sp,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(child: Divider()),
+                                  ],
+                                ),
+
+                                SizedBox(height: isSmallScreen ? 15.h : 20.h),
+
+                                /// Google Button
+                                BlocBuilder<AuthCubit, AuthState>(
+                                  builder: (context, state) {
+                                    final loading = _isGoogleLoading(state);
+                                    return GestureDetector(
+                                      onTap: loading
+                                          ? null
+                                          : () => context.read<AuthCubit>().signInWithGoogle(),
+                                      child: Image.asset(
+                                        "assets/images/google.png",
+                                        width: isSmallScreen ? 40.w : 50.w,
+                                        height: isSmallScreen ? 40.w : 50.w,
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          SizedBox(height: isSmallScreen ? 15.h : 20.h),
+
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                AppLocalizations.of(context)!.translate('dont_have_account'),
+                                style: TextStyle(fontSize: isSmallScreen ? 11.sp : 12.sp),
                               ),
-
-                              SizedBox(height: 20.h),
-
-                              /// Google Button
-                              BlocBuilder<AuthCubit, AuthState>(
-                                builder: (context, state) {
-                                  final loading = _isGoogleLoading(state);
-                                  return GestureDetector(
-                                    onTap: loading
-                                        ? null
-                                        : () => context.read<AuthCubit>().signInWithGoogle(),
-                                    child: Image.asset(
-                                      "assets/images/google.png",
-                                      width: 50.w,
-                                      height: 50.w,
+                              SizedBox(width: 5.w),
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const RegisterScreen(),
                                     ),
                                   );
                                 },
+                                child: Text(
+                                  AppLocalizations.of(context)!.translate('sign_up'),
+                                  style: TextStyle(
+                                    color: AppColors.primaryColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: isSmallScreen ? 11.sp : 12.sp,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
-                        ),
 
-                        SizedBox(height: 20.h),
-
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              AppLocalizations.of(context)!.translate('dont_have_account'),
-                              style: TextStyle(fontSize: 12.sp),
-                            ),
-                            SizedBox(width: 5.w),
-                            GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const RegisterScreen(),
-                                  ),
-                                );
-                              },
-                              child: Text(
-                                AppLocalizations.of(context)!.translate('sign_up'),
-                                style: TextStyle(
-                                  color: AppColors.primaryColor,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 12.sp,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                          // Add extra space at bottom for keyboard
+                          SizedBox(height: MediaQuery.of(context).viewInsets.bottom > 0 ? 100.h : 0),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-
+              ),
             ),
           ),
         ),
@@ -626,9 +721,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     Future.delayed(const Duration(seconds: 2), () {
       _currentDialog?.dismiss();
-      Navigator.pushReplacement(
+
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => Bottomnavigation()),
+        MaterialPageRoute(builder: (_) => const BottomNavigation(initialIndex: 1,)),
+            (route) => false,
       );
     });
   }

@@ -99,7 +99,7 @@
   "google_sign_in_desc": "You are about to sign in using your Google account. Continue?",
   "signing_in": "Signing you in...",
   "connecting_google": "Connecting with Google...",
-  "login_success": "Welcome back! Login successful.",
+  "login_success": "Welcome ! Login successful.",
   "google_signin_success": "Google sign-in successful!",
   "email_required": "Please enter your email",
   "email_invalid": "Please enter a valid email",

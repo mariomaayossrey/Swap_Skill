@@ -356,7 +356,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                         ),
                         onPressed: () => Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => Bottomnavigation()),
+                          MaterialPageRoute(builder: (context) => BottomNavigation(initialIndex: 2)),
                         ),
                       ),
                     ).animate().scale(duration: 600.ms),

@@ -10,22 +10,52 @@ import 'features/explore/screens/explore_screen.dart';
 import 'features/home/screens/home_screen.dart';
 import 'features/profile/screens/settings_screen.dart';
 
-class Bottomnavigation extends StatefulWidget {
-  const Bottomnavigation({super.key});
+class BottomNavigation extends StatefulWidget {
+  final int initialIndex;
+  const BottomNavigation({super.key,required this.initialIndex,});
 
   @override
-  State<Bottomnavigation> createState() => _BottomnavigationState();
+  State<BottomNavigation> createState() => _BottomNavigationState();
 }
 
-class _BottomnavigationState extends State<Bottomnavigation> {
+class _BottomNavigationState extends State<BottomNavigation> {
   int _currentIndex = 1;
+  late PageController _pageController;
 
-  final List<Widget> _pages = const [
-    SettingsScreen(),
-    HomeScreen(),
-    ExploreScreen(),
-    ChatListScreen()
+  final List<Widget> _pages = [
+    const SettingsScreen(),
+    const HomeScreen(),
+    const ExploreScreen(),
+    const ChatListScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _pageController = PageController(initialPage: _currentIndex);
+
+  }
+
+  @override
+  void dispose() {
+
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _onBottomNavItemTapped(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+    _pageController.jumpToPage(index);
+  }
+
+  void _onPageChanged(int index) {
+    setState(() {
+      _currentIndex = index;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +63,11 @@ class _BottomnavigationState extends State<Bottomnavigation> {
 
     return Scaffold(
       extendBody: true,
-      body: _pages[_currentIndex],
+      body: PageView(
+        controller: _pageController,
+        onPageChanged: _onPageChanged,
+        children: _pages,
+      ),
       bottomNavigationBar: SafeArea(
         child: Container(
           margin: EdgeInsets.symmetric(horizontal: 16.w, vertical: 7.h),
@@ -42,7 +76,7 @@ class _BottomnavigationState extends State<Bottomnavigation> {
             borderRadius: BorderRadius.circular(30.r),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.5),
+                color: Colors.black.withOpacity(isDarkMode ? 0.3 : 0.1),
                 blurRadius: 20,
                 offset: const Offset(0, 6),
               ),
@@ -50,7 +84,7 @@ class _BottomnavigationState extends State<Bottomnavigation> {
           ),
           child: SalomonBottomBar(
             currentIndex: _currentIndex,
-            onTap: (index) => setState(() => _currentIndex = index),
+            onTap: _onBottomNavItemTapped,
             selectedItemColor: AppColors.primaryColor,
             unselectedItemColor: Colors.grey.shade600,
             margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
@@ -59,22 +93,31 @@ class _BottomnavigationState extends State<Bottomnavigation> {
             items: [
               SalomonBottomBarItem(
                 icon: Icon(Icons.settings, size: 24.sp),
-                title: Text("Setting", style: TextStyle(fontSize: 12.sp)),
+                title: Text(
+                  "Settings",
+                  style: TextStyle(fontSize: 12.sp),
+                ),
               ),
-
               SalomonBottomBarItem(
                 icon: Icon(Icons.home, size: 24.sp),
-                title: const Text("Home"),
+                title: Text(
+                  "Home",
+                  style: TextStyle(fontSize: 12.sp),
+                ),
               ),
-
               SalomonBottomBarItem(
                 icon: Icon(Icons.explore, size: 24.sp),
-                title: Text("Explore", style: TextStyle(fontSize: 12.sp)),
+                title: Text(
+                  "Explore",
+                  style: TextStyle(fontSize: 12.sp),
+                ),
               ),
-
               SalomonBottomBarItem(
                 icon: Icon(Icons.chat, size: 24.sp),
-                title: Text("Chat", style: TextStyle(fontSize: 12.sp)),
+                title: Text(
+                  "Chat",
+                  style: TextStyle(fontSize: 12.sp),
+                ),
               ),
             ],
           ),

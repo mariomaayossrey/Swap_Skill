@@ -218,12 +218,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-
-
-
-
-
-
   String _getNameFromEmail(String email) => email.split('@')[0];
 
   String _getErrorMessage(FirebaseAuthException e) {
