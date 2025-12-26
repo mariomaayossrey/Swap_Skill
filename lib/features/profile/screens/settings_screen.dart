@@ -50,13 +50,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         child: Column(
           children: [
             _buildLanguageOption(
-              'assets/images/america.png',
                 AppLocalizations.of(context)!.translate('english'),
                 'en'
             ),
             SizedBox(height: 15.h),
             _buildLanguageOption(
-              'assets/images/egypt.png',
                 AppLocalizations.of(context)!.translate('arabic'),
                 'ar'
             ),
@@ -66,7 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ).show();
   }
 
-  Widget _buildLanguageOption(String language, String image, String languageCode) {
+  Widget _buildLanguageOption(String language, String languageCode) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final appThemeProvider = Provider.of<AppThemeProvider>(context, listen: false); // Updated
     final isSelected = localeProvider.locale.languageCode == languageCode;
@@ -97,7 +95,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
                   ),
                 ),
-                SvgPicture.string(image)
               ],
             ),
 
@@ -343,10 +340,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             padding: EdgeInsets.only(
               left: 25,
               right: 25,
-              top: 25,
-              bottom: 25 +
-                  kBottomNavigationBarHeight +
-                  MediaQuery.of(context).padding.bottom,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
