@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -22,11 +24,62 @@ class FriendRequestsScreen extends StatelessWidget {
 
   bool get _isSmallScreen => 1.sw < 400;
 
+  // ADD THIS METHOD - Same as in UserDetailScreen
+  ImageProvider? _getProfileImage(dynamic user) {
+    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
+      try {
+        print('🖼️ [FriendRequests] Loading profile image from base64 (length: ${user.profileImageBase64!.length})');
+        final bytes = base64Decode(user.profileImageBase64!);
+        return MemoryImage(bytes);
+      } catch (e) {
+        print('❌ [FriendRequests] Error decoding base64 image: $e');
+      }
+    }
+    return null;
+  }
 
+  // UPDATE THIS METHOD to accept context and user parameters
+  Widget _buildEnhancedProfileImage({
+    required BuildContext context,
+    required dynamic user,
+    double? size,
+  }) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final screenSize = _isSmallScreen;
+    final imageProvider = _getProfileImage(user);
 
+    final radius = size ?? (screenSize ? 60.w : 80.w);
 
-
-
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 8.w,
+            spreadRadius: 1.w,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: Colors.white,
+        backgroundImage: imageProvider,
+        child: imageProvider == null
+            ? Icon(
+          Icons.person,
+          size: radius * 0.6,
+          color: Colors.grey.shade400,
+        )
+            : null,
+      ),
+    );
+  }
 
   Widget _buildEnhancedLoadingState(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
@@ -237,20 +290,8 @@ class FriendRequestsScreen extends StatelessWidget {
     final requestId = request.id;
     final senderId = request['senderId'];
 
-    ImageProvider? _getCachedImageProvider() {
-      try {
-        final exploreCubit = context.read<ExploreCubit>();
-        return exploreCubit.getCachedImageProvider(user);
-      } catch (e) {
-        return null;
-      }
-    }
-
-    ImageProvider? _cachedImageProvider;
-    final imageProvider = _getCachedImageProvider();
-
-
-
+    // REMOVE the old _getCachedImageProvider function if it exists
+    // Use only _getProfileImage method above
 
     return Container(
       margin: EdgeInsets.symmetric(
@@ -272,13 +313,13 @@ class FriendRequestsScreen extends StatelessWidget {
         padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
         child: Column(
           children: [
-            // User Info Section
             Row(
               children: [
+                // FIXED: Pass context and user parameters
                 _buildEnhancedProfileImage(
-                  user.profileImageBase64,
+                  context: context,
+                  user: user,
                   size: screenSize ? 48.w : 60.w,
-                  isDarkMode: isDarkMode,
                 ),
                 SizedBox(width: screenSize ? 12.w : 16.w),
                 Expanded(
@@ -386,62 +427,6 @@ class FriendRequestsScreen extends StatelessWidget {
         ),
       ),
     ).animate().scale(duration: 500.ms).fadeIn();
-  }
-
-  Widget _buildEnhancedProfileImage(String? profileImagebase64,
-      {required double size, required bool isDarkMode, ImageProvider? imageProvider,}) {
-
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isDarkMode
-              ? AppColors.primaryColor.withOpacity(0.5)
-              : AppColors.primaryColor.withOpacity(0.3),
-          width: 3.w,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            blurRadius: 10.w,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: CircleAvatar(
-        radius: size,
-        backgroundColor: isDarkMode ? AppColors.darkSurface : Colors.white,
-        child: imageProvider != null
-            ? CircleAvatar(
-          radius: size - 2.w,
-          backgroundColor: isDarkMode ? AppColors.darkCard : Colors.grey.shade300,
-          backgroundImage: imageProvider,
-        )
-            : Container(
-          width: (size - 2.w) * 2,
-          height: (size - 2.w) * 2,
-          decoration: BoxDecoration(
-            gradient: isDarkMode
-                ? const LinearGradient(
-              colors: [AppColors.darkSurface, AppColors.darkCard],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            )
-                : const LinearGradient(
-              colors: [AppColors.primaryColor, AppColors.secondaryColor],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.person,
-            color: Colors.white,
-            size: size * 0.6,
-          ),
-        ),
-      ),
-    );
   }
 
   List<String> _getSkillsList(dynamic skillsData) {

@@ -58,7 +58,6 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     final screenSize = _isSmallScreen;
     final imageProvider = _getProfileImage(widget.user);
 
-    // Use the provided size or default to responsive size
     final radius = size ?? (screenSize ? 60.w : 80.w);
 
     return Container(
@@ -92,7 +91,6 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
   }
 
   ImageProvider? _getProfileImage(dynamic user) {
-    // Priority 1: Base64 image from database
     if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
       try {
         print('🖼️ [UserDetail] Loading profile image from base64 (length: ${user.profileImageBase64!.length})');
@@ -100,7 +98,6 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
         return MemoryImage(bytes);
       } catch (e) {
         print('❌ [UserDetail] Error decoding base64 image: $e');
-        // Fall back to URL if base64 fails
       }
     }
     return null;
@@ -376,7 +373,6 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // User Info
                   Center(
                     child: Column(
                       children: [
@@ -405,7 +401,6 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   ),
                   SizedBox(height: screenSize ? 24.h : 32.h),
 
-                  // Skills Sections
                   _buildSkillsSection(
                     AppLocalizations.of(context)!.translate('skills_i_have'),
                     _getSkillsList(widget.user.skillsList),
@@ -417,10 +412,8 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   ),
                   SizedBox(height: screenSize ? 24.h : 32.h),
 
-                  // Action Button
                   _buildActionButton(context),
 
-                  // Bottom padding for better scrolling
                   SizedBox(height: screenSize ? 16.h : 20.h),
                 ],
               ),

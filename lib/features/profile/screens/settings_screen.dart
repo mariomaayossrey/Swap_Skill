@@ -344,10 +344,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // App Settings Section
                 _buildSectionTitle('app_settings'),
 
-                // Dark Mode
                 _buildSettingItem(
                   icon: Icons.dark_mode,
                   titleKey: 'dark_mode',
