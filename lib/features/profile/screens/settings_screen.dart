@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -51,12 +50,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             _buildLanguageOption(
                 AppLocalizations.of(context)!.translate('english'),
-                'en'
+                'en',
+                'assets/images/america.png'
             ),
             SizedBox(height: 15.h),
             _buildLanguageOption(
                 AppLocalizations.of(context)!.translate('arabic'),
-                'ar'
+                'ar',
+                'assets/images/egypt.png'
             ),
           ],
         ),
@@ -64,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ).show();
   }
 
-  Widget _buildLanguageOption(String language, String languageCode) {
+  Widget _buildLanguageOption(String language, String languageCode, String flag) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final appThemeProvider = Provider.of<AppThemeProvider>(context, listen: false); // Updated
     final isSelected = localeProvider.locale.languageCode == languageCode;
@@ -86,6 +87,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Row(
               children: [
+                Image.asset(
+                  flag,
+                  width: 24,
+                  height: 24,
+                ),
+                SizedBox(width: 10.w),
                 Text(
                   language,
                   style: TextStyle(
@@ -101,7 +108,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           ],
         ),
-        
+
 
 
         value: languageCode,
@@ -226,51 +233,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return PopScope(
         canPop: false,
-      child: Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: appThemeProvider.isDarkMode ? AppColors.darkCard : Colors.white, // Updated
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ListTile(
-        leading: Container(
-          width: 45.w,
-          height: 45.h,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 12),
           decoration: BoxDecoration(
-            color: AppColors.primaryColor.withOpacity(0.1),
-            shape: BoxShape.circle,
+            color: appThemeProvider.isDarkMode ? AppColors.darkCard : Colors.white, // Updated
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-          child: Icon(icon, color: AppColors.primaryColor),
-        ),
-        title: Text(
-          AppLocalizations.of(context)!.translate(titleKey),
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-            color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
-            fontFamily: 'Tajawal',
+          child: ListTile(
+            leading: Container(
+              width: 45.w,
+              height: 45.h,
+              decoration: BoxDecoration(
+                color: AppColors.primaryColor.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: AppColors.primaryColor),
+            ),
+            title: Text(
+              AppLocalizations.of(context)!.translate(titleKey),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: appThemeProvider.isDarkMode ? AppColors.darkText : Colors.black87, // Updated
+                fontFamily: 'Tajawal',
+              ),
+            ),
+            subtitle: Text(
+              AppLocalizations.of(context)!.translate(subtitleKey),
+              style: TextStyle(
+                fontSize: 14,
+                color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey, // Updated
+                fontFamily: 'Tajawal',
+              ),
+            ),
+            trailing: trailing,
+            onTap: onTap,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           ),
-        ),
-        subtitle: Text(
-          AppLocalizations.of(context)!.translate(subtitleKey),
-          style: TextStyle(
-            fontSize: 14,
-            color: appThemeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey, // Updated
-            fontFamily: 'Tajawal',
-          ),
-        ),
-        trailing: trailing,
-        onTap: onTap,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      ),
-    ).animate().slideX(begin: 0.3, duration: 400.ms).fadeIn()
+        ).animate().slideX(begin: 0.3, duration: 400.ms).fadeIn()
     );
   }
 

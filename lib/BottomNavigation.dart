@@ -7,7 +7,8 @@ import 'package:swapskill/features/chat/screens/chat_list_screen.dart';
 import 'core/constants/colors.dart';
 import 'core/providers/theme_provider.dart';
 import 'features/explore/screens/explore_screen.dart';
-import 'features/home/screens/home_screen.dart';
+
+import 'features/home/presentation/screens/HomeScreen.dart';
 import 'features/profile/screens/settings_screen.dart';
 
 class BottomNavigation extends StatefulWidget {

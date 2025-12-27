@@ -1,4 +1,5 @@
-import 'package:swapskill/features/auth/models/user_model.dart';
+
+import '../../domain/entities/UserEntity.dart';
 
 abstract class HomeState {}
 
@@ -7,10 +8,10 @@ class HomeInitial extends HomeState {}
 class HomeLoading extends HomeState {}
 
 class HomeLoaded extends HomeState {
-  final UserModel user;
+  final UserEntity user;
+  final double scrollOffset;
 
-
-  HomeLoaded(this.user);
+  HomeLoaded(this.user, {this.scrollOffset = 0.0});
 }
 
 class HomeError extends HomeState {

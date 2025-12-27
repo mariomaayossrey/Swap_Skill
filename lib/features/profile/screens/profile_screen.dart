@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -50,6 +52,40 @@ class ProfileScreen extends StatelessWidget {
 
 class _ProfileScreenContent extends StatelessWidget {
   const _ProfileScreenContent();
+
+  void _removeProfilePicture(BuildContext context) async {
+    final userId = FirebaseAuth.instance.currentUser!.uid;
+    debugPrint('AUTH UID = $userId');
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(userId)
+          .update({
+        'profileImageBase64': null,
+      });
+      // Reload profile after removing picture
+      context.read<ProfileCubit>().loadProfile();
+    } catch (e) {
+      debugPrint('Error removing profile picture: $e');
+      _showErrorDialog(context, e.toString());
+    }
+  }
+
+  void _showRemovePhotoDialog(BuildContext context) {
+    AwesomeDialog(
+      context: context,
+      dialogType: DialogType.question,
+      animType: AnimType.scale,
+      title: AppLocalizations.of(context)!.translate('remove_profile_picture'),
+      desc: AppLocalizations.of(context)!.translate('remove_photo_confirm'),
+      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
+      btnCancelColor: Colors.grey,
+      btnCancelOnPress: () {},
+      btnOkText: AppLocalizations.of(context)!.translate('remove'),
+      btnOkColor: Colors.red,
+      btnOkOnPress: () => _removeProfilePicture(context),
+    ).show();
+  }
 
   void _showErrorDialog(BuildContext context, String message) {
     AwesomeDialog(
@@ -363,34 +399,71 @@ class _ProfileScreenContent extends StatelessWidget {
     final imageProvider = _getProfileImage(user);
     final isSmallScreen = 1.sw < 400;
 
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 10.r,
-            spreadRadius: 1.r,
-            offset: const Offset(0, 3),
+    return Stack(
+        children:[
+          Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.15),
+                  blurRadius: 10.r,
+                  spreadRadius: 1.r,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: CircleAvatar(
+              radius: isSmallScreen ? 50.r : 60.r,
+              backgroundColor: Colors.white,
+              child: CircleAvatar(
+                radius: isSmallScreen ? 48.r : 58.r,
+                backgroundColor: Colors.grey.shade300,
+                backgroundImage: imageProvider,
+                child: imageProvider == null
+                    ? Icon(Icons.person,
+                    size: isSmallScreen ? 28.sp : 36.sp,
+                    color: Colors.grey.shade400
+                )
+                    : null,
+              ),
+            ),
           ),
-        ],
-      ),
-      child: CircleAvatar(
-        radius: isSmallScreen ? 50.r : 60.r,
-        backgroundColor: Colors.white,
-        child: CircleAvatar(
-          radius: isSmallScreen ? 48.r : 58.r,
-          backgroundColor: Colors.grey.shade300,
-          backgroundImage: imageProvider,
-          child: imageProvider == null
-              ? Icon(Icons.person,
-              size: isSmallScreen ? 28.sp : 36.sp,
-              color: Colors.grey.shade400
-          )
-              : null,
-        ),
-      ),
+          if (imageProvider != null)
+            Positioned(
+              top: 0,
+              right: 0,
+              child: Container(
+                width: 28.w,
+                height:28.h,
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white,
+                    width:1.5.w,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.2),
+                      blurRadius: 4.r,
+                      offset: const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.close,
+                    size: 10.sp,
+                    color: Colors.white,
+                  ),
+                  onPressed: () => _showRemovePhotoDialog(context),
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+        ]
     );
   }
 
@@ -563,7 +636,6 @@ class _ProfileScreenContent extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
@@ -596,15 +668,9 @@ class _ProfileScreenContent extends StatelessWidget {
                           ),
                         ),
                       ),
-
                       SizedBox(height: isSmallScreen ? 20.h : 24.h),
-
-                      // Stats cards
                       _buildStatsSection(user, context),
-
                       SizedBox(height: isSmallScreen ? 24.h : 28.h),
-
-                      // Profile details container
                       Container(
                         padding: EdgeInsets.all(isSmallScreen ? 16.w : 20.w),
                         decoration: BoxDecoration(
@@ -620,7 +686,6 @@ class _ProfileScreenContent extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
-                            // Email field
                             _buildProfileField(
                               context: context,
                               icon: Icons.email_outlined,

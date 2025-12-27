@@ -10,7 +10,6 @@ import 'package:swapskill/BottomNavigation.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/explore/screens/explore_screen.dart';
-import 'package:swapskill/features/home/screens/home_screen.dart';
 import '../../../core/providers/theme_provider.dart';
 import '../../auth/cubit/auth_state.dart';
 import '../cubit/chat_cubit.dart';
@@ -30,6 +29,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   String? currentUserId;
   final ScrollController _scrollController = ScrollController();
   double _scrollOffset = 0.0;
+  bool _isLoadingChat = false;
+
 
   @override
   void initState() {
@@ -48,7 +49,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final authState = context.read<AuthCubit>().state;
     if (authState is AuthAuthenticated) {
       currentUserId = authState.user.id;
-      context.read<ChatCubit>().loadChatRooms(currentUserId!);
+      context.read<ChatCubit>().loadChatRooms();
     }
   }
 
@@ -80,60 +81,60 @@ class _ChatListScreenState extends State<ChatListScreen> {
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-                  colors: [AppColors.darkSurface, AppColors.darkBackground],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
               : const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                    width: 80.r,
-                    height: 80.r,
-                    decoration: BoxDecoration(
-                      gradient: themeProvider.isDarkMode
-                          ? const LinearGradient(
-                              colors: [
-                                AppColors.darkCard,
-                                AppColors.darkSurface,
-                              ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            )
-                          : const LinearGradient(
-                              colors: [Colors.white, Color(0xFFE3F2FD)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                      borderRadius: BorderRadius.circular(20.r),
-                      boxShadow: [
-                        BoxShadow(
-                          color: (themeProvider.isDarkMode
-                              ? Colors.white.withOpacity(0.1)
-                              : Colors.white.withOpacity(0.3)),
-                          blurRadius: 15.r,
-                          spreadRadius: 2.r,
-                        ),
-                      ],
-                    ),
-                    child: Icon(
-                      Icons.chat_rounded,
-                      color: themeProvider.isDarkMode
-                          ? AppColors.darkText
-                          : AppColors.primaryColor,
-                      size: 40.sp,
-                    ),
+                width: 80.r,
+                height: 80.r,
+                decoration: BoxDecoration(
+                  gradient: themeProvider.isDarkMode
+                      ? const LinearGradient(
+                    colors: [
+                      AppColors.darkCard,
+                      AppColors.darkSurface,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   )
+                      : const LinearGradient(
+                    colors: [Colors.white, Color(0xFFE3F2FD)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(20.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: (themeProvider.isDarkMode
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.white.withOpacity(0.3)),
+                      blurRadius: 15.r,
+                      spreadRadius: 2.r,
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  Icons.chat_rounded,
+                  color: themeProvider.isDarkMode
+                      ? AppColors.darkText
+                      : AppColors.primaryColor,
+                  size: 40.sp,
+                ),
+              )
                   .animate(
-                    onPlay: (controller) => controller.repeat(reverse: true),
-                  )
+                onPlay: (controller) => controller.repeat(reverse: true),
+              )
                   .scale(duration: 1500.ms, curve: Curves.elasticOut),
               SizedBox(height: 30.h),
               Text(
@@ -178,15 +179,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-                  colors: [AppColors.darkSurface, AppColors.darkBackground],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          )
               : const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
         ),
         child: Center(
           child: Padding(
@@ -247,9 +248,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ElevatedButton(
                       onPressed: () {
                         if (currentUserId != null) {
-                          context.read<ChatCubit>().loadChatRooms(
-                            currentUserId!,
-                          );
+                          context.read<ChatCubit>().loadChatRooms();
                         }
                       },
                       style: ElevatedButton.styleFrom(
@@ -296,21 +295,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-                  colors: [
-                    AppColors.darkSurface.withOpacity(0.9),
-                    AppColors.darkBackground.withOpacity(0.7),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                )
+            colors: [
+              AppColors.darkSurface.withOpacity(0.9),
+              AppColors.darkBackground.withOpacity(0.7),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
               : LinearGradient(
-                  colors: [
-                    AppColors.primaryColor.withOpacity(0.9),
-                    AppColors.secondaryColor.withOpacity(0.7),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
+            colors: [
+              AppColors.primaryColor.withOpacity(0.9),
+              AppColors.secondaryColor.withOpacity(0.7),
+            ],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
           borderRadius: const BorderRadius.vertical(
             bottom: Radius.circular(30),
           ),
@@ -332,55 +331,55 @@ class _ChatListScreenState extends State<ChatListScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
 
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Messages',
-                          style: TextStyle(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText
-                                : Colors.white,
-                            fontSize: 28.sp,
-                            fontWeight: FontWeight.bold,
-                            shadows: [
-                              Shadow(
-                                color: Colors.black.withOpacity(0.1),
-                                blurRadius: 4.r,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Messages',
+                      style: TextStyle(
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText
+                            : Colors.white,
+                        fontSize: 28.sp,
+                        fontWeight: FontWeight.bold,
+                        shadows: [
+                          Shadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 4.r,
+                            offset: const Offset(0, 2),
                           ),
-                        ).animate().fadeIn(duration: 500.ms),
-                        SizedBox(width: 8.w),
-                        Container(
-                          decoration: BoxDecoration(
-                            color: (themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.2)
-                                : Colors.white.withOpacity(0.2)),
-                            borderRadius: BorderRadius.circular(15.r),
-                            border: Border.all(
-                              color: (themeProvider.isDarkMode
-                                  ? AppColors.darkText.withOpacity(0.3)
-                                  : Colors.white.withOpacity(0.3)),
-                            ),
-                          ),
-                          child: IconButton(
-                            icon: Icon(
-                              Icons.people_alt_rounded,
-                              color: themeProvider.isDarkMode
-                                  ? AppColors.darkText
-                                  : Colors.white,
-                              size: 20.sp,
-                            ),
-                            tooltip: 'All connected people',
-                            onPressed: _showAllConnectedPeople,
-                          ),
-                        ).animate().scale(duration: 600.ms),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ).animate().fadeIn(duration: 500.ms),
+                    SizedBox(width: 8.w),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: (themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.2)
+                            : Colors.white.withOpacity(0.2)),
+                        borderRadius: BorderRadius.circular(15.r),
+                        border: Border.all(
+                          color: (themeProvider.isDarkMode
+                              ? AppColors.darkText.withOpacity(0.3)
+                              : Colors.white.withOpacity(0.3)),
+                        ),
+                      ),
+                      child: IconButton(
+                        icon: Icon(
+                          Icons.people_alt_rounded,
+                          color: themeProvider.isDarkMode
+                              ? AppColors.darkText
+                              : Colors.white,
+                          size: 20.sp,
+                        ),
+                        tooltip: 'All connected people',
+                        onPressed: _showAllConnectedPeople,
+                      ),
+                    ).animate().scale(duration: 600.ms),
                   ],
                 ),
+              ],
+            ),
 
 
 
@@ -399,15 +398,15 @@ class _ChatListScreenState extends State<ChatListScreen> {
       decoration: BoxDecoration(
         gradient: themeProvider.isDarkMode
             ? LinearGradient(
-                colors: [AppColors.darkSurface, AppColors.darkBackground],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              )
+          colors: [AppColors.darkSurface, AppColors.darkBackground],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        )
             : const LinearGradient(
-                colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+          colors: [AppColors.primaryColor, AppColors.secondaryColor],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
       ),
       child: Center(
         child: Padding(
@@ -508,17 +507,17 @@ class _ChatListScreenState extends State<ChatListScreen> {
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-                  colors: [AppColors.darkSurface, AppColors.darkBackground],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: const [0.0, 0.8],
-                )
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: const [0.0, 0.8],
+          )
               : const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.0, 0.8],
-                ),
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            stops: [0.0, 0.8],
+          ),
         ),
         child: BlocConsumer<ChatCubit, ChatState>(
           listener: (context, state) {
@@ -578,6 +577,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate((context, index) {
           final chatRoom = chatRooms[index];
+
+          if (chatRoom.deletedFor?[currentUserId] == true) {
+            return const SizedBox();
+          }
+
           return Padding(
             padding: EdgeInsets.only(bottom: 16.h),
             child: _buildEnhancedChatListItem(
@@ -592,10 +596,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedChatListItem(
-    BuildContext context,
-    ChatRoom chatRoom,
-    String currentUserId,
-  ) {
+      BuildContext context,
+      ChatRoom chatRoom,
+      String currentUserId,
+      ) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final otherUser = _getOtherUser(chatRoom, currentUserId);
     final lastMessage = chatRoom.lastMessage?['text'] ?? 'Start a conversation';
@@ -675,11 +679,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
                               style: TextStyle(
                                 color: hasUnread
                                     ? (themeProvider.isDarkMode
-                                          ? AppColors.darkText
-                                          : AppColors.darkBlue)
+                                    ? AppColors.darkText
+                                    : AppColors.darkBlue)
                                     : (themeProvider.isDarkMode
-                                          ? AppColors.darkText.withOpacity(0.6)
-                                          : Colors.grey.shade600),
+                                    ? AppColors.darkText.withOpacity(0.6)
+                                    : Colors.grey.shade600),
                                 fontSize: 14.sp,
                                 fontWeight: hasUnread
                                     ? FontWeight.w600
@@ -748,10 +752,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _handleChatItemMenuSelection(
-    String value,
-    ChatRoom chatRoom,
-    ChatUser otherUser,
-  ) {
+      String value,
+      ChatRoom chatRoom,
+      ChatUser otherUser,
+      ) {
     switch (value) {
       case 'delete':
         _showDeleteConfirmation(chatRoom, otherUser);
@@ -827,8 +831,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   void _deleteChat(ChatRoom chatRoom) {
     try {
       if (currentUserId != null) {
-        // Call the cubit to delete the chat room
-        context.read<ChatCubit>().deleteChatRoom(chatRoom.id, currentUserId!);
+        context.read<ChatCubit>().deleteChatForMe(chatRoom.id);
+
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -878,32 +882,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedUnreadCounter(int count) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryColor, AppColors.secondaryColor],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(15.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withOpacity(0.3),
-            blurRadius: 8.r,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Text(
-        count > 99 ? '99+' : count.toString(),
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
+    return Badge.count(count: count,backgroundColor: AppColors.primaryColor,);
   }
 
   ImageProvider? _getProfileImage(dynamic user) {
@@ -920,10 +899,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedSkillSection(
-    String title,
-    List<String> skills,
-    AppThemeProvider themeProvider,
-  ) {
+      String title,
+      List<String> skills,
+      AppThemeProvider themeProvider,
+      ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -968,10 +947,10 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _showEnhancedUserProfile(
-    BuildContext context,
-    ChatUser user, [
-    ChatRoom? chatRoom,
-  ]) {
+      BuildContext context,
+      ChatUser user, [
+        ChatRoom? chatRoom,
+      ]) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
     final imageProvider = _getProfileImage(user);
 
@@ -1040,47 +1019,47 @@ class _ChatListScreenState extends State<ChatListScreen> {
                       child: ClipOval(
                         child: imageProvider != null
                             ? Image(
-                                image: imageProvider,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return Container(
-                                    decoration: const BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          AppColors.primaryColor,
-                                          AppColors.secondaryColor,
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(
-                                      Icons.person,
-                                      color: Colors.white,
-                                      size: 50,
-                                    ),
-                                  );
-                                },
-                              )
-                            : Container(
-                                decoration: const BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      AppColors.primaryColor,
-                                      AppColors.secondaryColor,
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  shape: BoxShape.circle,
+                          image: imageProvider,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    AppColors.primaryColor,
+                                    AppColors.secondaryColor,
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
-                                child: Icon(
-                                  Icons.person,
-                                  color: Colors.white,
-                                  size: 50,
-                                ),
+                                shape: BoxShape.circle,
                               ),
+                              child: Icon(
+                                Icons.person,
+                                color: Colors.white,
+                                size: 50,
+                              ),
+                            );
+                          },
+                        )
+                            : Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                AppColors.primaryColor,
+                                AppColors.secondaryColor,
+                              ],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.person,
+                            color: Colors.white,
+                            size: 50,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -1175,11 +1154,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             child: ElevatedButton(
                               onPressed: () {
                                 Navigator.pop(context);
-                                if (chatRoom != null) {
-                                  _navigateToChatScreen(context, chatRoom);
-                                } else {
-                                  _startChatWithPerson(user);
-                                }
+                                _startChatWithPerson(user);
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primaryColor,
@@ -1239,12 +1214,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
             child: ClipOval(
               child: imageProvider != null
                   ? Image(
-                      image: imageProvider,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) {
-                        return _buildDefaultAvatar(themeProvider);
-                      },
-                    )
+                image: imageProvider,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return _buildDefaultAvatar(themeProvider);
+                },
+              )
                   : _buildDefaultAvatar(themeProvider),
             ),
           ),
@@ -1279,39 +1254,23 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _navigateToChatScreen(BuildContext context, ChatRoom chatRoom) {
-    // Mark messages as read before navigating
-    if (currentUserId != null) {
-      context.read<ChatCubit>().markMessagesAsRead(chatRoom.id, currentUserId!);
-    }
+    // Get cubit reference before navigation to avoid context issues
+    final chatCubit = context.read<ChatCubit>();
 
     Navigator.push(
       context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => BlocProvider(
-          create: (context) => ChatCubit(ChatRepository()),
-          child: ChatScreen(chatRoom: chatRoom),
-        ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOutCubic;
-          var tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
-        },
+      MaterialPageRoute(
+        builder: (context) => ChatScreen(chatRoom: chatRoom),
       ),
     ).then((_) {
       // Refresh chat list when returning from chat screen
-      if (currentUserId != null) {
-        context.read<ChatCubit>().loadChatRooms(currentUserId!);
+      // Check if widget is still mounted before using setState or accessing context
+      if (mounted && currentUserId != null) {
+        chatCubit.loadChatRooms();
       }
     });
   }
+  String? _loadingPersonId;
 
   void _showAllConnectedPeople() {
     _showAllPeopleDialog();
@@ -1349,21 +1308,21 @@ class _ChatListScreenState extends State<ChatListScreen> {
                   decoration: BoxDecoration(
                     gradient: themeProvider.isDarkMode
                         ? LinearGradient(
-                            colors: [
-                              AppColors.darkSurface,
-                              AppColors.darkBackground,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          )
+                      colors: [
+                        AppColors.darkSurface,
+                        AppColors.darkBackground,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    )
                         : const LinearGradient(
-                            colors: [
-                              AppColors.primaryColor,
-                              AppColors.secondaryColor,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
+                      colors: [
+                        AppColors.primaryColor,
+                        AppColors.secondaryColor,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(30),
                     ),
@@ -1598,43 +1557,43 @@ class _ChatListScreenState extends State<ChatListScreen> {
           child: ClipOval(
             child: imageProvider != null
                 ? Image(
-                    image: imageProvider,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.primaryColor,
-                              AppColors.secondaryColor,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.person,
-                          color: Colors.white,
-                          size: 24.sp,
-                        ),
-                      );
-                    },
-                  )
-                : Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primaryColor,
-                          AppColors.secondaryColor,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      shape: BoxShape.circle,
+              image: imageProvider,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primaryColor,
+                        AppColors.secondaryColor,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    child: Icon(Icons.person, color: Colors.white, size: 24.sp),
+                    shape: BoxShape.circle,
                   ),
+                  child: Icon(
+                    Icons.person,
+                    color: Colors.white,
+                    size: 24.sp,
+                  ),
+                );
+              },
+            )
+                : Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primaryColor,
+                    AppColors.secondaryColor,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.person, color: Colors.white, size: 24.sp),
+            ),
           ),
         ),
         title: Text(
@@ -1656,7 +1615,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
             fontSize: 12.sp,
           ),
         ),
-        trailing: Container(
+        trailing: _isLoadingChat && person.id == _loadingPersonId
+            ? SizedBox(
+          width: 20.r,
+          height: 20.r,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.r,
+            color: AppColors.primaryColor,
+          ),
+        )
+            : Container(
           width: 10.r,
           height: 10.r,
           decoration: BoxDecoration(
@@ -1665,6 +1633,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
         ),
         onTap: () {
+          _loadingPersonId = person.id;
           Navigator.pop(context); // Close the dialog first
           _startChatWithPerson(person);
         },
@@ -1710,17 +1679,72 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   Future<void> _startChatWithPerson(ChatUser person) async {
     try {
+      if (_isLoadingChat) return;
+
+      setState(() {
+        _isLoadingChat = true;
+        _loadingPersonId = person.id;
+      });
+
+      print('🚀 Getting or creating chat room with ${person.name} (${person.id})');
+
+      // Get current user ID
+      final authState = context.read<AuthCubit>().state;
+      final currentUserId = authState is AuthAuthenticated ? authState.user.id : null;
+
+      if (currentUserId == null) {
+        throw Exception('User not authenticated');
+      }
+
+      // Use getOrCreateChatRoom - it checks Firestore directly
+      // If room exists, it returns the existing roomId (no creation)
+      // If room doesn't exist, it creates a new room
       final chatCubit = context.read<ChatCubit>();
       final chatRoom = await chatCubit.getOrCreateChatRoom(person.id);
 
-      if (chatRoom != null) {
-        _navigateToChatScreen(context, chatRoom);
-      } else {
-        _showErrorSnackBar(context, 'Failed to start chat with ${person.name}');
+      if (chatRoom == null) {
+        throw Exception('Failed to get or create chat room');
       }
-    } catch (e) {
-      _showErrorSnackBar(context, 'Error: $e');
+
+      print('✅ Chat room ready: ${chatRoom.id}');
+
+      setState(() {
+        _isLoadingChat = false;
+        _loadingPersonId = null;
+      });
+
+      // Reload chat rooms - the stream will automatically update the UI
+      // If it's a new room, it will appear. If it's existing, the list will refresh
+      chatCubit.loadChatRooms();
+
+      // Don't navigate - just get/create the room and let it appear in the chat list
+      // User can click on the room to navigate to chat screen
+
+    } catch (e, stackTrace) {
+      print('❌ Error getting/creating chat room: $e');
+      print('Stack trace: $stackTrace');
+
+      setState(() {
+        _isLoadingChat = false;
+        _loadingPersonId = null;
+      });
+
+      _showErrorSnackBar(context, 'Failed to get or create chat room. Please try again.');
     }
+  }
+
+  Future<Map<String, dynamic>> _getCurrentUserData() async {
+    final authState = context.read<AuthCubit>().state;
+    if (authState is AuthAuthenticated) {
+      return {
+        'id': authState.user.id,
+        'name': authState.user.username ?? 'Current User',
+        'email': authState.user.email ?? '',
+        'isOnline': true,
+        'lastSeen': DateTime.now(),
+      };
+    }
+    return {};
   }
 
   void _showErrorSnackBar(BuildContext context, String message) {
@@ -1819,7 +1843,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
   ChatUser _getOtherUser(ChatRoom chatRoom, String currentUserId) {
     try {
       final otherUserId = chatRoom.getOtherUserId(currentUserId);
-      final userData = chatRoom.participantData[otherUserId] ?? {};
+      final rawUserData = chatRoom.participantData[otherUserId];
+
+      // Convert to Map<String, dynamic> to avoid type casting issues
+      final userData = rawUserData != null
+          ? Map<String, dynamic>.from(rawUserData as Map)
+          : <String, dynamic>{};
 
       final user = ChatUser.fromFirestore(userData, otherUserId);
       print('👤 Loaded user: ${user.name}  - Online: ${user.isOnline}');
@@ -1830,11 +1859,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
         id: 'unknown',
         name: 'Unknown User',
         email: '',
-        skillsToTeach: [],
-        skillsToLearn: [],
-        city: null,
-        lastSeen: null,
-        isOnline: false,
       );
     }
   }

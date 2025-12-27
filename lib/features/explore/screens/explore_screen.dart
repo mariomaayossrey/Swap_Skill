@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,6 +24,10 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
   double _scrollOffset = 0.0;
   bool _isRefreshing = false;
   bool _isFirstLoad = true;
+  // Keep a local cached pending requests count so the badge doesn't depend on
+  // FriendRequestsScreen state. We'll refresh this on init and when returning
+  // from the requests screen or when a request is sent/cancelled.
+  int _pendingRequestsCount = 0;
 
   @override
   void initState() {
@@ -42,6 +43,8 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
         } catch (e) {
           print('ExploreCubit not found: $e');
         }
+        // load pending requests count on first frame
+        _loadPendingRequestsCount();
         _isFirstLoad = false;
       }
     });
@@ -91,6 +94,16 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
     setState(() {
       _isRefreshing = false;
     });
+  }
+
+  Future<void> _loadPendingRequestsCount() async {
+    try {
+      final cubit = context.read<ExploreCubit>();
+      final count = await cubit.getPendingRequestsCount();
+      if (mounted) setState(() => _pendingRequestsCount = count);
+    } catch (e) {
+      // ignore and keep 0
+    }
   }
 
   // Check for small screens
@@ -546,70 +559,94 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
     final screenSize = _isSmallScreen;
 
     return BlocBuilder<ExploreCubit, ExploreState>(
-      builder: (context, state) {
-        return FutureBuilder<int>(
-          future: _getPendingRequestsCount(context),
-          builder: (context, snapshot) {
-            final pendingCount = snapshot.data ?? 0;
-            final hasNotifications = pendingCount > 0;
+        builder: (context, state) {
+          // Use the locally cached pending count so the badge isn't tightly
+          // coupled with the FriendRequestsScreen.
+          final pendingCount = _pendingRequestsCount;
 
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  decoration: BoxDecoration(
-                    color: themeProvider.isDarkMode
-                        ? AppColors.darkText.withOpacity(0.2)
-                        : Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
-                    border: Border.all(
-                      color: themeProvider.isDarkMode
-                          ? AppColors.darkText.withOpacity(0.3)
-                          : Colors.white.withOpacity(0.3),
-                    ),
-                  ),
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.person_add_alt_1,
-                      color: themeProvider.isDarkMode
-                          ? AppColors.darkText
-                          : Colors.white,
-                    ),
-                    iconSize: screenSize ? 20.w : 24.w,
-                    tooltip: AppLocalizations.of(context)!.translate('friend_requests'),
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const FriendRequestsScreen(),
-                        ),
-                      ).then((_) => _refreshData(forceRefresh: true));
-                    },
-                  ),
-                ).animate().scale(duration: 600.ms),
 
-                if (hasNotifications)
-                  NotificationBadge(
-                    count: pendingCount,
-                    size: screenSize ? 12.w : 16.w,
-                    right: -4,
-                    top: -4,
-                  ),
-              ],
+          if (pendingCount == 0) {
+            return Container(
+              decoration: BoxDecoration(
+                color: themeProvider.isDarkMode
+                    ? AppColors.darkText.withOpacity(0.2)
+                    : Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
+                border: Border.all(
+                  color: themeProvider.isDarkMode
+                      ? AppColors.darkText.withOpacity(0.3)
+                      : Colors.white.withOpacity(0.3),
+                ),
+              ),
+              child: IconButton(
+                icon: Icon(
+                  Icons.person_add_alt_1,
+                  color: themeProvider.isDarkMode
+                      ? AppColors.darkText
+                      : Colors.white,
+                ),
+                iconSize: screenSize ? 20.w : 24.w,
+                tooltip: AppLocalizations.of(context)!.translate(
+                    'friend_requests'),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const FriendRequestsScreen(),
+                    ),
+                  ).then((_) {
+                    // refresh list and the pending count when returning
+                    _refreshData(forceRefresh: true);
+                    _loadPendingRequestsCount();
+                  });
+                },
+              ).animate().scale(duration: 600.ms),
             );
-          },
-        );
-      },
-    );
-  }
+          }
 
-  Future<int> _getPendingRequestsCount(BuildContext context) async {
-    try {
-      final cubit = context.read<ExploreCubit>();
-      return await cubit.getPendingRequestsCount();
-    } catch (e) {
-      return 0;
-    }
+          else {
+            return Badge.count(
+              count: pendingCount,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: themeProvider.isDarkMode
+                      ? AppColors.darkText.withOpacity(0.2)
+                      : Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
+                  border: Border.all(
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText.withOpacity(0.3)
+                        : Colors.white.withOpacity(0.3),
+                  ),
+                ),
+                child: IconButton(
+                  icon: Icon(
+                    Icons.person_add_alt_1,
+                    color: themeProvider.isDarkMode
+                        ? AppColors.darkText
+                        : Colors.white,
+                  ),
+                  iconSize: screenSize ? 20.w : 24.w,
+                  tooltip: AppLocalizations.of(context)!.translate(
+                      'friend_requests'),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const FriendRequestsScreen(),
+                      ),
+                    ).then((_) {
+                      // refresh list and the pending count when returning
+                      _refreshData(forceRefresh: true);
+                      _loadPendingRequestsCount();
+                    });
+                  },
+                ).animate().scale(duration: 600.ms),
+              ),);
+          }
+        }
+    );
+
   }
 
   Widget _buildRefreshIndicator(Widget child) {
@@ -918,6 +955,9 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
         'isPending': true,
       });
     });
+    // also inform the parent ExploreScreen to refresh the pending count
+    final parent = context.findAncestorStateOfType<_ExploreScreenState>();
+    parent?._loadPendingRequestsCount();
   }
 
   void _navigateToUserDetails() {
@@ -969,9 +1009,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                           Text(
                             widget.user?.username ?? 'Unknown User',
                             style: TextStyle(
-                              color: themeProvider.isDarkMode
-                                  ? AppColors.darkText
-                                  : AppColors.darkBlue,
+                              color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                               fontSize: screenSize ? 13.sp : 14.sp,
                               fontWeight: FontWeight.w600,
                               fontFamily: 'Tajawal',
@@ -1003,11 +1041,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
 
                     final data = snapshot.data;
                     if (data == null) {
-                      return _buildStatusButton(
-                        context,
-                        'Error',
-                        Colors.red,
-                      );
+                      return _buildStatusButton(context, 'Error', Colors.red);
                     }
 
                     final isConnected = data['isConnected'] ?? false;
@@ -1022,10 +1056,68 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                     }
 
                     if (isPending) {
-                      return _buildStatusButton(
-                        context,
-                        AppLocalizations.of(context)!.translate('pending'),
-                        Colors.orange,
+                      return Row(
+                        children: [
+                          Expanded(
+                            child: _buildStatusButton(
+                              context,
+                              AppLocalizations.of(context)!.translate('pending'),
+                              Colors.orange,
+                            ),
+                          ),
+                          SizedBox(width: screenSize ? 8.w : 12.w),
+                          SizedBox(
+                            height: screenSize ? 40.h : 48.h,
+                            child: OutlinedButton(
+                              onPressed: () async {
+                                final cubit = context.read<ExploreCubit>();
+                                try {
+                                  await cubit.cancelFriendRequest(widget.user.id);
+                                  setState(() {
+                                    _connectionStatusFuture = Future.value({
+                                      'isConnected': false,
+                                      'isPending': false,
+                                    });
+                                  });
+                                  // update parent's pending count as well
+                                  final parent = context.findAncestorStateOfType<_ExploreScreenState>();
+                                  parent?._loadPendingRequestsCount();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Cancel Order successful'),
+                                      backgroundColor: AppColors.primaryColor,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                } catch (e) {
+                                  debugPrint('Failed to cancel friend request: $e');
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Failed to cancel'),
+                                      backgroundColor: Colors.red,
+                                      behavior: SnackBarBehavior.floating,
+                                    ),
+                                  );
+                                }
+                              },
+                              style: OutlinedButton.styleFrom(
+                                side: BorderSide(color: Colors.red.withOpacity(0.8)),
+                                foregroundColor: Colors.red,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
+                                ),
+                              ),
+                              child: Text(
+                                'Cancel Order',
+                                style: TextStyle(
+                                  fontSize: screenSize ? 12.sp : 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'Tajawal',
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       );
                     }
 
@@ -1147,6 +1239,9 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
               );
 
               _updateConnectionStatusAfterRequest();
+              // notify the ExploreScreen to refresh its pending count
+              final parent = context.findAncestorStateOfType<_ExploreScreenState>();
+              parent?._loadPendingRequestsCount();
             }
           } catch (e) {
             print('ExploreCubit not found: $e');
@@ -1251,3 +1346,6 @@ class NotificationDot extends StatelessWidget {
     );
   }
 }
+
+
+

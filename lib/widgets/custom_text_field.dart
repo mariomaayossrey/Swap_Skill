@@ -14,6 +14,9 @@ class CustomTextField extends StatelessWidget {
   final TextEditingController? controller;
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
+  final bool readOnly;
+  final bool enabled;
+
 
   const CustomTextField({
     super.key,
@@ -27,6 +30,8 @@ class CustomTextField extends StatelessWidget {
     this.controller,
     this.validator,
     this.onChanged,
+    this.enabled = true,
+    this.readOnly = false,
   });
 
   Color _getBackgroundColor(BuildContext context) {
@@ -80,6 +85,8 @@ class CustomTextField extends StatelessWidget {
         maxLines: maxLines,
         validator: validator,
         onChanged: onChanged,
+        readOnly: readOnly,
+        enabled: enabled,
         style: TextStyle(
           color: _getTextColor(context),
           fontSize: 16,

@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services") // Firebase plugin
+    id("com.google.gms.google-services")
 }
 
 android {
@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.swapskill"
-        minSdk = flutter.minSdkVersion
+        minSdk = flutter.minSdkVersion 
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
@@ -25,9 +25,9 @@ android {
         }
 
         getByName("release") {
-            isMinifyEnabled = true // ✅ Required for shrinkResources
-            isShrinkResources = true // ✅ Enable resource shrinking
-            signingConfig = signingConfigs.getByName("debug") // ✅ For testing only
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug") 
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
