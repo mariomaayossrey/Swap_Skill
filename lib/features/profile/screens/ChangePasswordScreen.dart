@@ -7,10 +7,12 @@ import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/styles.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
+import 'package:swapskill/features/auth/screens/login_screen.dart';
 import 'package:swapskill/widgets/custom_button.dart';
 import 'package:swapskill/widgets/custom_text_field.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
+
 
   const ChangePasswordScreen({
     super.key,
@@ -31,7 +33,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   bool _showPassword = false;
   bool _showOldPassword = false;
 
-  // Check for small screens
+  @override
+  void initState() {
+    super.initState();
+    _email.text = FirebaseAuth.instance.currentUser?.email ?? '';
+  }
+
   bool get _isSmallScreen => 1.sw < 400;
 
   Color _getTextColor(BuildContext context) {
@@ -133,7 +140,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       }
     }
   }
-
   void _showSuccessMessage() {
     setState(() {
       _isLoading = false;
@@ -143,7 +149,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       SnackBar(
         content: Text(
           AppLocalizations.of(context)!.translate('password_reset_success'),
-          style: TextStyle(fontFamily: 'Tajawal'),
+          style: const TextStyle(fontFamily: 'Tajawal'),
         ),
         backgroundColor: Colors.green,
         behavior: SnackBarBehavior.floating,
@@ -153,11 +159,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       ),
     );
 
-    // Navigate back to login after success
     Future.delayed(const Duration(seconds: 2), () {
-      Navigator.popUntil(context, (route) => route.isFirst);
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (context) => const LoginScreen(),
+        ),
+      );
     });
   }
+
+
+
 
   @override
   Widget build(BuildContext context) {
@@ -192,7 +205,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Back Button
                   Row(
                     children: [
                       Container(
@@ -264,10 +276,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     ),
                     child: Column(
                       children: [
+
                         CustomTextField(
                           label: AppLocalizations.of(context)!.translate('email'),
                           prefixIcon: Icons.email_outlined,
                           controller: _email,
+                          readOnly: true,
+                          enabled: false,
                         ),
                         SizedBox(height: screenSize ? 16.h : 20.h),
                         // Old Password (required for verification)

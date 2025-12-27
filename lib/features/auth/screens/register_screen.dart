@@ -393,9 +393,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is AuthLoading) {
-          _showLoadingDialog(context, AppLocalizations.of(context)!.translate('creating_account'));
-        } else if (state is AuthEmailVerificationSent) {
+         if (state is AuthEmailVerificationSent) {
           _dismissCurrentDialog();
           _showVerificationDialog(context, state.email);
         } else if (state is AuthError) {
@@ -404,7 +402,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }
       },
       child: Scaffold(
-        // Enable scrolling when keyboard is open
         resizeToAvoidBottomInset: true,
         body: Container(
           width: double.infinity,
@@ -432,7 +429,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   vertical: screenSize ? 16.h : 20.h,
                 ),
                 child: SingleChildScrollView(
-                  // Enable scrolling
                   physics: AlwaysScrollableScrollPhysics(),
                   child: Form(
                     key: _formKey,
@@ -469,7 +465,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                         SizedBox(height: screenSize ? 10.h : 15.h),
 
-                        // Logo
                         Image.asset(
                           'assets/images/Logo_removeback.png',
                           width: screenSize ? 100.w : 140.w,
@@ -514,7 +509,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           ),
                           child: Column(
                             children: [
-                              // Name Field with keyboard navigation
                               Focus(
                                 focusNode: _nameFocusNode,
                                 child: Builder(
@@ -535,7 +529,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               SizedBox(height: screenSize ? 12.h : 16.h),
 
-                              // Email Field with keyboard navigation
                               Focus(
                                 focusNode: _emailFocusNode,
                                 child: Builder(
@@ -557,7 +550,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               SizedBox(height: screenSize ? 12.h : 16.h),
 
-                              // Password Field with keyboard navigation
                               Focus(
                                 focusNode: _passwordFocusNode,
                                 child: Builder(
@@ -591,7 +583,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               SizedBox(height: screenSize ? 12.h : 16.h),
 
-                              // Confirm Password Field with keyboard navigation
                               Focus(
                                 focusNode: _confirmPasswordFocusNode,
                                 child: Builder(
@@ -625,16 +616,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               ),
                               SizedBox(height: screenSize ? 24.h : 32.h),
 
-                              // Register Button
                               BlocBuilder<AuthCubit, AuthState>(
                                 builder: (context, state) {
                                   final isLoading = _isLoading(state);
+
                                   return CustomButton(
                                     text: AppLocalizations.of(context)!.translate('sign_up'),
                                     onPressed: isLoading
-                                        ? () {}
+                                        ? null
                                         : () {
-                                      // Validate form before submitting
                                       if (_validateForm()) {
                                         context.read<AuthCubit>().signUp(
                                           _emailController.text.trim(),
@@ -644,13 +634,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       }
                                     },
                                     isLoading: isLoading,
-                                  ).animate().scale(duration: 400.ms).fadeIn();
+                                  );
                                 },
                               ),
 
                               SizedBox(height: screenSize ? 16.h : 20.h),
 
-                              // Divider
                               Row(
                                 children: [
                                   Expanded(
@@ -681,7 +670,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                               SizedBox(height: screenSize ? 16.h : 20.h),
 
-                              // Google Sign In
                               BlocBuilder<AuthCubit, AuthState>(
                                 builder: (context, state) {
                                   final isLoading = state is AuthLoading && state.type == 'google';
