@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
@@ -51,12 +50,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             _buildLanguageOption(
                 AppLocalizations.of(context)!.translate('english'),
-                'en'
+                'en',
+              'assets/images/america.png'
             ),
             SizedBox(height: 15.h),
             _buildLanguageOption(
                 AppLocalizations.of(context)!.translate('arabic'),
-                'ar'
+                'ar',
+              'assets/images/egypt.png'
             ),
           ],
         ),
@@ -64,7 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ).show();
   }
 
-  Widget _buildLanguageOption(String language, String languageCode) {
+  Widget _buildLanguageOption(String language, String languageCode, String flag) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final appThemeProvider = Provider.of<AppThemeProvider>(context, listen: false); // Updated
     final isSelected = localeProvider.locale.languageCode == languageCode;
@@ -86,6 +87,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             Row(
               children: [
+                Image.asset(
+                  flag,
+                  width: 24,
+                  height: 24,
+                ),
+                SizedBox(width: 10.w),
                 Text(
                   language,
                   style: TextStyle(

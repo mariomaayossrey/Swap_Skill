@@ -36,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
   NavigatorState? _navigator;
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
+  bool _isLoadingDialogShowing = false;
 
   @override
   void initState() {
@@ -342,32 +343,42 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) async {
-        if (state is AuthLoading &&
-            (state.type == 'email')) {
-          _showLoadingDialog(
-            context,
-            AppLocalizations.of(context)!.translate(
-              state.type == 'email' ? 'signing_in' : 'connecting_google',
-            ),
-          );
-        } else if (state is AuthError) {
-          _dismissCurrentDialog();
 
-          final userFriendlyMessage = _getUserFriendlyErrorMessage(context, state.message);
+        if (state is AuthLoading && state.type == 'email') {
+          if (!_isLoadingDialogShowing) {
+            _isLoadingDialogShowing = true;
+
+          }
+        }
+
+        else if (state is AuthError) {
+          _dismissCurrentDialog();
+          _isLoadingDialogShowing = false;
+
+          final userFriendlyMessage =
+          _getUserFriendlyErrorMessage(context, state.message);
 
           if (state.message.contains('verify your email')) {
             _showEmailVerificationErrorDialog(context, userFriendlyMessage);
           } else {
             _showErrorDialog(context, userFriendlyMessage);
           }
-        } else if (state is AuthAuthenticated) {
+        }
+
+        else if (state is AuthAuthenticated) {
+          _dismissCurrentDialog();
+          _isLoadingDialogShowing = false;
+
           await _saveEmail();
           _showSuccessDialog(
             context,
             AppLocalizations.of(context)!.translate('login_success'),
           );
-        } else if (state is AuthUnauthenticated) {
+        }
+
+        else if (state is AuthUnauthenticated) {
           _dismissCurrentDialog();
+          _isLoadingDialogShowing = false;
         }
       },
       child: PopScope(

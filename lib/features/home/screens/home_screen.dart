@@ -631,7 +631,6 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
   final ScrollController _scrollController = ScrollController();
   double _scrollOffset = 0;
 
-  // Mobile-optimized responsive methods
   double _getMobileWidth(BuildContext context, {double percentage = 1.0}) {
     return MediaQuery.of(context).size.width * percentage;
   }
