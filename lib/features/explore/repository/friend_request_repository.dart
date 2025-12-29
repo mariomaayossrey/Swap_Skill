@@ -49,6 +49,24 @@ class FriendRequestRepository {
     return query.docs.isNotEmpty;
   }
 
+  /// Cancel (delete) any pending friend request documents from [senderId] to [receiverId].
+  Future<void> cancelFriendRequest({required String senderId, required String receiverId}) async {
+    final query = await firestore.collection('friend_requests')
+        .where('senderId', isEqualTo: senderId)
+        .where('receiverId', isEqualTo: receiverId)
+        .where('status', isEqualTo: 'pending')
+        .get();
+
+    for (final doc in query.docs) {
+      try {
+        await doc.reference.delete();
+      } catch (e) {
+        // ignore individual delete errors but log
+        print('Error deleting friend request ${doc.id}: $e');
+      }
+    }
+  }
+
   Future<UserModel> getUserById(String userId) async {
     final doc = await firestore.collection('users').doc(userId).get();
     if (!doc.exists) throw Exception('User not found');

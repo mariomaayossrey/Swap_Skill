@@ -189,6 +189,21 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
+  /// Cancel any pending friend request sent by the current user to [receiverId].
+  /// After cancelling, this refreshes the users list to update UI.
+  Future<void> cancelFriendRequest(String receiverId) async {
+    if (currentUserId == null) return;
+
+    try {
+      await friendRequestRepository.cancelFriendRequest(senderId: currentUserId!, receiverId: receiverId);
+      // Refresh users to update pending/connect state in UI
+      await loadUsers(forceRefresh: true);
+    } catch (e) {
+      debugPrint('Failed to cancel friend request: $e');
+      // Optionally emit an error state; keeping silent for UX
+    }
+  }
+
   Future<void> acceptFriendRequest(String requestId, String senderId, String receiverId) async {
     try {
       await friendRequestRepository.acceptFriendRequest(requestId, senderId, receiverId);
@@ -216,7 +231,7 @@ class ExploreCubit extends Cubit<ExploreState> {
       if (currentUser == null) return 0;
 
       final requestsSnapshot = await FirebaseFirestore.instance
-          .collection('friendRequests')
+          .collection('friend_requests')
           .where('receiverId', isEqualTo: currentUser.uid)
           .where('status', isEqualTo: 'pending')
           .get();
@@ -248,3 +263,4 @@ class ExploreCubit extends Cubit<ExploreState> {
   // Get image cache size for debugging
   int get imageCacheSize => _imageCache.length;
 }
+
