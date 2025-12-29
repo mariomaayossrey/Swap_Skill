@@ -161,25 +161,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
 
 
-  void _removeProfilePicture() async {
-    final userId = FirebaseAuth.instance.currentUser!.uid;
-    debugPrint('AUTH UID = $userId');
-    try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .update({
-        'profileImageBase64': null,
-      });
 
-      setState(() {
-        _selectedImage = null;
-        _profileImageBase64 = null;
-      });
-    } catch (e) {
-      debugPrint('Error removing profile picture: $e');
-    }
-  }
 
 
   void _showPermissionDeniedDialog(String permission) {
@@ -219,21 +201,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     ).show();
   }
 
-  void _showRemovePhotoDialog() {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.question,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('remove_profile_picture'),
-      desc: AppLocalizations.of(context)!.translate('remove_photo_confirm'),
-      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
-      btnCancelColor: Colors.grey,
-      btnCancelOnPress: () {},
-      btnOkText: AppLocalizations.of(context)!.translate('remove'),
-      btnOkColor: Colors.red,
-      btnOkOnPress: _removeProfilePicture,
-    ).show();
-  }
+
 
   void _showErrorDialog(String message) {
     AwesomeDialog(
@@ -682,7 +650,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     return Stack(
       children: [
-        // Profile Image Container
         Container(
           width: _isSmallScreen ? 100.r : 120.r,
           height: _isSmallScreen ? 100.r : 120.r,
@@ -752,40 +719,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
         ),
 
-        // Remove Button
-        if (imageProvider != null)
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Container(
-              width: _isSmallScreen ? 24.r : 28.r,
-              height: _isSmallScreen ? 24.r : 28.r,
-              decoration: BoxDecoration(
-                color: Colors.red,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white,
-                  width: _isSmallScreen ? 1.w : 1.5.w,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.2),
-                    blurRadius: 4.r,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: IconButton(
-                icon: Icon(
-                  Icons.close,
-                  size: _isSmallScreen ? 10.sp : 12.sp,
-                  color: Colors.white,
-                ),
-                onPressed: _showRemovePhotoDialog,
-                padding: EdgeInsets.zero,
-              ),
-            ),
-          ),
+
       ],
     );
   }

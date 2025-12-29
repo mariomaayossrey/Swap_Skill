@@ -215,11 +215,68 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
         }
 
         if (isPending) {
-          return _buildStatusButton(
-            context,
-            AppLocalizations.of(context)!.translate('pending'),
-            Colors.orange,
-            screenSize,
+          return Row(
+            children: [
+              Expanded(
+                child: _buildStatusButton(
+                  context,
+                  AppLocalizations.of(context)!.translate('pending'),
+                  Colors.orange,
+                  screenSize,
+                ),
+              ),
+              SizedBox(width: screenSize ? 8.w : 12.w),
+              SizedBox(
+                height: screenSize ? 44.h : 48.h,
+                child: OutlinedButton(
+                  onPressed: () async {
+                    try {
+                      final cubit = context.read<ExploreCubit>();
+                      await cubit.cancelFriendRequest(widget.user.id);
+
+                      setState(() {
+                        _connectionStatusFuture = Future.value({
+                          'isConnected': false,
+                          'isPending': false,
+                        });
+                      });
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Cancel Order successful'),
+                          backgroundColor: AppColors.primaryColor,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    } catch (e) {
+                      debugPrint('Failed to cancel friend request: $e');
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Failed to cancel'),
+                          backgroundColor: Colors.red,
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Colors.red.withOpacity(0.8)),
+                    foregroundColor: Colors.red,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(screenSize ? 12.r : 16.r),
+                    ),
+                  ),
+                  child: Text(
+                    'Cancel Order',
+                    style: TextStyle(
+                      fontSize: screenSize ? 14.sp : 16.sp,
+                      fontWeight: FontWeight.w600,
+                      fontFamily: 'Tajawal',
+                    ),
+                  ),
+                ),
+              ),
+            ],
           );
         }
 
@@ -424,3 +481,4 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     );
   }
 }
+

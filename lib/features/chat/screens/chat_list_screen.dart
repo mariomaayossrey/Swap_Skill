@@ -48,7 +48,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final authState = context.read<AuthCubit>().state;
     if (authState is AuthAuthenticated) {
       currentUserId = authState.user.id;
-      context.read<ChatCubit>().loadChatRooms(currentUserId!);
+      context.read<ChatCubit>().loadChatRooms();
     }
   }
 
@@ -247,9 +247,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                     ElevatedButton(
                       onPressed: () {
                         if (currentUserId != null) {
-                          context.read<ChatCubit>().loadChatRooms(
-                            currentUserId!,
-                          );
+                          context.read<ChatCubit>().loadChatRooms();
                         }
                       },
                       style: ElevatedButton.styleFrom(
@@ -578,6 +576,11 @@ class _ChatListScreenState extends State<ChatListScreen> {
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate((context, index) {
           final chatRoom = chatRooms[index];
+
+          if (chatRoom.deletedFor?[currentUserId] == true) {
+            return const SizedBox();
+          }
+
           return Padding(
             padding: EdgeInsets.only(bottom: 16.h),
             child: _buildEnhancedChatListItem(
@@ -827,8 +830,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   void _deleteChat(ChatRoom chatRoom) {
     try {
       if (currentUserId != null) {
-        // Call the cubit to delete the chat room
-        context.read<ChatCubit>().deleteChatRoom(chatRoom.id, currentUserId!);
+        context.read<ChatCubit>().deleteChatForMe(chatRoom.id);
+
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -878,32 +881,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   Widget _buildEnhancedUnreadCounter(int count) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primaryColor, AppColors.secondaryColor],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(15.r),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withOpacity(0.3),
-            blurRadius: 8.r,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Text(
-        count > 99 ? '99+' : count.toString(),
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
+    return Badge.count(count: count,backgroundColor: AppColors.primaryColor,);
   }
 
   ImageProvider? _getProfileImage(dynamic user) {
@@ -1175,11 +1153,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
                             child: ElevatedButton(
                               onPressed: () {
                                 Navigator.pop(context);
-                                if (chatRoom != null) {
-                                  _navigateToChatScreen(context, chatRoom);
-                                } else {
                                   _startChatWithPerson(user);
-                                }
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primaryColor,
@@ -1279,11 +1253,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _navigateToChatScreen(BuildContext context, ChatRoom chatRoom) {
-    // Mark messages as read before navigating
-    if (currentUserId != null) {
-      context.read<ChatCubit>().markMessagesAsRead(chatRoom.id, currentUserId!);
-    }
-
     Navigator.push(
       context,
       PageRouteBuilder(
@@ -1306,9 +1275,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
         },
       ),
     ).then((_) {
-      // Refresh chat list when returning from chat screen
       if (currentUserId != null) {
-        context.read<ChatCubit>().loadChatRooms(currentUserId!);
+        context.read<ChatCubit>().loadChatRooms();
       }
     });
   }
@@ -1713,11 +1681,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
       final chatCubit = context.read<ChatCubit>();
       final chatRoom = await chatCubit.getOrCreateChatRoom(person.id);
 
-      if (chatRoom != null) {
-        _navigateToChatScreen(context, chatRoom);
-      } else {
-        _showErrorSnackBar(context, 'Failed to start chat with ${person.name}');
-      }
     } catch (e) {
       _showErrorSnackBar(context, 'Error: $e');
     }
