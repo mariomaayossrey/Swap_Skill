@@ -52,6 +52,9 @@ class ChatCubit extends Cubit<ChatState> {
     );
   }
 
+  Future<ChatRoom?> getChatRoom(String roomId) async {
+    return await _chatRepository.getChatRoom(roomId);
+  }
   // =========================
   // Send message
   // =========================
@@ -88,8 +91,15 @@ class ChatCubit extends Cubit<ChatState> {
   // =========================
   Future<ChatRoom?> getOrCreateChatRoom(String otherUserId) async {
     try {
+      // Create chat room (or get existing one)
       final roomId = await _chatRepository.getOrCreateChatRoom(otherUserId);
-      return await _chatRepository.getChatRoom(roomId);
+
+      // Get the chat room details
+      final chatRoom = await _chatRepository.getChatRoom(roomId);
+
+      // The stream will automatically update the UI when the room is created/updated
+      // No need to manually update state here - let the stream handle it
+      return chatRoom;
     } catch (e) {
       emit(ChatError('Failed to get or create chat room: $e'));
       return null;

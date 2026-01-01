@@ -30,6 +30,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
   String? currentUserId;
   final ScrollController _scrollController = ScrollController();
   double _scrollOffset = 0.0;
+  bool _isLoadingChat = false;
+
 
   @override
   void initState() {
@@ -1253,33 +1255,23 @@ class _ChatListScreenState extends State<ChatListScreen> {
   }
 
   void _navigateToChatScreen(BuildContext context, ChatRoom chatRoom) {
+    // Get cubit reference before navigation to avoid context issues
+    final chatCubit = context.read<ChatCubit>();
+    
     Navigator.push(
       context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => BlocProvider(
-          create: (context) => ChatCubit(ChatRepository()),
-          child: ChatScreen(chatRoom: chatRoom),
-        ),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          const begin = Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOutCubic;
-          var tween = Tween(
-            begin: begin,
-            end: end,
-          ).chain(CurveTween(curve: curve));
-          return SlideTransition(
-            position: animation.drive(tween),
-            child: child,
-          );
-        },
+      MaterialPageRoute(
+        builder: (context) => ChatScreen(chatRoom: chatRoom),
       ),
     ).then((_) {
-      if (currentUserId != null) {
-        context.read<ChatCubit>().loadChatRooms();
+      // Refresh chat list when returning from chat screen
+      // Check if widget is still mounted before using setState or accessing context
+      if (mounted && currentUserId != null) {
+        chatCubit.loadChatRooms();
       }
     });
   }
+  String? _loadingPersonId;
 
   void _showAllConnectedPeople() {
     _showAllPeopleDialog();
@@ -1566,43 +1558,43 @@ class _ChatListScreenState extends State<ChatListScreen> {
           child: ClipOval(
             child: imageProvider != null
                 ? Image(
-                    image: imageProvider,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              AppColors.primaryColor,
-                              AppColors.secondaryColor,
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.person,
-                          color: Colors.white,
-                          size: 24.sp,
-                        ),
-                      );
-                    },
-                  )
-                : Container(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          AppColors.primaryColor,
-                          AppColors.secondaryColor,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      shape: BoxShape.circle,
+              image: imageProvider,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primaryColor,
+                        AppColors.secondaryColor,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
                     ),
-                    child: Icon(Icons.person, color: Colors.white, size: 24.sp),
+                    shape: BoxShape.circle,
                   ),
+                  child: Icon(
+                    Icons.person,
+                    color: Colors.white,
+                    size: 24.sp,
+                  ),
+                );
+              },
+            )
+                : Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.primaryColor,
+                    AppColors.secondaryColor,
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.person, color: Colors.white, size: 24.sp),
+            ),
           ),
         ),
         title: Text(
@@ -1624,7 +1616,16 @@ class _ChatListScreenState extends State<ChatListScreen> {
             fontSize: 12.sp,
           ),
         ),
-        trailing: Container(
+        trailing: _isLoadingChat && person.id == _loadingPersonId
+            ? SizedBox(
+          width: 20.r,
+          height: 20.r,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.r,
+            color: AppColors.primaryColor,
+          ),
+        )
+            : Container(
           width: 10.r,
           height: 10.r,
           decoration: BoxDecoration(
@@ -1633,6 +1634,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ),
         ),
         onTap: () {
+          _loadingPersonId = person.id;
           Navigator.pop(context); // Close the dialog first
           _startChatWithPerson(person);
         },
@@ -1678,12 +1680,72 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   Future<void> _startChatWithPerson(ChatUser person) async {
     try {
+      if (_isLoadingChat) return;
+
+      setState(() {
+        _isLoadingChat = true;
+        _loadingPersonId = person.id;
+      });
+
+      print('🚀 Getting or creating chat room with ${person.name} (${person.id})');
+
+      // Get current user ID
+      final authState = context.read<AuthCubit>().state;
+      final currentUserId = authState is AuthAuthenticated ? authState.user.id : null;
+
+      if (currentUserId == null) {
+        throw Exception('User not authenticated');
+      }
+
+      // Use getOrCreateChatRoom - it checks Firestore directly
+      // If room exists, it returns the existing roomId (no creation)
+      // If room doesn't exist, it creates a new room
       final chatCubit = context.read<ChatCubit>();
       final chatRoom = await chatCubit.getOrCreateChatRoom(person.id);
 
-    } catch (e) {
-      _showErrorSnackBar(context, 'Error: $e');
+      if (chatRoom == null) {
+        throw Exception('Failed to get or create chat room');
+      }
+
+      print('✅ Chat room ready: ${chatRoom.id}');
+
+      setState(() {
+        _isLoadingChat = false;
+        _loadingPersonId = null;
+      });
+
+      // Reload chat rooms - the stream will automatically update the UI
+      // If it's a new room, it will appear. If it's existing, the list will refresh
+      chatCubit.loadChatRooms();
+
+      // Don't navigate - just get/create the room and let it appear in the chat list
+      // User can click on the room to navigate to chat screen
+
+    } catch (e, stackTrace) {
+      print('❌ Error getting/creating chat room: $e');
+      print('Stack trace: $stackTrace');
+
+      setState(() {
+        _isLoadingChat = false;
+        _loadingPersonId = null;
+      });
+
+      _showErrorSnackBar(context, 'Failed to get or create chat room. Please try again.');
     }
+  }
+
+  Future<Map<String, dynamic>> _getCurrentUserData() async {
+    final authState = context.read<AuthCubit>().state;
+    if (authState is AuthAuthenticated) {
+      return {
+        'id': authState.user.id,
+        'name': authState.user.username ?? 'Current User',
+        'email': authState.user.email ?? '',
+        'isOnline': true,
+        'lastSeen': DateTime.now(),
+      };
+    }
+    return {};
   }
 
   void _showErrorSnackBar(BuildContext context, String message) {
@@ -1782,7 +1844,12 @@ class _ChatListScreenState extends State<ChatListScreen> {
   ChatUser _getOtherUser(ChatRoom chatRoom, String currentUserId) {
     try {
       final otherUserId = chatRoom.getOtherUserId(currentUserId);
-      final userData = chatRoom.participantData[otherUserId] ?? {};
+      final rawUserData = chatRoom.participantData[otherUserId];
+      
+      // Convert to Map<String, dynamic> to avoid type casting issues
+      final userData = rawUserData != null 
+          ? Map<String, dynamic>.from(rawUserData as Map)
+          : <String, dynamic>{};
 
       final user = ChatUser.fromFirestore(userData, otherUserId);
       print('👤 Loaded user: ${user.name}  - Online: ${user.isOnline}');
@@ -1793,11 +1860,6 @@ class _ChatListScreenState extends State<ChatListScreen> {
         id: 'unknown',
         name: 'Unknown User',
         email: '',
-        skillsToTeach: [],
-        skillsToLearn: [],
-        city: null,
-        lastSeen: null,
-        isOnline: false,
       );
     }
   }
