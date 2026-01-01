@@ -8,7 +8,6 @@ class ChatUser {
   final String? profileImageBase64;
   final List<String> skillsToTeach;
   final List<String> skillsToLearn;
-  final String? city;
   final DateTime? lastSeen;
   final bool isOnline;
 
@@ -19,7 +18,6 @@ class ChatUser {
     this.profileImageBase64,
     this.skillsToTeach = const [],
     this.skillsToLearn = const [],
-    this.city,
     this.lastSeen,
     this.isOnline = false,
   });
@@ -51,7 +49,6 @@ class ChatUser {
       profileImageBase64: data['profileImageBase64'],
       skillsToTeach: List<String>.from(data['skillsToTeach'] ?? data['skills'] ?? []),
       skillsToLearn: List<String>.from(data['skillsToLearn'] ?? data['desiredSkills'] ?? []),
-      city: data['city'],
       lastSeen: lastSeen,
       isOnline: data['isOnline'] ?? false,
     );
@@ -64,7 +61,6 @@ class ChatUser {
       'profileImageBase64': profileImageBase64,
       'skillsToTeach': skillsToTeach,
       'skillsToLearn': skillsToLearn,
-      'city': city,
       'lastSeen': lastSeen != null ? Timestamp.fromDate(lastSeen!) : null,
       'isOnline': isOnline,
     };

@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io';
+// removed unused import
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,9 +27,16 @@ class _ChatScreenState extends State<ChatScreen> {
   final ScrollController _scrollController = ScrollController();
   final FocusNode _focusNode = FocusNode();
   bool _isTyping = false;
-  bool _showScrollToBottom = false;
-  bool _userScrolled = false;
-  double _lastScrollPosition = 0;
+    bool _showScrollToBottom = false;
+    bool _userScrolled = false;
+    double _lastScrollPosition = 0;
+    // Local cache of messages to preserve UI across transient cubit states
+    List<Message> _messagesCache = [];
+
+    // Helper to apply opacity without using the deprecated withOpacity API
+    Color _withOpacity(Color color, double opacity) {
+    return color.withAlpha((opacity * 255).round().clamp(0, 255));
+    }
 
   @override
   void initState() {
@@ -109,13 +116,17 @@ class _ChatScreenState extends State<ChatScreen> {
         profileImageBase64: null,
         skillsToTeach: [],
         skillsToLearn: [],
-        city: null,
         lastSeen: null,
         isOnline: false,
       );
     }
 
-    final userData = widget.chatRoom.participantData[otherUserId] ?? {};
+    final rawUserData = widget.chatRoom.participantData[otherUserId];
+    // Convert to Map<String, dynamic> to avoid type casting issues
+    final userData = rawUserData != null 
+        ? Map<String, dynamic>.from(rawUserData as Map)
+        : <String, dynamic>{};
+    
     return ChatUser.fromFirestore(userData, otherUserId);
   }
 
@@ -162,15 +173,15 @@ class _ChatScreenState extends State<ChatScreen> {
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-            colors: [AppColors.darkSurface, AppColors.darkBackground],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          )
-              : const LinearGradient(
-            colors: [AppColors.primaryColor, AppColors.secondaryColor],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+                  colors: [_withOpacity(AppColors.darkSurface, 1.0), _withOpacity(AppColors.darkBackground, 1.0)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : LinearGradient(
+                  colors: [_withOpacity(AppColors.primaryColor, 1.0), _withOpacity(AppColors.secondaryColor, 1.0)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
         ),
         child: Center(
           child: Column(
@@ -182,19 +193,19 @@ class _ChatScreenState extends State<ChatScreen> {
                 decoration: BoxDecoration(
                   gradient: themeProvider.isDarkMode
                       ? const LinearGradient(
-                    colors: [AppColors.darkCard, AppColors.darkSurface],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
+                          colors: [AppColors.darkCard, AppColors.darkSurface],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
                       : const LinearGradient(
-                    colors: [Colors.white, Color(0xFFE3F2FD)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                          colors: [Colors.white, Color(0xFFE3F2FD)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: [
                     BoxShadow(
-                      color: (themeProvider.isDarkMode ? Colors.white.withOpacity(0.1) : Colors.white.withOpacity(0.3)),
+                      color: _withOpacity(themeProvider.isDarkMode ? Colors.white : Colors.white, themeProvider.isDarkMode ? 0.1 : 0.3),
                       blurRadius: 15,
                       spreadRadius: 2,
                     ),
@@ -221,9 +232,9 @@ class _ChatScreenState extends State<ChatScreen> {
               SizedBox(
                 width: 200,
                 child: LinearProgressIndicator(
-                  backgroundColor: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                  backgroundColor: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.white, 0.2),
                   valueColor: AlwaysStoppedAnimation<Color>(
-                      themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : Colors.white.withOpacity(0.8)),
+                      _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.white, 0.8)),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -245,17 +256,15 @@ class _ChatScreenState extends State<ChatScreen> {
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-            colors: [AppColors.darkSurface, AppColors.darkBackground],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: const [0.0, 0.8],
-          )
-              : const LinearGradient(
-            colors: [AppColors.primaryColor, AppColors.secondaryColor],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            stops: [0.0, 0.8],
-          ),
+                  colors: [_withOpacity(AppColors.darkSurface, 0.9), _withOpacity(AppColors.darkBackground, 0.7)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : LinearGradient(
+                  colors: [_withOpacity(AppColors.primaryColor, 0.9), _withOpacity(AppColors.secondaryColor, 0.7)],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
         ),
         child: Column(
           children: [
@@ -266,35 +275,36 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(30),
+                    color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(30),
+                    ),
                   ),
-                ),
                 child: BlocConsumer<ChatCubit, ChatState>(
                   listener: (context, state) {
                     // Only auto-scroll to bottom when new messages arrive
                     // AND user hasn't manually scrolled up
-                    if (state is MessagesLoaded &&
-                        state.roomId == widget.chatRoom.id &&
-                        !_userScrolled) {
-                      WidgetsBinding.instance.addPostFrameCallback((_) {
-                        _scrollToBottom();
+                    if (state is MessagesLoaded && state.roomId == widget.chatRoom.id) {
+                      // update local cache and optionally auto-scroll
+                      setState(() {
+                        _messagesCache = state.messages;
                       });
+                      if (!_userScrolled) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _scrollToBottom();
+                        });
+                      }
                     }
                   },
                   builder: (context, state) {
-                    if (state is ChatLoading) {
+                    // Show loading state only when explicitly loading and we don't have cached messages yet
+                    if (state is ChatLoading && _messagesCache.isEmpty) {
                       return _buildEnhancedLoadingState();
                     }
 
-                    List<Message> messages = [];
-
-                    if (state is MessagesLoaded && state.roomId == widget.chatRoom.id) {
-                      messages = state.messages;
-                    }
-
-                    return _buildMessageContent(messages, otherUser);
+                    // Use local cached messages so transient states (e.g., MessageSending)
+                    // don't clear the UI
+                    return _buildMessageContent(_messagesCache, otherUser);
                   },
                 ),
               ),
@@ -335,21 +345,21 @@ class _ChatScreenState extends State<ChatScreen> {
       decoration: BoxDecoration(
         gradient: themeProvider.isDarkMode
             ? LinearGradient(
-          colors: [AppColors.darkSurface.withOpacity(0.9), AppColors.darkBackground.withOpacity(0.7)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        )
+                colors: [_withOpacity(AppColors.darkSurface, 0.9), _withOpacity(AppColors.darkBackground, 0.7)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              )
             : LinearGradient(
-          colors: [AppColors.primaryColor.withOpacity(0.9), AppColors.secondaryColor.withOpacity(0.7)],
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-        ),
+                colors: [_withOpacity(AppColors.primaryColor, 0.9), _withOpacity(AppColors.secondaryColor, 0.7)],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
         borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(30),
         ),
         boxShadow: [
           BoxShadow(
-            color: (themeProvider.isDarkMode ? AppColors.darkSurface.withOpacity(0.3) : AppColors.primaryColor.withOpacity(0.3)),
+            color: themeProvider.isDarkMode ? _withOpacity(AppColors.darkSurface, 0.3) : _withOpacity(AppColors.primaryColor, 0.3),
             blurRadius: 20,
             offset: const Offset(0, 10),
           ),
@@ -364,10 +374,10 @@ class _ChatScreenState extends State<ChatScreen> {
               // Back Button
               Container(
                 decoration: BoxDecoration(
-                  color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                  color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.white, 0.2),
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(
-                      color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))),
+                      color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.white, 0.3)),
                 ),
                 child: IconButton(
                   icon: Icon(Icons.arrow_back_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white),
@@ -387,12 +397,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppColors.primaryColor.withOpacity(0.3),
+                          color: _withOpacity(AppColors.primaryColor, 0.3),
                           width: 3,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
+                            color: _withOpacity(Colors.black, 0.2),
                             blurRadius: 10,
                             offset: const Offset(0, 4),
                           ),
@@ -401,12 +411,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: ClipOval(
                         child: imageProvider != null
                             ? Image(
-                          image: imageProvider,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return _buildDefaultAvatar(themeProvider);
-                          },
-                        )
+                                image: imageProvider,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return _buildDefaultAvatar(themeProvider);
+                                },
+                              )
                             : _buildDefaultAvatar(themeProvider),
                       ),
                     ),
@@ -426,7 +436,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.green.withOpacity(0.5),
+                                color: _withOpacity(Colors.green, 0.5),
                                 blurRadius: 4,
                               ),
                             ],
@@ -458,7 +468,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       Text(
                         otherUser.statusText,
                         style: TextStyle(
-                          color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : Colors.white.withOpacity(0.8),
+                          color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.white, 0.8),
                           fontSize: 12,
                         ),
                       ),
@@ -472,10 +482,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 children: [
                   Container(
                     decoration: BoxDecoration(
-                      color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.2) : Colors.white.withOpacity(0.2)),
+                      color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.white, 0.2),
                       borderRadius: BorderRadius.circular(15),
                       border: Border.all(
-                          color: (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.white.withOpacity(0.3))),
+                          color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.white, 0.3)),
                     ),
                     child: IconButton(
                       icon: Icon(Icons.phone_rounded, color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white, size: 20),
@@ -492,8 +502,6 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildEnhancedMessageList(List<Message> messages, ChatUser otherUser) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-
     // إذا مفيش رسائل
     if (messages.isEmpty) {
       return _buildEnhancedEmptyState(otherUser);
@@ -521,7 +529,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 margin: const EdgeInsets.symmetric(vertical: 20),
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withOpacity(0.1),
+                color: _withOpacity(AppColors.primaryColor, 0.1),
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Text(
@@ -564,11 +572,11 @@ class _ChatScreenState extends State<ChatScreen> {
               Container(
                 width: 120,
                 height: 120,
-                decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withOpacity(0.1),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.primaryColor.withOpacity(0.2), width: 2),
-                ),
+                  decoration: BoxDecoration(
+                    color: _withOpacity(AppColors.primaryColor, 0.1),
+                    shape: BoxShape.circle,
+                      border: Border.all(color: _withOpacity(AppColors.primaryColor, 0.2), width: 2),
+                  ),
                 child: Icon(
                   Icons.chat_bubble_outline_rounded,
                   color: AppColors.primaryColor,
@@ -588,10 +596,10 @@ class _ChatScreenState extends State<ChatScreen> {
               Text(
                 'Send the first message to ${otherUser.name} and start\nyour skill exchange journey',
                 style: TextStyle(
-                  color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
-                  fontSize: 16,
-                  height: 1.5,
-                ),
+                    color: themeProvider.isDarkMode ? _withOpacity(AppColors.darkText, 0.6) : Colors.grey.shade600,
+                    fontSize: 16,
+                    height: 1.5,
+                  ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 30),
@@ -604,7 +612,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
+                        color: _withOpacity(Colors.black, 0.1),
                         blurRadius: 15,
                         offset: const Offset(0, 5),
                       ),
@@ -671,7 +679,7 @@ class _ChatScreenState extends State<ChatScreen> {
           BoxShadow(
             offset: const Offset(0, -2),
             blurRadius: 20,
-            color: Colors.black.withOpacity(0.1),
+            color: _withOpacity(Colors.black, 0.1),
           ),
         ],
         borderRadius: const BorderRadius.vertical(
@@ -687,11 +695,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 width: 50,
                 height: 50,
                 decoration: BoxDecoration(
-                  color: AppColors.primaryColor.withOpacity(0.1),
+                  color: _withOpacity(AppColors.primaryColor, 0.1),
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primaryColor.withOpacity(0.2),
+                      color: _withOpacity(AppColors.primaryColor, 0.2),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -717,13 +725,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     borderRadius: BorderRadius.circular(25),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: _withOpacity(Colors.black, 0.05),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
                     border: Border.all(
-                      color: AppColors.primaryColor.withOpacity(0.1),
+                      color: _withOpacity(AppColors.primaryColor, 0.1),
                     ),
                   ),
                   child: TextField(
@@ -732,7 +740,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     decoration: InputDecoration(
                       hintText: 'Type a message...',
                       hintStyle: TextStyle(
-                        color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.grey.shade500,
+                        color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.grey.shade500, 0.5),
                         fontSize: 16,
                       ),
                       border: InputBorder.none,
@@ -781,7 +789,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       boxShadow: hasText
                           ? [
                         BoxShadow(
-                          color: AppColors.primaryColor.withOpacity(0.3),
+                        color: _withOpacity(AppColors.primaryColor, 0.3),
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
@@ -802,7 +810,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         Icons.send_rounded,
                         color: hasText
                             ? Colors.white
-                            : (themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.5) : Colors.grey.shade500),
+                            : (themeProvider.isDarkMode ? _withOpacity(AppColors.darkText, 0.5) : Colors.grey.shade500),
                         size: 22,
                       ),
                       onPressed: (isSending || !hasText) ? null : _sendMessage,
@@ -851,7 +859,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.grey.shade300,
+                  color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.grey.shade300, 0.3),
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -910,7 +918,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    side: BorderSide(color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.grey.shade300),
+                    side: BorderSide(color: _withOpacity(themeProvider.isDarkMode ? AppColors.darkText : Colors.grey.shade300, 0.3)),
                   ),
                   child: Text('Cancel',
                       style: TextStyle(fontSize: 16, color: themeProvider.isDarkMode ? AppColors.darkText : null)),
@@ -940,9 +948,9 @@ class _ChatScreenState extends State<ChatScreen> {
           width: 70,
           height: 70,
           decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
+            color: _withOpacity(color, 0.1),
             shape: BoxShape.circle,
-            border: Border.all(color: color.withOpacity(0.2), width: 2),
+            border: Border.all(color: _withOpacity(color, 0.2), width: 2),
           ),
           child: IconButton(
             icon: Icon(icon, color: color, size: 28),
@@ -978,7 +986,7 @@ class _ChatScreenState extends State<ChatScreen> {
               borderRadius: BorderRadius.circular(30),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
+                  color: _withOpacity(Colors.black, 0.2),
                   blurRadius: 30,
                   offset: const Offset(0, 10),
                 ),
@@ -1013,7 +1021,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
+                            color: _withOpacity(Colors.black, 0.2),
                             blurRadius: 15,
                             offset: const Offset(0, 5),
                           ),
@@ -1022,41 +1030,41 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: ClipOval(
                         child: imageProvider != null
                             ? Image(
-                          image: imageProvider,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return Container(
-                              decoration: const BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.person,
-                                color: Colors.white,
-                                size: 50,
-                              ),
-                            );
-                          },
-                        )
+                                image: imageProvider,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.person,
+                                      color: Colors.white,
+                                      size: 50,
+                                    ),
+                                  );
+                                },
+                              )
                             : Container(
-                          decoration: const BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.person,
-                            color: Colors.white,
-                            size: 50,
-                          ),
-                        ),
+                                decoration: const BoxDecoration(
+                                  gradient: LinearGradient(
+                                    colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.person,
+                                  color: Colors.white,
+                                  size: 50,
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -1091,7 +1099,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           Text(
                             user.statusText,
                             style: TextStyle(
-                              color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
+                              color: themeProvider.isDarkMode ? _withOpacity(AppColors.darkText, 0.6) : Colors.grey.shade600,
                               fontSize: 14,
                             ),
                           ),
@@ -1233,3 +1241,16 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
