@@ -585,6 +585,8 @@ class __HomeContentState extends State<_HomeContent> {
 
   void _refreshDataIfNeeded() {
     final now = DateTime.now();
+    if (!mounted) return; // guard against calling after dispose
+
     if (!_isRefreshing &&
         (_lastRefreshTime == null ||
             now.difference(_lastRefreshTime!) > const Duration(seconds: 10))) {
@@ -593,8 +595,10 @@ class __HomeContentState extends State<_HomeContent> {
   }
 
   Future<void> _refreshData() async {
+    if (!mounted) return;
     if (_isRefreshing) return;
 
+    // mark refreshing only if still mounted
     setState(() {
       _isRefreshing = true;
     });
@@ -603,13 +607,16 @@ class __HomeContentState extends State<_HomeContent> {
 
     try {
       await context.read<HomeCubit>().fetchUserData();
+      if (!mounted) return; // don't update state if disposed while awaiting
       setState(() {
         _lastRefreshTime = DateTime.now();
       });
       print('✅ Home data refreshed successfully');
     } catch (e) {
+      // Still check mounted before logging or attempting UI updates
       print('❌ Error refreshing home data: $e');
     } finally {
+      if (!mounted) return;
       setState(() {
         _isRefreshing = false;
       });
@@ -683,6 +690,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
   }
 
   void _onScroll() {
+    if (!mounted) return;
     setState(() {
       _scrollOffset = _scrollController.offset;
     });
@@ -1103,7 +1111,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   color: Colors.white,
                   fontSize: _getMobileFontSize(context, baseSize: 22),
                   fontWeight: FontWeight.bold,
-                ),
+                )
               ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
               SizedBox(height: isSmallMobile ? 10 : 12),
               Text(
@@ -1112,7 +1120,7 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
                   color: Colors.white.withOpacity(0.8),
                   fontSize: _getMobileFontSize(context, baseSize: 14),
                   height: 1.4,
-                ),
+                )
               ).animate().slideX(begin: -0.5, duration: 600.ms).fadeIn(),
               SizedBox(height: isSmallMobile ? 15 : 18),
               Container(
