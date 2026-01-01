@@ -765,7 +765,6 @@ class __HomeContentBodyState extends State<_HomeContentBody> {
     );
   }
 
-  // UPDATED: Profile image with loading state for base64
   Widget _buildEnhancedProfileImageWithLoading({double? size}) {
     final screenWidth = _getScreenWidth(context);
     final isSmallMobile = _isSmallMobile(context);
