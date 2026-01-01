@@ -11,6 +11,7 @@ import '../cubit/chat_cubit.dart';
 import '../models/chat_room.dart';
 import '../models/message.dart';
 import '../models/chat_user.dart';
+import '../repository/chat_repository.dart';
 import '../widgets/message_bubble.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -63,6 +64,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _userScrolled = true;
       }
       _lastScrollPosition = currentScroll;
+      ChatRepository().markMessagesAsRead(widget.chatRoom.id);
     });
 
     // Typing detection
