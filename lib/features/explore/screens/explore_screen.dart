@@ -8,6 +8,8 @@ import 'package:swapskill/features/explore/widgets/search_filter_section.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import '../../../core/providers/theme_provider.dart';
+import '../../auth/cubit/auth_cubit.dart';
+import '../../auth/cubit/auth_state.dart';
 import 'friendrequestsscreen.dart';
 import 'user_detail_screen.dart';
 
@@ -39,6 +41,11 @@ class _ExploreScreenState extends State<ExploreScreen> with WidgetsBindingObserv
       if (_isFirstLoad) {
         try {
           final cubit = context.read<ExploreCubit>();
+          // Set current user ID from AuthCubit
+          final authState = context.read<AuthCubit>().state;
+          if (authState is AuthAuthenticated) {
+            cubit.setCurrentUser(authState.user.id);
+          }
           cubit.loadUsers();
         } catch (e) {
           print('ExploreCubit not found: $e');
@@ -1221,22 +1228,24 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
       width: double.infinity,
       height: screenSize ? 40.h : 48.h,
       child: ElevatedButton(
-        onPressed: () {
+        onPressed: () async {
           try {
             final cubit = context.read<ExploreCubit>();
             if (cubit != null && widget.user?.id != null) {
-              cubit.sendFriendRequest(widget.user.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                      AppLocalizations.of(context)!.translate('friend_request_sent')),
-                  backgroundColor: AppColors.primaryColor,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
+              await cubit.sendFriendRequest(widget.user.id);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                        AppLocalizations.of(context)!.translate('friend_request_sent')),
+                    backgroundColor: AppColors.primaryColor,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
+                    ),
                   ),
-                ),
-              );
+                );
+              }
 
               _updateConnectionStatusAfterRequest();
               // notify the ExploreScreen to refresh its pending count
@@ -1244,7 +1253,21 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
               parent?._loadPendingRequestsCount();
             }
           } catch (e) {
-            print('ExploreCubit not found: $e');
+            print('Error sending friend request: $e');
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    e.toString().replaceAll('Exception: ', ''),
+                  ),
+                  backgroundColor: Colors.red,
+                  behavior: SnackBarBehavior.floating,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
+                  ),
+                ),
+              );
+            }
           }
         },
         style: ElevatedButton.styleFrom(

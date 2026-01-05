@@ -31,12 +31,22 @@ class FriendRequestRepository {
   }
 
   Future<bool> isFriend(String userId1, String userId2) async {
-    final query = await firestore.collection('connections')
-        .where('user1Id', whereIn: [userId1, userId2])
-        .where('user2Id', whereIn: [userId1, userId2])
+    // Check both possible combinations since connections can be stored in either order
+    final query1 = await firestore.collection('connections')
+        .where('user1Id', isEqualTo: userId1)
+        .where('user2Id', isEqualTo: userId2)
+        .limit(1)
+        .get();
+    
+    if (query1.docs.isNotEmpty) return true;
+    
+    final query2 = await firestore.collection('connections')
+        .where('user1Id', isEqualTo: userId2)
+        .where('user2Id', isEqualTo: userId1)
+        .limit(1)
         .get();
 
-    return query.docs.isNotEmpty;
+    return query2.docs.isNotEmpty;
   }
 
   Future<bool> isRequestPending(String senderId, String receiverId) async {

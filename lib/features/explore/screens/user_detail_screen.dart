@@ -283,23 +283,46 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
         return SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: () {
-              context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    AppLocalizations.of(context)!.translate('friend_request_sent'),
-                    style: TextStyle(
-                      fontFamily: 'Tajawal',
+            onPressed: () async {
+              try {
+                await context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        AppLocalizations.of(context)!.translate('friend_request_sent'),
+                        style: TextStyle(
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+                      backgroundColor: AppColors.primaryColor,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
+                      ),
                     ),
-                  ),
-                  backgroundColor: AppColors.primaryColor,
-                  behavior: SnackBarBehavior.floating,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
-                  ),
-                ),
-              );
+                  );
+                }
+              } catch (e) {
+                print('Error sending friend request: $e');
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        e.toString().replaceAll('Exception: ', ''),
+                        style: TextStyle(
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+                      backgroundColor: Colors.red,
+                      behavior: SnackBarBehavior.floating,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(screenSize ? 10.r : 12.r),
+                      ),
+                    ),
+                  );
+                }
+              }
 
               _updateConnectionStatusAfterRequest();
             },

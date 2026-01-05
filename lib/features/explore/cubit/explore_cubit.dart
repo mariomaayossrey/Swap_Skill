@@ -174,18 +174,56 @@ class ExploreCubit extends Cubit<ExploreState> {
   }
 
   Future<void> sendFriendRequest(String receiverId) async {
-    if (currentUserId == null) return;
+    // Get current user ID from FirebaseAuth if not set
+    String? senderId = currentUserId;
+    if (senderId == null) {
+      final currentUser = FirebaseAuth.instance.currentUser;
+      if (currentUser == null) {
+        debugPrint('❌ Cannot send friend request: User not authenticated');
+        throw Exception('User not authenticated');
+      }
+      senderId = currentUser.uid;
+      currentUserId = senderId; // Cache it for future use
+    }
+
+    // Validate: don't send request to yourself
+    if (senderId == receiverId) {
+      debugPrint('❌ Cannot send friend request to yourself');
+      throw Exception('Cannot send friend request to yourself');
+    }
 
     try {
-      // Don't emit loading state for better UX
+      // Check if users are already friends
+      final alreadyFriends = await friendRequestRepository.isFriend(senderId, receiverId);
+      if (alreadyFriends) {
+        debugPrint('❌ Users are already friends');
+        throw Exception('Users are already friends');
+      }
+
+      // Check if request already exists
+      final requestExists = await friendRequestRepository.isRequestPending(senderId, receiverId);
+      if (requestExists) {
+        debugPrint('❌ Friend request already pending');
+        throw Exception('Friend request already pending');
+      }
+
+      // Check if there's a reverse request (receiver already sent a request to sender)
+      final reverseRequestExists = await friendRequestRepository.isRequestPending(receiverId, senderId);
+      if (reverseRequestExists) {
+        debugPrint('❌ User has already sent you a friend request');
+        throw Exception('User has already sent you a friend request');
+      }
+
+      // Send the friend request
       await friendRequestRepository.sendFriendRequest(
-        senderId: currentUserId!,
+        senderId: senderId,
         receiverId: receiverId,
       );
-      // Keep current state, just update the UI through the FutureBuilder
+      
+      debugPrint('✅ Friend request sent successfully from $senderId to $receiverId');
     } catch (e) {
-      // Handle error silently or show snackbar
-      debugPrint('Failed to send friend request: $e');
+      debugPrint('❌ Failed to send friend request: $e');
+      rethrow; // Re-throw so the UI can handle it
     }
   }
 
