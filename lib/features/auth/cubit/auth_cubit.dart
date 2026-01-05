@@ -73,36 +73,41 @@ class AuthCubit extends Cubit<AuthState> {
       emit(AuthLoading('register'));
       print('🔄 Starting registration process...');
 
-      final User? user = await _authService.signUpWithEmailAndPassword(email, password);
+      final User? user =
+      await _authService.signUpWithEmailAndPassword(email, password);
 
       if (user == null) {
         emit(AuthError('Registration failed - no user returned'));
         return;
       }
+        await user.sendEmailVerification();
+        print("📩 Verification email sent!");
 
-      await user.sendEmailVerification();
-      print("📩 Verification email sent!");
+        final userModel = UserModel(
+          id: user.uid,
+          email: email,
+          username: name.isNotEmpty ? name : _getNameFromEmail(email),
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
 
-      final userModel = UserModel(
-        id: user.uid,
-        email: email,
-        username: name.isNotEmpty ? name : _getNameFromEmail(email),
-        createdAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
+        await _userService.createUser(userModel);
 
-      await _userService.createUser(userModel);
+        await _authService.signOut();
 
-      await _authService.signOut();
-
-      emit(AuthEmailVerificationSent(email: email));
+        emit(AuthEmailVerificationSent(email: email));
 
     } on FirebaseAuthException catch (e) {
-      emit(AuthError(_getErrorMessage(e)));
-    } catch (e) {
-      emit(AuthError('Unexpected error: ${e.toString()}'));
+      if (e.code == 'email-already-in-use') {
+        emit(AuthError('This email is already Exist. Please sign in.'));
+      } else if (e.code == 'invalid-email') {
+        emit(AuthError('Invalid email address.'));
+      } else if (e.code == 'weak-password') {
+        emit(AuthError('Password is too weak.'));
+      }
     }
   }
+
 
   Future<void> checkEmailVerification() async {
     User? user = FirebaseAuth.instance.currentUser;

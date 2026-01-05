@@ -1,21 +1,48 @@
 import 'dart:async';
-import 'package:bloc/bloc.dart';
-import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../repository/chat_repository.dart';
-import '../models/chat_room.dart';
-import '../models/message.dart';
-import '../models/chat_user.dart';
+import '../../data/models/ChatRoom.dart';
+import '../../data/models/ChatUser.dart';
+import '../../data/models/Message.dart';
+import '../../domain/UseCases/DeleteChatForMe.dart';
+import '../../domain/UseCases/GetChatRoom.dart';
+import '../../domain/UseCases/GetConnectedPeople.dart';
+import '../../domain/UseCases/GetMessages.dart';
+import '../../domain/UseCases/GetOrCreateChatRoom.dart';
+import '../../domain/UseCases/SendMessage.dart';
+import '../../domain/repositories/ChatRepositoryInterface.dart';
+import 'chat_state.dart';
 
-part 'chat_state.dart';
+
 
 class ChatCubit extends Cubit<ChatState> {
-  final ChatRepository _chatRepository;
+  final GetChatRoomsUseCase _getChatRoomsUseCase;
+  final GetMessagesUseCase _getMessagesUseCase;
+  final SendMessageUseCase _sendMessageUseCase;
+  final GetOrCreateChatRoomUseCase _getOrCreateChatRoomUseCase;
+  final GetConnectedPeopleUseCase _getConnectedPeopleUseCase;
+  final DeleteChatForMeUseCase _deleteChatForMeUseCase;
+  final ChatRepositoryInterface _repository;
 
   StreamSubscription<List<ChatRoom>>? _chatRoomsSub;
   StreamSubscription<List<Message>>? _messagesSub;
 
-  ChatCubit(this._chatRepository) : super(ChatInitial());
+  ChatCubit({
+    required GetChatRoomsUseCase getChatRoomsUseCase,
+    required GetMessagesUseCase getMessagesUseCase,
+    required SendMessageUseCase sendMessageUseCase,
+    required GetOrCreateChatRoomUseCase getOrCreateChatRoomUseCase,
+    required GetConnectedPeopleUseCase getConnectedPeopleUseCase,
+    required DeleteChatForMeUseCase deleteChatForMeUseCase,
+    required ChatRepositoryInterface repository,
+  })  : _getChatRoomsUseCase = getChatRoomsUseCase,
+        _getMessagesUseCase = getMessagesUseCase,
+        _sendMessageUseCase = sendMessageUseCase,
+        _getOrCreateChatRoomUseCase = getOrCreateChatRoomUseCase,
+        _getConnectedPeopleUseCase = getConnectedPeopleUseCase,
+        _deleteChatForMeUseCase = deleteChatForMeUseCase,
+        _repository = repository,
+        super(ChatInitial());
 
   // =========================
   // Load chat rooms (stream)
@@ -24,7 +51,7 @@ class ChatCubit extends Cubit<ChatState> {
     emit(ChatLoading());
     _chatRoomsSub?.cancel();
 
-    _chatRoomsSub = _chatRepository.getChatRoomsStream().listen(
+    _chatRoomsSub = _getChatRoomsUseCase().listen(
           (chatRooms) {
         emit(ChatRoomsLoaded(chatRooms));
       },
@@ -41,10 +68,10 @@ class ChatCubit extends Cubit<ChatState> {
     emit(ChatLoading());
     _messagesSub?.cancel();
 
-    _messagesSub = _chatRepository.getMessagesStream(roomId).listen(
+    _messagesSub = _getMessagesUseCase(roomId).listen(
           (messages) {
         emit(MessagesLoaded(messages, roomId));
-        _chatRepository.markMessagesAsRead(roomId);
+        _repository.markMessagesAsRead(roomId);
       },
       onError: (error) {
         emit(ChatError('Error loading messages: $error'));
@@ -53,8 +80,9 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   Future<ChatRoom?> getChatRoom(String roomId) async {
-    return await _chatRepository.getChatRoom(roomId);
+    return await _repository.getChatRoom(roomId);
   }
+
   // =========================
   // Send message
   // =========================
@@ -63,11 +91,7 @@ class ChatCubit extends Cubit<ChatState> {
 
     try {
       emit(MessageSending());
-      await _chatRepository.sendMessage(
-        roomId: roomId,
-        text: text.trim(),
-      );
-      // الـ stream هيحدّث الرسائل تلقائي
+      await _sendMessageUseCase(roomId: roomId, text: text.trim());
     } catch (e) {
       emit(MessageError('Failed to send message: $e'));
       loadMessages(roomId);
@@ -79,7 +103,7 @@ class ChatCubit extends Cubit<ChatState> {
   // =========================
   Future<String> startChat(String otherUserId) async {
     try {
-      return await _chatRepository.getOrCreateChatRoom(otherUserId);
+      return await _getOrCreateChatRoomUseCase(otherUserId);
     } catch (e) {
       emit(ChatError('Failed to start chat: $e'));
       rethrow;
@@ -91,14 +115,8 @@ class ChatCubit extends Cubit<ChatState> {
   // =========================
   Future<ChatRoom?> getOrCreateChatRoom(String otherUserId) async {
     try {
-      // Create chat room (or get existing one)
-      final roomId = await _chatRepository.getOrCreateChatRoom(otherUserId);
-
-      // Get the chat room details
-      final chatRoom = await _chatRepository.getChatRoom(roomId);
-
-      // The stream will automatically update the UI when the room is created/updated
-      // No need to manually update state here - let the stream handle it
+      final roomId = await _getOrCreateChatRoomUseCase(otherUserId);
+      final chatRoom = await _repository.getChatRoom(roomId);
       return chatRoom;
     } catch (e) {
       emit(ChatError('Failed to get or create chat room: $e'));
@@ -111,7 +129,7 @@ class ChatCubit extends Cubit<ChatState> {
   // =========================
   Future<List<ChatUser>> getConnectedPeople() async {
     try {
-      return await _chatRepository.getConnectedPeople();
+      return await _getConnectedPeopleUseCase();
     } catch (e) {
       emit(ChatError('Failed to load connected people: $e'));
       return [];
@@ -123,8 +141,7 @@ class ChatCubit extends Cubit<ChatState> {
   // =========================
   Future<void> deleteChatForMe(String chatRoomId) async {
     try {
-      await _chatRepository.deleteChatForMe(chatRoomId);
-
+      await _deleteChatForMeUseCase(chatRoomId);
     } catch (e) {
       emit(ChatError('Failed to delete chat: $e'));
     }
@@ -134,7 +151,7 @@ class ChatCubit extends Cubit<ChatState> {
   // Helpers
   // =========================
   String? getCurrentUserId() {
-    return _chatRepository.getCurrentUserId();
+    return _repository.getCurrentUserId();
   }
 
   // =========================

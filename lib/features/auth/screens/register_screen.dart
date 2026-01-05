@@ -326,7 +326,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final textColor = _getTextColor(context);
     final screenSize = _isSmallScreen;
 
-    _currentDialog = AwesomeDialog(
+ AwesomeDialog(
       context: context,
       dialogType: DialogType.error,
       animType: AnimType.bottomSlide,
@@ -345,7 +345,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         fontSize: screenSize ? 14.sp : 16.sp,
         fontFamily: 'Tajawal',
       ),
-    )..show();
+    ).show();
   }
 
   void _showLoadingDialog(BuildContext context, String message) {
@@ -393,11 +393,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) {
-        if (state is AuthEmailVerificationSent) {
-          _dismissCurrentDialog();
+        // ALWAYS close any open dialog first
+        _dismissCurrentDialog();
+
+        if (state is AuthLoading && state.type == 'register') {
+          _showLoadingDialog(
+            context,
+            AppLocalizations.of(context)!.translate('creating_account'),
+          );
+        }
+        else if (state is AuthEmailVerificationSent) {
           _showVerificationDialog(context, state.email);
-        } else if (state is AuthError) {
-          _dismissCurrentDialog();
+        }
+        else if (state is AuthError) {
           _showErrorDialog(context, state.message);
         }
       },

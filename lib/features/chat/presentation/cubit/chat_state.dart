@@ -1,10 +1,10 @@
-part of 'chat_cubit.dart';
 
-abstract class ChatState extends Equatable {
+
+import '../../data/models/ChatRoom.dart';
+import '../../data/models/Message.dart';
+
+abstract class ChatState {
   const ChatState();
-
-  @override
-  List<Object> get props => [];
 }
 
 class ChatInitial extends ChatState {}
@@ -15,9 +15,6 @@ class ChatRoomsLoaded extends ChatState {
   final List<ChatRoom> chatRooms;
 
   const ChatRoomsLoaded(this.chatRooms);
-
-  @override
-  List<Object> get props => [chatRooms];
 }
 
 class MessagesLoaded extends ChatState {
@@ -25,9 +22,6 @@ class MessagesLoaded extends ChatState {
   final String roomId;
 
   const MessagesLoaded(this.messages, this.roomId);
-
-  @override
-  List<Object> get props => [messages, roomId];
 }
 
 class MessageSending extends ChatState {}
@@ -36,16 +30,10 @@ class MessageError extends ChatState {
   final String message;
 
   const MessageError(this.message);
-
-  @override
-  List<Object> get props => [message];
 }
 
 class ChatError extends ChatState {
   final String message;
 
   const ChatError(this.message);
-
-  @override
-  List<Object> get props => [message];
 }

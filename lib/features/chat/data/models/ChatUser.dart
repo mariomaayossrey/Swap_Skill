@@ -1,3 +1,4 @@
+// lib/features/chat/data/models/chat_user.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -22,7 +23,7 @@ class ChatUser {
     this.isOnline = false,
   });
 
-  factory ChatUser.fromFirestore(Map<String, dynamic> data, String userId ) {
+  factory ChatUser.fromFirestore(Map<String, dynamic> data, String userId) {
     DateTime? lastSeen;
     dynamic lastSeenData = data['lastSeen'];
 
@@ -31,7 +32,6 @@ class ChatUser {
     } else if (lastSeenData is DateTime) {
       lastSeen = lastSeenData;
     } else if (lastSeenData != null) {
-      // Try to parse if it's a string or other format
       try {
         if (lastSeenData is String) {
           lastSeen = DateTime.parse(lastSeenData);
@@ -103,7 +103,6 @@ class ChatUser {
     return 'Offline';
   }
 
-  // Helper method to get current user ID
   static String getCurrentUserId() {
     return FirebaseAuth.instance.currentUser?.uid ?? '';
   }

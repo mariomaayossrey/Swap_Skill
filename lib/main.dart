@@ -11,13 +11,17 @@ import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/core/services/firebase_auth_service.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
 import 'package:swapskill/features/auth/screens/splash_screen.dart';
-import 'package:swapskill/features/chat/cubit/chat_cubit.dart';
-import 'package:swapskill/features/chat/repository/chat_repository.dart';
-
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
 import 'core/providers/theme_provider.dart';
-
+import 'features/chat/data/repositories/ChatRepositoryImp.dart';
+import 'features/chat/domain/UseCases/DeleteChatForMe.dart';
+import 'features/chat/domain/UseCases/GetChatRoom.dart';
+import 'features/chat/domain/UseCases/GetConnectedPeople.dart';
+import 'features/chat/domain/UseCases/GetMessages.dart';
+import 'features/chat/domain/UseCases/GetOrCreateChatRoom.dart';
+import 'features/chat/domain/UseCases/SendMessage.dart';
+import 'features/chat/presentation/cubit/chat_cubit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,7 +46,6 @@ class _MyAppState extends State<MyApp> {
       designSize: const Size(375, 812),
       minTextAdapt: true,
       splitScreenMode: true,
-
       builder: (_, child) {
         return MultiProvider(
           providers: [
@@ -60,7 +63,25 @@ class _MyAppState extends State<MyApp> {
                     ),
                   ),
                   BlocProvider<ChatCubit>(
-                    create: (context) => ChatCubit(ChatRepository()),
+                    create: (context) {
+                      final repository = ChatRepository();
+                      final getChatRoomsUseCase = GetChatRoomsUseCase(repository);
+                      final getMessagesUseCase = GetMessagesUseCase(repository);
+                      final sendMessageUseCase = SendMessageUseCase(repository);
+                      final getOrCreateChatRoomUseCase = GetOrCreateChatRoomUseCase(repository);
+                      final getConnectedPeopleUseCase = GetConnectedPeopleUseCase(repository);
+                      final deleteChatForMeUseCase = DeleteChatForMeUseCase(repository);
+
+                      return ChatCubit(
+                        getChatRoomsUseCase: getChatRoomsUseCase,
+                        getMessagesUseCase: getMessagesUseCase,
+                        sendMessageUseCase: sendMessageUseCase,
+                        getOrCreateChatRoomUseCase: getOrCreateChatRoomUseCase,
+                        getConnectedPeopleUseCase: getConnectedPeopleUseCase,
+                        deleteChatForMeUseCase: deleteChatForMeUseCase,
+                        repository: repository,
+                      );
+                    },
                   ),
                   BlocProvider<ExploreCubit>(
                     create: (context) => ExploreCubit(
@@ -69,44 +90,59 @@ class _MyAppState extends State<MyApp> {
                     ),
                   ),
                 ],
-                child: MaterialApp(
-                  debugShowCheckedModeBanner: false,
-                  title: 'SwapSkill',
-                  theme: AppTheme.lightTheme,
-                  darkTheme: AppTheme.darkTheme,
-                  themeMode: appThemeProvider.themeMode,
-                  locale: localeProvider.locale,
+                child: Builder(
+                  builder: (context) {
+                    final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
+                    final isRTL = localeProvider.isRTL();
 
-                  supportedLocales: const [
-                    Locale('en', ''),
-                    Locale('ar', ''),
-                  ],
-                  localizationsDelegates: const [
-                    AppLocalizations.delegate,
-                    GlobalMaterialLocalizations.delegate,
-                    GlobalWidgetsLocalizations.delegate,
-                    GlobalCupertinoLocalizations.delegate,
-                  ],
-
-                  localeResolutionCallback: (locale, supportedLocales) {
-                    for (var supportedLocale in supportedLocales) {
-                      if (supportedLocale.languageCode == locale?.languageCode) {
-                        return supportedLocale;
-                      }
-                    }
-                    return supportedLocales.first;
+                    return MaterialApp(
+                      debugShowCheckedModeBanner: false,
+                      title: 'SwapSkill',
+                      theme: AppTheme.lightTheme.copyWith(
+                        textTheme: AppTheme.lightTheme.textTheme.apply(
+                          fontFamily: isRTL ? 'Cairo' : 'Roboto',
+                        ),
+                      ),
+                      darkTheme: AppTheme.darkTheme.copyWith(
+                        textTheme: AppTheme.darkTheme.textTheme.apply(
+                          fontFamily: isRTL ? 'Cairo' : 'Roboto',
+                        ),
+                      ),
+                      themeMode: appThemeProvider.themeMode,
+                      locale: localeProvider.locale,
+                      supportedLocales: const [
+                        Locale('en', ''),
+                        Locale('ar', ''),
+                      ],
+                      localizationsDelegates: const [
+                        AppLocalizations.delegate,
+                        GlobalMaterialLocalizations.delegate,
+                        GlobalWidgetsLocalizations.delegate,
+                        GlobalCupertinoLocalizations.delegate,
+                      ],
+                      localeResolutionCallback: (locale, supportedLocales) {
+                        for (var supportedLocale in supportedLocales) {
+                          if (supportedLocale.languageCode == locale?.languageCode) {
+                            return supportedLocale;
+                          }
+                        }
+                        return supportedLocales.first;
+                      },
+                      builder: (context, child) {
+                        return Directionality(
+                          textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
+                          child: child!,
+                        );
+                      },
+                      home: SplashScreen(),
+                    );
                   },
-
-                  home: SplashScreen(),
-
-
                 ),
               );
             },
           ),
         );
       },
-
-      );
+    );
   }
 }

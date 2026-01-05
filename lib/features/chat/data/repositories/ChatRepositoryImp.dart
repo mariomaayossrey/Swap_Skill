@@ -1,27 +1,77 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../models/chat_room.dart';
-import '../models/message.dart';
-import '../models/chat_user.dart';
+import '../../domain/repositories/ChatRepositoryInterface.dart';
+import '../models/ChatRoom.dart';
+import '../models/ChatUser.dart';
+import '../models/Message.dart';
 
-class ChatRepository {
+
+class ChatRepository implements ChatRepositoryInterface {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Nullable getter (safer). Use _requireUserId() inside methods that need a signed-in user.
+  @override
   String? get currentUserId => _auth.currentUser?.uid;
 
-  // Helper that throws a clear error if there is no signed-in user.
   String _requireUserId() {
     final uid = _auth.currentUser?.uid;
     if (uid == null) throw StateError('No current user. Make sure user is signed in.');
     return uid;
   }
 
-  // =========================
-  // Create or get chat room
-  // =========================
+  // @override
+  // Future<String> getOrCreateChatRoom(String otherUserId) async {
+  //   final currentUserId = _requireUserId();
+  //   final participants = [currentUserId, otherUserId]..sort();
+  //   final roomId = participants.join('_');
+  //
+  //   try {
+  //     final roomDoc = await _firestore.collection('chatRooms').doc(roomId).get();
+  //
+  //     if (!roomDoc.exists) {
+  //       // Create new room
+  //       final currentUserData = await _getUserData(currentUserId);
+  //       final otherUserData = await _getUserData(otherUserId);
+  //
+  //       await _firestore.collection('chatRooms').doc(roomId).set({
+  //         'participants': participants,
+  //         'createdAt': Timestamp.now(),
+  //         'updatedAt': Timestamp.now(),
+  //         'participantData': {
+  //           currentUserId: currentUserData,
+  //           otherUserId: otherUserData,
+  //         },
+  //         'unreadCount': {
+  //           currentUserId: 0,
+  //           otherUserId: 0,
+  //         },
+  //         'lastMessage': null,
+  //         'deletedFor':{
+  //           currentUserId: false,
+  //           otherUserId: false
+  //         },
+  //       });
+  //     } else {
+  //       // Room already exists - update participantData to ensure it's current
+  //       final currentUserData = await _getUserData(currentUserId);
+  //       final otherUserData = await _getUserData(otherUserId);
+  //
+  //       await _firestore.collection('chatRooms').doc(roomId).update({
+  //         'participantData.$currentUserId': currentUserData,
+  //         'participantData.$otherUserId': otherUserData,
+  //         'deletedFor.$currentUserId': false,
+  //         'deletedFor.$otherUserId': false,
+  //       });
+  //     }
+  //
+  //     return roomId;
+  //   } catch (e) {
+  //     throw Exception('Failed to create chat room: $e');
+  //   }
+  // }
+
+  @override
   Future<String> getOrCreateChatRoom(String otherUserId) async {
     final currentUserId = _requireUserId();
     final participants = [currentUserId, otherUserId]..sort();
@@ -48,22 +98,33 @@ class ChatRepository {
             otherUserId: 0,
           },
           'lastMessage': null,
-          'deletedFor':{
+          'deletedFor': {
             currentUserId: false,
             otherUserId: false
           },
         });
       } else {
-        // Room already exists - update participantData to ensure it's current
+        // Room already exists - reactivate if it was deleted
+        final roomData = roomDoc.data();
+        final wasDeleted = roomData?['deletedFor']?[currentUserId] == true;
+
         final currentUserData = await _getUserData(currentUserId);
         final otherUserData = await _getUserData(otherUserId);
 
-        await _firestore.collection('chatRooms').doc(roomId).update({
+        final updateData = {
           'participantData.$currentUserId': currentUserData,
           'participantData.$otherUserId': otherUserData,
-          'deletedFor.$currentUserId': false,
-          'deletedFor.$otherUserId': false,
-        });
+          'deletedFor.$currentUserId': false, // Reactivate chat
+          'unreadCount.$currentUserId': 0,
+          'updatedAt': Timestamp.now(),
+        };
+
+        // If chat was previously deleted, also clear lastMessage
+        if (wasDeleted) {
+          updateData['lastMessage'] = null;
+        }
+
+        await _firestore.collection('chatRooms').doc(roomId).update(updateData);
       }
 
       return roomId;
@@ -72,9 +133,7 @@ class ChatRepository {
     }
   }
 
-  // =========================
-  // Chat rooms stream
-  // =========================
+  @override
   Stream<List<ChatRoom>> getChatRoomsStream() {
     final uid = _requireUserId();
     return _firestore
@@ -85,26 +144,40 @@ class ChatRepository {
         .map((snapshot) => snapshot.docs.map((e) => ChatRoom.fromFirestore(e)).toList());
   }
 
-  // =========================
-  // Messages stream
-  // =========================
+  // @override
+  // Stream<List<Message>> getMessagesStream(String roomId) {
+  //   return _firestore
+  //       .collection('chatRooms')
+  //       .doc(roomId)
+  //       .collection('messages')
+  //       .orderBy('timestamp')
+  //       .snapshots()
+  //       .map(
+  //         (snapshot) =>
+  //         snapshot.docs.map((e) => Message.fromFirestore(e)).toList(),
+  //   );
+  // }
+
+  @override
   Stream<List<Message>> getMessagesStream(String roomId) {
+    final uid = _requireUserId();
+
     return _firestore
         .collection('chatRooms')
         .doc(roomId)
         .collection('messages')
         .orderBy('timestamp')
         .snapshots()
-        .map(
-          (snapshot) =>
-          snapshot.docs.map((e) => Message.fromFirestore(e)).toList(),
-    );
+        .map((snapshot) {
+      return snapshot.docs
+          .map((e) => Message.fromFirestore(e))
+      // Filter out messages deleted by current user
+          .where((message) => message.deletedFor[uid] != true)
+          .toList();
+    });
   }
 
-  // Alternative stream that reads from the top-level messages collection
-  // (messages/{groupChatId}/{groupChatId}). This matches the structure used
-  // elsewhere if you prefer a top-level messages collection. Use whichever
-  // stream matches your Firestore layout.
+  @override
   Stream<QuerySnapshot> getChatStream(String groupChatId, int limit) {
     return _firestore
         .collection('messages') // replace with FirestoreConstants.pathMessageCollection if available
@@ -115,9 +188,51 @@ class ChatRepository {
         .snapshots();
   }
 
-  // =========================
-  // Send message
-  // =========================
+  // @override
+  // Future<void> sendMessage({
+  //   required String roomId,
+  //   required String text,
+  // }) async {
+  //   final uid = _requireUserId();
+  //   final roomRef = _firestore.collection('chatRooms').doc(roomId);
+  //
+  //   final message = Message(id: '', senderId: uid, text: text, timestamp: DateTime.now());
+  //
+  //   // add message to room-specific messages subcollection
+  //   await roomRef.collection('messages').add(message.toFirestore());
+  //
+  //   // Also write to top-level messages/{roomId}/{roomId} to keep both structures in sync
+  //   try {
+  //     await _firestore.collection('messages').doc(roomId).collection(roomId).add(message.toFirestore());
+  //   } catch (e) {
+  //     // Non-fatal: if top-level messages path doesn't exist or permissions differ, continue
+  //     print('Warning: failed to write to top-level messages collection: $e');
+  //   }
+  //
+  //   // get room data
+  //   final roomSnap = await roomRef.get();
+  //   final data = roomSnap.data();
+  //   if (data == null) return;
+  //
+  //   final participants = List<String>.from(data['participants'] ?? []);
+  //   final receiverId = participants.firstWhere((id) => id != uid, orElse: () => '');
+  //   if (receiverId.isEmpty) return; // malformed room, nothing to update
+  //
+  //   // Use atomic increment to avoid race conditions
+  //   await roomRef.update({
+  //     'updatedAt': Timestamp.now(),
+  //     'lastMessage': {
+  //       'text': text,
+  //       'senderId': uid,
+  //       'timestamp': Timestamp.fromDate(message.timestamp),
+  //     },
+  //     'unreadCount.$receiverId': FieldValue.increment(1),
+  //     'deletedFor.$uid': false,
+  //     'deletedFor.$receiverId': false,
+  //   });
+  // }
+
+  @override
   Future<void> sendMessage({
     required String roomId,
     required String text,
@@ -125,29 +240,42 @@ class ChatRepository {
     final uid = _requireUserId();
     final roomRef = _firestore.collection('chatRooms').doc(roomId);
 
-    final message = Message(id: '', senderId: uid, text: text, timestamp: DateTime.now());
+    // Create message with empty deletedFor map
+    final message = Message(
+      id: '',
+      senderId: uid,
+      text: text,
+      timestamp: DateTime.now(),
+      isRead: false,
+      deletedFor: {}, // Initialize as empty
+    );
 
-    // add message to room-specific messages subcollection
+    // Add message to room-specific messages subcollection
     await roomRef.collection('messages').add(message.toFirestore());
 
-    // Also write to top-level messages/{roomId}/{roomId} to keep both structures in sync
+    // Also write to top-level messages collection
     try {
-      await _firestore.collection('messages').doc(roomId).collection(roomId).add(message.toFirestore());
+      await _firestore
+          .collection('messages')
+          .doc(roomId)
+          .collection(roomId)
+          .add(message.toFirestore());
     } catch (e) {
-      // Non-fatal: if top-level messages path doesn't exist or permissions differ, continue
-      print('Warning: failed to write to top-level messages collection: $e');
+      print('Warning: failed to write to top-level messages: $e');
     }
 
-    // get room data
+    // Update chat room
     final roomSnap = await roomRef.get();
     final data = roomSnap.data();
     if (data == null) return;
 
     final participants = List<String>.from(data['participants'] ?? []);
-    final receiverId = participants.firstWhere((id) => id != uid, orElse: () => '');
-    if (receiverId.isEmpty) return; // malformed room, nothing to update
+    final receiverId = participants.firstWhere(
+          (id) => id != uid,
+      orElse: () => '',
+    );
+    if (receiverId.isEmpty) return;
 
-    // Use atomic increment to avoid race conditions
     await roomRef.update({
       'updatedAt': Timestamp.now(),
       'lastMessage': {
@@ -161,9 +289,7 @@ class ChatRepository {
     });
   }
 
-  // =========================
-  // Mark as read
-  // =========================
+  @override
   Future<void> markMessagesAsRead(String roomId) async {
     final uid = _requireUserId();
     await _firestore.collection('chatRooms').doc(roomId).update({
@@ -171,25 +297,94 @@ class ChatRepository {
     });
   }
 
-  // =========================
-  // Delete chat (for me only)
-  // =========================
+  // @override
+  // Future<void> deleteChatForMe(String chatId) async {
+  //   final uid = _requireUserId();
+  //   await _firestore.collection('chatRooms').doc(chatId).update({
+  //     'deletedFor.$uid': true,
+  //   });
+  // }
+
+  @override
   Future<void> deleteChatForMe(String chatId) async {
     final uid = _requireUserId();
-    await _firestore.collection('chatRooms').doc(chatId).update({
+    final roomRef = _firestore.collection('chatRooms').doc(chatId);
+
+    // 1. Mark chat room as deleted for current user
+    await roomRef.update({
       'deletedFor.$uid': true,
+      'lastMessage': null, // Clear last message
+      'unreadCount.$uid': 0, // Reset unread count
+      'updatedAt': Timestamp.now(),
     });
+
+    // 2. Mark ALL messages as deleted for current user (soft delete)
+    try {
+      // Get all messages in the chat
+      final messagesSnapshot = await roomRef
+          .collection('messages')
+          .orderBy('timestamp')
+          .get();
+
+      if (messagesSnapshot.docs.isNotEmpty) {
+        final batch = _firestore.batch();
+
+        // Mark each message as deleted for current user
+        for (final doc in messagesSnapshot.docs) {
+          final messageRef = roomRef.collection('messages').doc(doc.id);
+          batch.update(messageRef, {
+            'deletedFor.$uid': true,
+          });
+        }
+
+        await batch.commit();
+      }
+
+      // 3. Also update top-level messages collection if it exists
+      try {
+        final topLevelMessagesSnapshot = await _firestore
+            .collection('messages')
+            .doc(chatId)
+            .collection(chatId)
+            .get();
+
+        if (topLevelMessagesSnapshot.docs.isNotEmpty) {
+          final batch = _firestore.batch();
+          for (final doc in topLevelMessagesSnapshot.docs) {
+            final messageRef = _firestore
+                .collection('messages')
+                .doc(chatId)
+                .collection(chatId)
+                .doc(doc.id);
+            batch.update(messageRef, {
+              'deletedFor.$uid': true,
+            });
+          }
+          await batch.commit();
+        }
+      } catch (e) {
+        // Top-level collection might not exist, that's okay
+        print('Note: Top-level messages not found: $e');
+      }
+
+      print('✅ Successfully marked chat $chatId as deleted for user $uid');
+
+    } catch (e) {
+      print('❌ Error marking messages as deleted: $e');
+      // Even if message marking fails, the chat is still marked as deleted
+      throw Exception('Failed to delete chat: $e');
+    }
   }
 
-  // =========================
-  // Get user
-  // =========================
+
+  @override
   Future<ChatUser?> getUserById(String userId) async {
     final doc = await _firestore.collection('users').doc(userId).get();
     if (!doc.exists) return null;
     return ChatUser.fromFirestore(doc.data()!, userId);
   }
 
+  @override
   Future<ChatRoom?> getChatRoom(String roomId) async {
     final doc = await _firestore.collection('chatRooms').doc(roomId).get();
     if (doc.exists) {
@@ -198,6 +393,7 @@ class ChatRepository {
     return null;
   }
 
+  @override
   Future<List<ChatUser>> getConnectedPeople() async {
     final currentUserId = _requireUserId();
 
@@ -332,8 +528,8 @@ class ChatRepository {
     return null;
   }
 
+  @override
   String? getCurrentUserId() {
     return _auth.currentUser?.uid;
   }
-
 }

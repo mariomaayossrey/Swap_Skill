@@ -1,3 +1,4 @@
+// lib/features/chat/data/models/message.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class Message {
@@ -6,6 +7,7 @@ class Message {
   final String text;
   final DateTime timestamp;
   final bool isRead;
+  final Map<String, bool> deletedFor;
 
   Message({
     required this.id,
@@ -13,6 +15,7 @@ class Message {
     required this.text,
     required this.timestamp,
     this.isRead = false,
+    this.deletedFor = const {},
   });
 
   factory Message.fromFirestore(DocumentSnapshot doc) {
@@ -23,6 +26,7 @@ class Message {
       text: data['text'] ?? '',
       timestamp: (data['timestamp'] as Timestamp).toDate(),
       isRead: data['isRead'] ?? false,
+      deletedFor: Map<String, bool>.from(data['deletedFor'] ?? {}),
     );
   }
 

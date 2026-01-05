@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
-import 'package:swapskill/features/chat/screens/chat_list_screen.dart';
-
+import 'package:swapskill/features/chat/presentation/views/ChatListScreen.dart';
 import 'core/constants/colors.dart';
 import 'core/providers/theme_provider.dart';
 import 'features/explore/screens/explore_screen.dart';

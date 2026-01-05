@@ -1,9 +1,7 @@
-import 'dart:async';
+// lib/core/localization/app_localizations.dart
 import 'dart:convert';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 
 class AppLocalizations {
   final Locale locale;
@@ -14,39 +12,66 @@ class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-  _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
-  Map<String, String>? _localizedStrings;
+  // FIX: Remove 'late' and make it nullable with initial null value
+  Map<String, dynamic>? _localizedStrings;
 
   Future<bool> load() async {
-    String jsonString =
-    await rootBundle.loadString('assets/lang/${locale.languageCode}.json');
-    Map<String, dynamic> jsonMap = json.decode(jsonString);
-
-    _localizedStrings = jsonMap.map((key, value) {
-      return MapEntry(key, value.toString());
-    });
-
-    return true;
+    try {
+      String jsonString = await rootBundle.loadString('assets/locales/${locale.languageCode}.json');
+      _localizedStrings = json.decode(jsonString) as Map<String, dynamic>;
+      return true;
+    } catch (e) {
+      print('Error loading localization for ${locale.languageCode}: $e');
+      // Load English as fallback
+      if (locale.languageCode != 'en') {
+        try {
+          String jsonString = await rootBundle.loadString('assets/locales/en.json');
+          _localizedStrings = json.decode(jsonString) as Map<String, dynamic>;
+          return true;
+        } catch (e2) {
+          print('Error loading fallback localization: $e2');
+          // Initialize with empty map to prevent null access
+          _localizedStrings = {};
+          return false;
+        }
+      }
+      // Initialize with empty map to prevent null access
+      _localizedStrings = {};
+      return false;
+    }
   }
 
   String translate(String key) {
-    return _localizedStrings?[key] ?? '**$key**';
+    // FIX: Add null check before accessing
+    if (_localizedStrings == null) {
+      print('Warning: Localization not loaded for key: $key');
+      return key;
+    }
+    return _localizedStrings?[key]?.toString() ?? key;
   }
 
-  // Helper method for formatted strings with parameters
   String translateWithParams(String key, Map<String, String> params) {
-    String text = translate(key);
-    params.forEach((key, value) {
-      text = text.replaceAll('{{$key}}', value);
+    // FIX: Use translate method which now has null check
+    String translation = translate(key);
+
+    params.forEach((paramKey, paramValue) {
+      translation = translation.replaceAll('{$paramKey}', paramValue);
     });
-    return text;
+
+    return translation;
   }
+
+  bool isRTL() {
+    return locale.languageCode == 'ar';
+  }
+
+  // FIX: Helper method to check if localization is loaded
+  bool get isLoaded => _localizedStrings != null;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
