@@ -32,6 +32,23 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
   bool showFilters = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Rebuild when the external controller text changes so suffix/clear button updates
+    widget.searchController.addListener(_onControllerChanged);
+  }
+
+  void _onControllerChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.searchController.removeListener(_onControllerChanged);
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       children: [
@@ -51,6 +68,7 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
           child: TextField(
             controller: widget.searchController,
             onChanged: widget.onSearchChanged,
+            onSubmitted: widget.onSearchChanged,
             decoration: InputDecoration(
               hintText: 'Search by name',
               hintStyle: AppStyles.bodyMedium.copyWith(color: AppColors.grey),
@@ -66,175 +84,15 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
                       icon: Icon(Icons.clear, color: AppColors.grey),
                       onPressed: _clearAll,
                     ),
-                  IconButton(
-                    icon: Icon(
-                      showFilters ? Icons.filter_alt : Icons.filter_alt_outlined,
-                      color: AppColors.primaryColor,
-                    ),
-                    onPressed: _toggleFilters,
-                  ),
                 ],
               ),
             ),
           ),
         ),
-
-        if (showFilters) ...[
-          const SizedBox(height: 16),
-          _buildFiltersSection(),
-        ],
       ],
     );
   }
 
-  Widget _buildFiltersSection() {
-    return Container(
-      decoration: AppStyles.cardDecoration,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Filters',
-                style: AppStyles.bodyLarge.copyWith(color: AppColors.darkBlue),
-              ),
-              if (selectedCity != null || selectedSkill != null)
-                TextButton(
-                  onPressed: _clearFilters,
-                  child: Text(
-                    'Clear Filters',
-                    style: AppStyles.bodySmall.copyWith(color: AppColors.primaryColor),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          _buildFilterField(
-            'City',
-            selectedCity,
-            Icons.location_on,
-            _showCitySelection,
-          ),
-          const SizedBox(height: 12),
-
-          _buildFilterField(
-            'Skill',
-            selectedSkill,
-            Icons.construction,
-            _showSkillSelection,
-          ),
-
-          if (widget.onLoadSkillMatches != null) ...[
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _loadSkillMatches,
-                style: AppStyles.elevatedButtonStyle(AppColors.secondaryColor),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.auto_awesome, size: 18, color: AppColors.darkBlue),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Find Skill Matches',
-                      style: AppStyles.bodySmall.copyWith(color: AppColors.darkBlue),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilterField(
-      String label,
-      String? value,
-      IconData icon,
-      VoidCallback onTap,
-      ) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppColors.lightGrey,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.grey.withOpacity(0.3)),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: AppColors.primaryColor),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                value ?? 'Select $label',
-                style: value != null
-                    ? AppStyles.bodyMedium.copyWith(color: AppColors.darkBlue)
-                    : AppStyles.bodyMedium.copyWith(color: AppColors.grey),
-              ),
-            ),
-            Icon(
-              Icons.arrow_drop_down,
-              color: AppColors.primaryColor,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _loadSkillMatches() {
-    final mySkills = ['Flutter', 'Dart', 'UI/UX Design'];
-    if (widget.onLoadSkillMatches != null) {
-      widget.onLoadSkillMatches!(mySkills);
-    }
-  }
-
-  void _showCitySelection() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Select City', style: AppStyles.bodyLarge),
-        content: Text('City selection will be implemented', style: AppStyles.bodyMedium),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK', style: AppStyles.bodyMedium),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showSkillSelection() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Select Skill', style: AppStyles.bodyLarge),
-        content: Text('Skill selection will be implemented', style: AppStyles.bodyMedium),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('OK', style: AppStyles.bodyMedium),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _toggleFilters() {
-    setState(() {
-      showFilters = !showFilters;
-    });
-  }
 
   void _clearFilters() {
     setState(() {
@@ -248,6 +106,8 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
   void _clearAll() {
     widget.searchController.clear();
     _clearFilters();
+    // Notify parent that name search was cleared as well
+    widget.onSearchChanged('');
     widget.onClearFilters();
   }
 }

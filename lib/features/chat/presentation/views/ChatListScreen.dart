@@ -226,7 +226,12 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   }
 
   Widget _buildEnhancedChatList(List<ChatRoom> chatRooms) {
-    if (chatRooms.isEmpty) {
+    final visibleChats = chatRooms.where((chatRoom) {
+      return chatRoom.deletedFor == null ||
+          chatRoom.deletedFor![widget.userId] != true;
+    }).toList();
+
+    if (visibleChats.isEmpty) {
       return SliverFillRemaining(
         child: ChatListEmptyState(
           onExplorePeople: _findMatches,
@@ -237,28 +242,31 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
       sliver: SliverList(
-        delegate: SliverChildBuilderDelegate((context, index) {
-          final chatRoom = chatRooms[index];
+        delegate: SliverChildBuilderDelegate(
+              (context, index) {
+            final chatRoom = visibleChats[index];
 
-          if (chatRoom.deletedFor != null &&
-              chatRoom.deletedFor![widget.userId] == true) {
-            return const SizedBox(); // Don't show deleted chats
-          }
-
-          return Padding(
-            padding: EdgeInsets.only(bottom: 16.h),
-            child: ChatListItem(
-              chatRoom: chatRoom,
-              currentUserId: widget.userId,
-              onTap: () => _navigateToChatScreen(context, chatRoom),
-              onDelete: () => _deleteChat(chatRoom),
-              onProfileTap: (user) => _showEnhancedUserProfile(context, user, chatRoom),
-            ).animate().scale(delay: (index * 100).ms, duration: 500.ms),
-          );
-        }, childCount: chatRooms.length),
+            return Padding(
+              padding: EdgeInsets.only(bottom: 16.h),
+              child: ChatListItem(
+                chatRoom: chatRoom,
+                currentUserId: widget.userId,
+                onTap: () => _navigateToChatScreen(context, chatRoom),
+                onDelete: () => _deleteChat(chatRoom),
+                onProfileTap: (user) =>
+                    _showEnhancedUserProfile(context, user, chatRoom),
+              ).animate().scale(
+                delay: (index * 100).ms,
+                duration: 500.ms,
+              ),
+            );
+          },
+          childCount: visibleChats.length,
+        ),
       ),
     );
   }
+
 
   void _showAllConnectedPeople() {
     showDialog(

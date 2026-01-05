@@ -13,6 +13,7 @@ import '../../../../core/providers/theme_provider.dart';
 import '../../data/models/ChatRoom.dart';
 import '../../data/models/ChatUser.dart';
 import '../../data/models/Message.dart';
+import '../../data/repositories/ChatRepositoryImp.dart';
 import '../cubit/chat_cubit.dart';
 import '../cubit/chat_state.dart';
 
@@ -66,6 +67,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     context.read<ChatCubit>().loadMessages(widget.chatRoom.id);
 
     _scrollController.addListener(() {
+      if (!mounted) return; // avoid setState after dispose
+
       final maxScroll = _scrollController.position.maxScrollExtent;
       final currentScroll = _scrollController.position.pixels;
       final threshold = 100.0;
@@ -80,11 +83,13 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         _userScrolled = true;
       }
       _lastScrollPosition = currentScroll;
+      // Removed marking messages as read from scroll listener.
     });
 
     _messageController.addListener(() {
       final isTyping = _messageController.text.isNotEmpty;
       if (isTyping != _isTyping) {
+        if (!mounted) return;
         setState(() {
           _isTyping = isTyping;
         });
@@ -106,6 +111,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return; // ensure widget still mounted
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
@@ -220,11 +226,17 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   child: BlocConsumer<ChatCubit, ChatState>(
                     listener: (context, state) {
                       if (state is MessagesLoaded && state.roomId == widget.chatRoom.id) {
+                        if (!mounted) return;
                         setState(() {
                           _messagesCache = state.messages;
                         });
+
+                        // Mark messages as read when messages are loaded and the chat screen is active
+                        ChatRepository().markMessagesAsRead(widget.chatRoom.id);
+
                         if (!_userScrolled) {
                           WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (!mounted) return;
                             _scrollToBottom();
                           });
                         }
@@ -673,6 +685,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 
   @override
   void dispose() {
+    // Ensure messages are marked as read when leaving the chat screen so counters get cleared
+    try {
+      ChatRepository().markMessagesAsRead(widget.chatRoom.id);
+    } catch (_) {}
+
     _messageController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
