@@ -13,8 +13,6 @@ import '../../domain/UseCases/SendMessage.dart';
 import '../../domain/repositories/ChatRepositoryInterface.dart';
 import 'chat_state.dart';
 
-
-
 class ChatCubit extends Cubit<ChatState> {
   final GetChatRoomsUseCase _getChatRoomsUseCase;
   final GetMessagesUseCase _getMessagesUseCase;
@@ -45,11 +43,10 @@ class ChatCubit extends Cubit<ChatState> {
         super(ChatInitial());
 
   // =========================
-  // Load chat rooms (stream)
+  // Load chat rooms (ONCE)
   // =========================
   void loadChatRooms() {
-    emit(ChatLoading());
-    _chatRoomsSub?.cancel();
+    if (_chatRoomsSub != null) return; // 🔥 مهم جدًا
 
     _chatRoomsSub = _getChatRoomsUseCase().listen(
           (chatRooms) {
@@ -62,10 +59,9 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   // =========================
-  // Load messages
+  // Load messages (no loading state)
   // =========================
   void loadMessages(String roomId) {
-    emit(ChatLoading());
     _messagesSub?.cancel();
 
     _messagesSub = _getMessagesUseCase(roomId).listen(
@@ -91,10 +87,12 @@ class ChatCubit extends Cubit<ChatState> {
 
     try {
       emit(MessageSending());
-      await _sendMessageUseCase(roomId: roomId, text: text.trim());
+      await _sendMessageUseCase(
+        roomId: roomId,
+        text: text.trim(),
+      );
     } catch (e) {
       emit(MessageError('Failed to send message: $e'));
-      loadMessages(roomId);
     }
   }
 
@@ -116,8 +114,7 @@ class ChatCubit extends Cubit<ChatState> {
   Future<ChatRoom?> getOrCreateChatRoom(String otherUserId) async {
     try {
       final roomId = await _getOrCreateChatRoomUseCase(otherUserId);
-      final chatRoom = await _repository.getChatRoom(roomId);
-      return chatRoom;
+      return await _repository.getChatRoom(roomId);
     } catch (e) {
       emit(ChatError('Failed to get or create chat room: $e'));
       return null;
@@ -137,7 +134,7 @@ class ChatCubit extends Cubit<ChatState> {
   }
 
   // =========================
-  // Delete chat (for me only)
+  // Delete chat (soft delete - stream handles update)
   // =========================
   Future<void> deleteChatForMe(String chatRoomId) async {
     try {

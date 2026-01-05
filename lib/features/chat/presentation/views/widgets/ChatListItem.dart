@@ -342,29 +342,9 @@ class ChatListItem extends StatelessWidget {
 
   void _handleMenuSelection(String value, BuildContext context) {
     if (value == 'delete') {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(_getLocalizedString(context, 'delete_confirmation_title')),
-          content: Text(_getLocalizedString(context, 'delete_confirmation_message')),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(_getLocalizedString(context, 'cancel')),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                onDelete();
-              },
-              child: Text(
-                _getLocalizedString(context, 'delete'),
-                style: TextStyle(color: Colors.red),
-              ),
-            ),
-          ],
-        ),
-      );
+      // Delegate deletion handling to the parent widget. The parent
+      // (`ChatListScreen`) shows the centralized `DeleteConfirmationDialog`.
+      onDelete();
     }
   }
 
