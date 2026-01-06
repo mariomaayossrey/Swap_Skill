@@ -141,7 +141,22 @@ class ChatRepository implements ChatRepositoryInterface {
         .where('participants', arrayContains: uid)
         .orderBy('updatedAt', descending: true)
         .snapshots()
-        .map((snapshot) => snapshot.docs.map((e) => ChatRoom.fromFirestore(e)).toList());
+        .map((snapshot) {
+      final rooms = <ChatRoom>[];
+      for (final doc in snapshot.docs) {
+        try {
+          final room = ChatRoom.fromFirestore(doc);
+          // Skip rooms deleted for current user
+          if (room.deletedFor == null || room.deletedFor![uid] != true) {
+            rooms.add(room);
+          }
+        } catch (e) {
+          print('Warning: failed to parse chat room ${doc.id}: $e');
+          // skip malformed doc
+        }
+      }
+      return rooms;
+    });
   }
 
   // @override
@@ -310,37 +325,29 @@ class ChatRepository implements ChatRepositoryInterface {
     final uid = _requireUserId();
     final roomRef = _firestore.collection('chatRooms').doc(chatId);
 
-    // 1. Mark chat room as deleted for current user
-    await roomRef.update({
-      'deletedFor.$uid': true,
-      'lastMessage': null, // Clear last message
-      'unreadCount.$uid': 0, // Reset unread count
-      'updatedAt': Timestamp.now(),
-    });
-
-    // 2. Mark ALL messages as deleted for current user (soft delete)
     try {
-      // Get all messages in the chat
-      final messagesSnapshot = await roomRef
-          .collection('messages')
-          .orderBy('timestamp')
-          .get();
+      // Get room messages
+      final messagesSnapshot = await roomRef.collection('messages').orderBy('timestamp').get();
 
-      if (messagesSnapshot.docs.isNotEmpty) {
-        final batch = _firestore.batch();
+      // Start a batch to update all messages and the room atomically
+      final batch = _firestore.batch();
 
-        // Mark each message as deleted for current user
-        for (final doc in messagesSnapshot.docs) {
-          final messageRef = roomRef.collection('messages').doc(doc.id);
-          batch.update(messageRef, {
-            'deletedFor.$uid': true,
-          });
-        }
-
-        await batch.commit();
+      for (final doc in messagesSnapshot.docs) {
+        final messageRef = roomRef.collection('messages').doc(doc.id);
+        batch.update(messageRef, {'deletedFor.$uid': true});
       }
 
-      // 3. Also update top-level messages collection if it exists
+      // Update the room in the same batch
+      batch.update(roomRef, {
+        'deletedFor.$uid': true,
+        'lastMessage': null,
+        'unreadCount.$uid': 0,
+        'updatedAt': Timestamp.now(),
+      });
+
+      await batch.commit();
+
+      // Also attempt to update top-level messages collection if present (best-effort)
       try {
         final topLevelMessagesSnapshot = await _firestore
             .collection('messages')
@@ -349,30 +356,21 @@ class ChatRepository implements ChatRepositoryInterface {
             .get();
 
         if (topLevelMessagesSnapshot.docs.isNotEmpty) {
-          final batch = _firestore.batch();
+          final topBatch = _firestore.batch();
           for (final doc in topLevelMessagesSnapshot.docs) {
-            final messageRef = _firestore
-                .collection('messages')
-                .doc(chatId)
-                .collection(chatId)
-                .doc(doc.id);
-            batch.update(messageRef, {
-              'deletedFor.$uid': true,
-            });
+            final messageRef = _firestore.collection('messages').doc(chatId).collection(chatId).doc(doc.id);
+            topBatch.update(messageRef, {'deletedFor.$uid': true});
           }
-          await batch.commit();
+          await topBatch.commit();
         }
       } catch (e) {
-        // Top-level collection might not exist, that's okay
-        print('Note: Top-level messages not found: $e');
+        print('Note: top-level messages update failed (non-fatal): $e');
       }
 
       print('✅ Successfully marked chat $chatId as deleted for user $uid');
-
     } catch (e) {
-      print('❌ Error marking messages as deleted: $e');
-      // Even if message marking fails, the chat is still marked as deleted
-      throw Exception('Failed to delete chat: $e');
+      print('❌ Error deleting chat $chatId: $e');
+      rethrow;
     }
   }
 

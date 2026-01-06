@@ -26,30 +26,18 @@ class SearchFilterSection extends StatefulWidget {
   State<SearchFilterSection> createState() => _SearchFilterSectionState();
 }
 
+enum _SearchMode { name, skill }
+
 class _SearchFilterSectionState extends State<SearchFilterSection> {
   String? selectedCity;
   String? selectedSkill;
   bool showFilters = false;
-
-  @override
-  void initState() {
-    super.initState();
-    // Rebuild when the external controller text changes so suffix/clear button updates
-    widget.searchController.addListener(_onControllerChanged);
-  }
-
-  void _onControllerChanged() {
-    if (mounted) setState(() {});
-  }
-
-  @override
-  void dispose() {
-    widget.searchController.removeListener(_onControllerChanged);
-    super.dispose();
-  }
+  _SearchMode _searchMode = _SearchMode.name;
 
   @override
   Widget build(BuildContext context) {
+    final hintText = _searchMode == _SearchMode.name ? 'Search by name' : 'Search by skill you have';
+
     return Column(
       children: [
         Container(
@@ -67,16 +55,72 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
           ),
           child: TextField(
             controller: widget.searchController,
-            onChanged: widget.onSearchChanged,
-            onSubmitted: widget.onSearchChanged,
+            onChanged: (value) {
+              if (_searchMode == _SearchMode.name) {
+                widget.onSearchChanged(value);
+              } else {
+                widget.onSkillSelected(value);
+                // Optionally, notify about potential skill matches
+                if (widget.onLoadSkillMatches != null) {
+                  // pass the single query as a single-item list; caller can use it as needed
+                  widget.onLoadSkillMatches!([value]);
+                }
+              }
+            },
             decoration: InputDecoration(
-              hintText: 'Search by name',
+              hintText: hintText,
               hintStyle: AppStyles.bodyMedium.copyWith(color: AppColors.grey),
               border: InputBorder.none,
               prefixIcon: Icon(Icons.search, color: AppColors.primaryColor),
               suffixIcon: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  // Mode selector
+                  PopupMenuButton<_SearchMode>(
+                    padding: EdgeInsets.zero,
+                    tooltip: 'Search mode',
+                    icon: Icon(
+                      _searchMode == _SearchMode.name ? Icons.person : Icons.build_circle,
+                      color: AppColors.grey,
+                    ),
+                    onSelected: (_SearchMode mode) {
+                      setState(() {
+                        _searchMode = mode;
+                      });
+                      // After switching mode, trigger a search clear so caller can react
+                      final text = widget.searchController.text;
+                      if (text.isNotEmpty) {
+                        if (_searchMode == _SearchMode.name) {
+                          widget.onSearchChanged(text);
+                        } else {
+                          widget.onSkillSelected(text);
+                        }
+                      }
+                    },
+                    itemBuilder: (context) => [
+                      PopupMenuItem(
+                        value: _SearchMode.name,
+                        child: Row(
+                          children: [
+                            Icon(Icons.person, size: 18),
+                            SizedBox(width: 8),
+                            Text('Name'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: _SearchMode.skill,
+                        child: Row(
+                          children: [
+                            Icon(Icons.build_circle, size: 18),
+                            SizedBox(width: 8),
+                            Text('Skill'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
                   if (widget.searchController.text.isNotEmpty ||
                       selectedCity != null ||
                       selectedSkill != null)
@@ -106,7 +150,7 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
   void _clearAll() {
     widget.searchController.clear();
     _clearFilters();
-    // Notify parent that name search was cleared as well
+    // Also clear name search callback
     widget.onSearchChanged('');
     widget.onClearFilters();
   }

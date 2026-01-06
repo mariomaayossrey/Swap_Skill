@@ -19,14 +19,36 @@ class Message {
   });
 
   factory Message.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final raw = doc.data() as Map<String, dynamic>? ?? {};
+
+    DateTime parsedTimestamp;
+    try {
+      final ts = raw['timestamp'];
+      if (ts is Timestamp) {
+        parsedTimestamp = ts.toDate();
+      } else if (ts is DateTime) {
+        parsedTimestamp = ts;
+      } else {
+        parsedTimestamp = DateTime.now();
+      }
+    } catch (_) {
+      parsedTimestamp = DateTime.now();
+    }
+
+    Map<String, bool> parsedDeletedFor = {};
+    try {
+      parsedDeletedFor = Map<String, bool>.from(raw['deletedFor'] ?? {});
+    } catch (_) {
+      parsedDeletedFor = {};
+    }
+
     return Message(
       id: doc.id,
-      senderId: data['senderId'] ?? '',
-      text: data['text'] ?? '',
-      timestamp: (data['timestamp'] as Timestamp).toDate(),
-      isRead: data['isRead'] ?? false,
-      deletedFor: Map<String, bool>.from(data['deletedFor'] ?? {}),
+      senderId: raw['senderId'] ?? '',
+      text: raw['text'] ?? '',
+      timestamp: parsedTimestamp,
+      isRead: raw['isRead'] ?? false,
+      deletedFor: parsedDeletedFor,
     );
   }
 
@@ -36,6 +58,7 @@ class Message {
       'text': text,
       'timestamp': Timestamp.fromDate(timestamp),
       'isRead': isRead,
+      'deletedFor': deletedFor,
     };
   }
 }

@@ -85,7 +85,8 @@ class ChatListScreen extends StatelessWidget {
             ),
             SizedBox(height: 16.h),
             Text(
-              _getLocalizedStringSafe(context, 'loading_conversations') ?? 'Loading Your Conversations',
+              _getLocalizedStringSafe(context, 'loading_conversations') ??
+                  'Loading Your Conversations',
               style: TextStyle(
                 color: isDarkMode ? AppColors.darkText : Colors.white,
                 fontSize: 16.sp,
@@ -126,6 +127,9 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   // Robustness helpers
   Timer? _emptyRetryTimer;
   bool _emptyRetryAttempted = false;
+  List<ChatRoom> _lastNonEmptyRooms = []; // cache to prevent transient empty UI
+  // Track rooms currently being deleted so we can show inline feedback per room
+  final Set<String> _deletingRooms = {};
 
   @override
   void initState() {
@@ -167,17 +171,11 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     return appLocalizations?.translate(key) ?? key;
   }
 
-  String _getLocalizedStringWithParams(String key, Map<String, String> params) {
-    final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translateWithParams(key, params) ?? key;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: widget.isDarkMode
-          ? AppColors.darkBackground
-          : Colors.white,
+      backgroundColor:
+      widget.isDarkMode ? AppColors.darkBackground : Colors.white,
       body: Container(
         decoration: BoxDecoration(
           gradient: widget.isDarkMode
@@ -201,67 +199,119 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
             }
           },
           builder: (context, state) {
-            if (state is ChatLoading) {
-              return const ChatListLoadingState();
-            }
-
-            if (state is ChatError) {
-              return ChatErrorState(
-                message: state.message,
-                onRetry: () => context.read<ChatCubit>().loadChatRooms(),
-              );
-            }
-
-            // If stream yields an empty list we may attempt one short retry to
-            // handle transient race conditions (e.g., permissions/auth race).
-            if (state is ChatRoomsLoaded) {
-              if (state.chatRooms.isEmpty && !_emptyRetryAttempted) {
-                _emptyRetryAttempted = true;
-                _emptyRetryTimer = Timer(const Duration(milliseconds: 600), () {
-                  try {
-                    if (mounted) context.read<ChatCubit>().loadChatRooms();
-                  } catch (e) {
-                    print('⚠️ Retry loadChatRooms failed: $e');
-                  }
-                });
-              }
-            }
-
-            return PopScope(
-              canPop: false,
-              child: CustomScrollView(
-                controller: _scrollController,
-                slivers: [
-                  SliverAppBar(
-                    expandedHeight: 100.h,
-                    automaticallyImplyLeading: false,
-                    floating: false,
-                    pinned: true,
-                    flexibleSpace: FlexibleSpaceBar(
-                      collapseMode: CollapseMode.pin,
-                      background: ChatListHeader(
-                        scrollOffset: _scrollOffset,
-                        onShowConnectedPeople: _showAllConnectedPeople,
-                      ),
-                    ),
-                    backgroundColor: Colors.transparent,
-                    elevation: 0,
-                  ),
-
-                  if (state is ChatRoomsLoaded)
-                    _buildEnhancedChatList(state.chatRooms)
-                  else
-                    const SliverToBoxAdapter(child: SizedBox.shrink()),
-                ],
-              ),
-            );
+            return _buildChatListUI(state);
           },
         ),
       ),
     );
   }
 
+  Widget _buildChatListUI(ChatState state) {
+    // Determine what rooms to show
+    List<ChatRoom> roomsToShow = _getRoomsToShow(state);
+
+    // Build the UI based on what we have
+    return _buildMainUI(roomsToShow, state);
+  }
+
+  List<ChatRoom> _getRoomsToShow(ChatState state) {
+    if (state is ChatRoomsLoaded) {
+      if (state.chatRooms.isNotEmpty) {
+        _lastNonEmptyRooms = state.chatRooms;
+        _emptyRetryTimer?.cancel();
+        _emptyRetryAttempted = false;
+        return state.chatRooms;
+      } else {
+        // If server returns empty but we have cached rooms, use them
+        // This prevents flashing empty UI during deletions
+        return _lastNonEmptyRooms.isNotEmpty
+            ? _lastNonEmptyRooms
+            : state.chatRooms;
+      }
+    } else if (state is ChatLoading || state is ChatInitial) {
+      // While loading, show cached rooms if available
+      return _lastNonEmptyRooms;
+    } else if (state is ChatError) {
+      // On error, still show cached rooms if available
+      return _lastNonEmptyRooms;
+    }
+
+    return [];
+  }
+
+  Widget _buildMainUI(List<ChatRoom> roomsToShow, ChatState state) {
+    // Only show loading/error states if we have NO cached rooms
+    if (roomsToShow.isEmpty) {
+      if (state is ChatLoading) {
+        return const ChatListLoadingState();
+      }
+
+      if (state is ChatError) {
+        return ChatErrorState(
+          message: state.message,
+          onRetry: () => context.read<ChatCubit>().loadChatRooms(),
+        );
+      }
+
+      // Only show empty state if we truly have no chats
+      return PopScope(
+        canPop: false,
+        child: CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              expandedHeight: 100.h,
+              automaticallyImplyLeading: false,
+              floating: false,
+              pinned: true,
+              flexibleSpace: FlexibleSpaceBar(
+                collapseMode: CollapseMode.pin,
+                background: ChatListHeader(
+                  scrollOffset: _scrollOffset,
+                  onShowConnectedPeople: _showAllConnectedPeople,
+                ),
+              ),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+            ),
+            SliverFillRemaining(
+              child: ChatListEmptyState(
+                onExplorePeople: _findMatches,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // We have chats to show - build the normal UI
+    return PopScope(
+      canPop: false,
+      child: CustomScrollView(
+        controller: _scrollController,
+        slivers: [
+          SliverAppBar(
+            expandedHeight: 100.h,
+            automaticallyImplyLeading: false,
+            floating: false,
+            pinned: true,
+            flexibleSpace: FlexibleSpaceBar(
+              collapseMode: CollapseMode.pin,
+              background: ChatListHeader(
+                scrollOffset: _scrollOffset,
+                onShowConnectedPeople: _showAllConnectedPeople,
+              ),
+            ),
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+          ),
+          _buildEnhancedChatList(roomsToShow),
+        ],
+      ),
+    );
+  }
+
   Widget _buildEnhancedChatList(List<ChatRoom> chatRooms) {
+    // Filter out deleted chats for current user
     final visibleChats = chatRooms.where((chatRoom) {
       return chatRoom.deletedFor == null ||
           chatRoom.deletedFor![widget.userId] != true;
@@ -281,16 +331,64 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
         delegate: SliverChildBuilderDelegate(
               (context, index) {
             final chatRoom = visibleChats[index];
+            final isDeleting = _deletingRooms.contains(chatRoom.id);
+
+            // If chat is marked as deletedFor current user, skip it
+            if (chatRoom.deletedFor != null &&
+                chatRoom.deletedFor![widget.userId] == true) {
+              return const SizedBox.shrink();
+            }
 
             return Padding(
               padding: EdgeInsets.only(bottom: 16.h),
-              child: ChatListItem(
-                chatRoom: chatRoom,
-                currentUserId: widget.userId,
-                onTap: () => _navigateToChatScreen(context, chatRoom),
-                onDelete: () => _deleteChat(chatRoom),
-                onProfileTap: (user) =>
-                    _showEnhancedUserProfile(context, user, chatRoom),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Chat list item with reduced opacity when deleting
+                  Opacity(
+                    opacity: isDeleting ? 0.6 : 1.0,
+                    child: ChatListItem(
+                      chatRoom: chatRoom,
+                      currentUserId: widget.userId,
+                      onTap: () => _navigateToChatScreen(context, chatRoom),
+                      onDelete: () => _deleteChat(chatRoom),
+                      onProfileTap: (user) =>
+                          _showEnhancedUserProfile(context, user, chatRoom),
+                    ),
+                  ),
+
+                  // Inline deleting indicator
+                  if (isDeleting)
+                    Positioned.fill(
+                      child: Container(
+                        color: const Color.fromRGBO(0, 0, 0, 0.03),
+                        child: Center(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 22.r,
+                                height: 22.r,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.r,
+                                  color: AppColors.primaryColor,
+                                ),
+                              ),
+                              SizedBox(width: 10.w),
+                              Text(
+                                _getLocalizedString('deleting'),
+                                style: TextStyle(
+                                  color: AppColors.darkBlue,
+                                  fontSize: 14.sp,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ).animate().scale(
                 delay: (index * 100).ms,
                 duration: 500.ms,
@@ -303,7 +401,6 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     );
   }
 
-
   void _showAllConnectedPeople() {
     showDialog(
       context: context,
@@ -313,13 +410,11 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
         child: Container(
           height: MediaQuery.of(context).size.height * 0.8,
           decoration: BoxDecoration(
-            color: widget.isDarkMode
-                ? AppColors.darkCard
-                : Colors.white,
+            color: widget.isDarkMode ? AppColors.darkCard : Colors.white,
             borderRadius: BorderRadius.circular(30.r),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.3),
+                color: const Color.fromRGBO(0, 0, 0, 0.3),
                 blurRadius: 30.r,
                 offset: const Offset(0, 10),
               ),
@@ -439,13 +534,12 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     return Container(
       margin: EdgeInsets.only(bottom: 12.h),
       decoration: BoxDecoration(
-        color: widget.isDarkMode
-            ? AppColors.darkSurface
-            : Colors.grey.shade50,
+        color:
+        widget.isDarkMode ? AppColors.darkSurface : Colors.grey.shade50,
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: const Color.fromRGBO(0, 0, 0, 0.1),
             blurRadius: 8.r,
             offset: const Offset(0, 2),
           ),
@@ -458,7 +552,7 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: AppColors.primaryColor.withOpacity(0.3),
+              color: AppColors.primaryColor.withAlpha((0.3 * 255).round()),
               width: 2.w,
             ),
           ),
@@ -477,9 +571,8 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
         title: Text(
           person.name,
           style: TextStyle(
-            color: widget.isDarkMode
-                ? AppColors.darkText
-                : AppColors.darkBlue,
+            color:
+            widget.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
             fontWeight: FontWeight.w600,
             fontSize: 16.sp,
           ),
@@ -488,7 +581,7 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
           _getUserStatusText(person),
           style: TextStyle(
             color: widget.isDarkMode
-                ? AppColors.darkText.withOpacity(0.6)
+                ? AppColors.darkText.withAlpha((0.6 * 255).round())
                 : Colors.grey.shade600,
             fontSize: 12.sp,
           ),
@@ -544,9 +637,12 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
       final difference = now.difference(user.lastSeen!);
 
       if (difference.inSeconds < 60) return _getLocalizedString('just_now');
-      if (difference.inMinutes < 60) return '${difference.inMinutes}m ${_getLocalizedString('ago')}';
-      if (difference.inHours < 24) return '${difference.inHours}h ${_getLocalizedString('ago')}';
-      if (difference.inDays < 7) return '${difference.inDays}d ${_getLocalizedString('ago')}';
+      if (difference.inMinutes < 60)
+        return '${difference.inMinutes}m ${_getLocalizedString('ago')}';
+      if (difference.inHours < 24)
+        return '${difference.inHours}h ${_getLocalizedString('ago')}';
+      if (difference.inDays < 7)
+        return '${difference.inDays}d ${_getLocalizedString('ago')}';
       return '${(difference.inDays / 30).floor()}mo ${_getLocalizedString('ago')}';
     }
     return _getLocalizedString('offline');
@@ -574,7 +670,6 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
       });
 
       chatCubit.loadChatRooms();
-
     } catch (e, stackTrace) {
       print('❌ Error getting/creating chat room: $e');
       print('Stack trace: $stackTrace');
@@ -612,7 +707,8 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     return null;
   }
 
-  void _showEnhancedUserProfile(BuildContext context, ChatUser user, [ChatRoom? chatRoom]) {
+  void _showEnhancedUserProfile(BuildContext context, ChatUser user,
+      [ChatRoom? chatRoom]) {
     showDialog(
       context: context,
       builder: (context) => UserProfileDialog(
@@ -658,31 +754,110 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   }
 
   void _performDeleteChat(ChatRoom chatRoom) {
-    try {
-      context.read<ChatCubit>().deleteChatForMe(chatRoom.id);
+    // Short-circuit if already deleting this room
+    if (_deletingRooms.contains(chatRoom.id)) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.delete_rounded, color: Colors.white, size: 20.sp),
-              SizedBox(width: 8.w),
-              Text(
-                _getLocalizedString('chat_deleted_success'),
-                style: TextStyle(color: Colors.white, fontSize: 14.sp),
-              ),
-            ],
+    _emptyRetryTimer?.cancel();
+    _emptyRetryAttempted = false;
+
+    // Store current rooms before deletion for immediate UI update
+    final currentState = context.read<ChatCubit>().state;
+    List<ChatRoom> currentRooms = _getRoomsToShow(currentState);
+
+    if (currentRooms.isEmpty) {
+      // If we have no rooms to show, just proceed with deletion
+      _executeDelete(chatRoom);
+      return;
+    }
+
+    // Create filtered list WITHOUT the deleted chat
+    final filteredRooms =
+    currentRooms.where((r) => r.id != chatRoom.id).toList();
+
+    // Update local cache immediately
+    setState(() {
+      _isLoadingChat = true;
+      _loadingPersonId = chatRoom.getOtherUserId(widget.userId);
+      _deletingRooms.add(chatRoom.id);
+
+      // Update cached list to show immediate UI change
+      _lastNonEmptyRooms = filteredRooms;
+    });
+
+    // Execute the actual deletion
+    _executeDelete(chatRoom);
+  }
+
+  void _executeDelete(ChatRoom chatRoom) {
+    final chatCubit = context.read<ChatCubit>();
+
+    chatCubit.deleteChatForMe(chatRoom.id).then((success) {
+      // Clean up UI state
+      setState(() {
+        _isLoadingChat = false;
+        _loadingPersonId = null;
+        _deletingRooms.remove(chatRoom.id);
+      });
+
+      if (success == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.delete_rounded, color: Colors.white, size: 20.sp),
+                SizedBox(width: 8.w),
+                Text(
+                  _getLocalizedString('chat_deleted_success'),
+                  style: TextStyle(color: Colors.white, fontSize: 14.sp),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15.r),
+            ),
+            margin: EdgeInsets.all(16.w),
+            duration: const Duration(seconds: 2),
           ),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(15.r),
+        );
+      } else {
+        // If deletion failed, we need to reload to get correct state
+        chatCubit.loadChatRooms();
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.error_rounded, color: Colors.white, size: 20.sp),
+                SizedBox(width: 8.w),
+                Text(
+                  _getLocalizedString('failed_delete_chat'),
+                  style: TextStyle(color: Colors.white, fontSize: 14.sp),
+                ),
+              ],
+            ),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15.r),
+            ),
+            margin: EdgeInsets.all(16.w),
+            duration: const Duration(seconds: 3),
           ),
-          margin: EdgeInsets.all(16.w),
-          duration: const Duration(seconds: 2),
-        ),
-      );
-    } catch (e) {
+        );
+      }
+    }).catchError((e) {
+      // Restore on error
+      setState(() {
+        _isLoadingChat = false;
+        _loadingPersonId = null;
+        _deletingRooms.remove(chatRoom.id);
+      });
+
+      // Reload to restore proper state
+      chatCubit.loadChatRooms();
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -704,7 +879,7 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
           duration: const Duration(seconds: 3),
         ),
       );
-    }
+    });
   }
 
   ChatUser _getOtherUser(ChatRoom chatRoom, String currentUserId) {
@@ -738,18 +913,16 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
               child: Text(
                 message,
                 style: TextStyle(
-                  color: widget.isDarkMode
-                      ? AppColors.darkText
-                      : Colors.white,
+                  color:
+                  widget.isDarkMode ? AppColors.darkText : Colors.white,
                   fontSize: 14.sp,
                 ),
               ),
             ),
           ],
         ),
-        backgroundColor: widget.isDarkMode
-            ? AppColors.darkCard
-            : Colors.red.shade100,
+        backgroundColor:
+        widget.isDarkMode ? AppColors.darkCard : Colors.red.shade100,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(15.r),
@@ -779,9 +952,8 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
               width: 30.r,
               height: 30.r,
               decoration: BoxDecoration(
-                color: widget.isDarkMode
-                    ? AppColors.darkCard
-                    : Colors.white,
+                color:
+                widget.isDarkMode ? AppColors.darkCard : Colors.white,
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -795,9 +967,8 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
               child: Text(
                 message,
                 style: TextStyle(
-                  color: widget.isDarkMode
-                      ? AppColors.darkText
-                      : Colors.white,
+                  color:
+                  widget.isDarkMode ? AppColors.darkText : Colors.white,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
                 ),
