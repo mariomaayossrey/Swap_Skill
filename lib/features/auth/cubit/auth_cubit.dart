@@ -80,22 +80,22 @@ class AuthCubit extends Cubit<AuthState> {
         emit(AuthError('Registration failed - no user returned'));
         return;
       }
-        await user.sendEmailVerification();
-        print("📩 Verification email sent!");
+      await user.sendEmailVerification();
+      print("📩 Verification email sent!");
 
-        final userModel = UserModel(
-          id: user.uid,
-          email: email,
-          username: name.isNotEmpty ? name : _getNameFromEmail(email),
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
+      final userModel = UserModel(
+        id: user.uid,
+        email: email,
+        username: name.isNotEmpty ? name : _getNameFromEmail(email),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
 
-        await _userService.createUser(userModel);
+      await _userService.createUser(userModel);
 
-        await _authService.signOut();
+      await _authService.signOut();
 
-        emit(AuthEmailVerificationSent(email: email));
+      emit(AuthEmailVerificationSent(email: email));
 
     } on FirebaseAuthException catch (e) {
       if (e.code == 'email-already-in-use') {

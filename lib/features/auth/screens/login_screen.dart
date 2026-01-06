@@ -33,7 +33,6 @@ class _LoginScreenState extends State<LoginScreen> {
   AwesomeDialog? _currentDialog;
   bool rememberMe = false;
   bool _obscurePassword = true;
-  NavigatorState? _navigator;
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
   bool _isLoadingDialogShowing = false;
@@ -154,12 +153,15 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _dismissCurrentDialog() {
+  Future<void> _dismissCurrentDialog() async {
     if (_currentDialog != null) {
       try {
-        _navigator?.pop();
+        // Use the AwesomeDialog API to dismiss the dialog instead of popping the navigator.
+        _currentDialog?.dismiss();
       } catch (_) {}
       _currentDialog = null;
+      // Give Flutter a short moment to process the dismissal and pop the route.
+      await Future.delayed(const Duration(milliseconds: 50));
     }
   }
 
@@ -235,41 +237,25 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _showEmailVerificationErrorDialog(BuildContext context, String message) {
-    _dismissCurrentDialog();
+  Future<void> _showEmailVerificationErrorDialog(BuildContext context, String message) async {
+    await _dismissCurrentDialog();
     final userFriendlyMessage = _getUserFriendlyErrorMessage(context, message);
 
-    showDialog(
+    _currentDialog = AwesomeDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Row(
-          children: [
-            Icon(Icons.email, color: Colors.orange),
-            SizedBox(width: 10.w),
-            Text(
-              AppLocalizations.of(context)!.translate('email_verification'),
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          userFriendlyMessage,
-          style: TextStyle(fontSize: 14.sp),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              AppLocalizations.of(context)!.translate('ok'),
-              style: TextStyle(fontSize: 14.sp),
-            ),
-          ),
-        ],
+      dialogType: DialogType.info,
+      title: AppLocalizations.of(context)!.translate('email_verification'),
+      desc: userFriendlyMessage,
+      btnOkText: AppLocalizations.of(context)!.translate('ok'),
+      btnOkOnPress: () {
+        // no-op, the dialog will dismiss itself
+      },
+      titleTextStyle: TextStyle(
+        fontSize: 16.sp,
+        fontWeight: FontWeight.bold,
       ),
-    );
+      descTextStyle: TextStyle(fontSize: 14.sp),
+    )..show();
   }
 
   // Validate all fields and show errors
@@ -341,41 +327,38 @@ class _LoginScreenState extends State<LoginScreen> {
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) async {
 
-        if (state is AuthLoading && state.type == 'email') {
+        // Show a loading dialog when any AuthLoading state appears (email/google)
+        if (state is AuthLoading) {
           if (!_isLoadingDialogShowing) {
             _isLoadingDialogShowing = true;
-
+            final loadingMessage = AppLocalizations.of(context)?.translate('loading') ?? 'Loading...';
+            // Ensure any previous dialog is gone before showing loading.
+            await _dismissCurrentDialog();
           }
-        }
-
-        else if (state is AuthError) {
-          _dismissCurrentDialog();
+        } else if (state is AuthError) {
+          // Clear loading flag and dismiss any existing dialog first
           _isLoadingDialogShowing = false;
+          await _dismissCurrentDialog();
 
-          final userFriendlyMessage =
-          _getUserFriendlyErrorMessage(context, state.message);
+          final userFriendlyMessage = _getUserFriendlyErrorMessage(context, state.message);
 
-          if (state.message.contains('verify your email')) {
-            _showEmailVerificationErrorDialog(context, userFriendlyMessage);
+          if (state.message.toLowerCase().contains('verify your email') || state.message.toLowerCase().contains('email-not-verified')) {
+            await _showEmailVerificationErrorDialog(context, state.message);
           } else {
             _showErrorDialog(context, userFriendlyMessage);
           }
-        }
-
-        else if (state is AuthAuthenticated) {
-          _dismissCurrentDialog();
+        } else if (state is AuthAuthenticated) {
           _isLoadingDialogShowing = false;
+          await _dismissCurrentDialog();
 
           await _saveEmail();
           _showSuccessDialog(
             context,
             AppLocalizations.of(context)!.translate('login_success'),
           );
-        }
-
-        else if (state is AuthUnauthenticated) {
-          _dismissCurrentDialog();
+        } else if (state is AuthUnauthenticated) {
           _isLoadingDialogShowing = false;
+          await _dismissCurrentDialog();
         }
       },
       child: PopScope(
@@ -734,40 +717,5 @@ class _LoginScreenState extends State<LoginScreen> {
     });
   }
 
-  void _showLoadingDialog(BuildContext context, String message) {
-    final textColor = _getTextColor(context);
-
-    _currentDialog = AwesomeDialog(
-      context: context,
-      dialogType: DialogType.noHeader,
-      body: Padding(
-        padding: EdgeInsets.all(20.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(
-              valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
-            ),
-            SizedBox(height: 15.h),
-            Text(
-              message,
-              style: TextStyle(
-                color: textColor,
-                fontSize: 14.sp,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-      dismissOnTouchOutside: false,
-      dismissOnBackKeyPress: false,
-    )..show();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _navigator = Navigator.of(context, rootNavigator: true);
-  }
 }
+

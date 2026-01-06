@@ -38,7 +38,8 @@ class ProfileScreen extends StatelessWidget {
           );
         } else if (authState is AuthUnauthenticated) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => LoginScreen()));
+            Navigator.pushReplacement(
+                context, MaterialPageRoute(builder: (context) => LoginScreen()));
           });
         }
 
@@ -57,10 +58,7 @@ class _ProfileScreenContent extends StatelessWidget {
     final userId = FirebaseAuth.instance.currentUser!.uid;
     debugPrint('AUTH UID = $userId');
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(userId)
-          .update({
+      await FirebaseFirestore.instance.collection('users').doc(userId).update({
         'profileImageBase64': null,
       });
       // Reload profile after removing picture
@@ -76,7 +74,8 @@ class _ProfileScreenContent extends StatelessWidget {
       context: context,
       dialogType: DialogType.question,
       animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('remove_profile_picture'),
+      title:
+      AppLocalizations.of(context)!.translate('remove_profile_picture'),
       desc: AppLocalizations.of(context)!.translate('remove_photo_confirm'),
       btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
       btnCancelColor: Colors.grey,
@@ -120,61 +119,82 @@ class _ProfileScreenContent extends StatelessWidget {
     required IconData icon,
     required String labelKey,
     required String value,
-    Color? borderColor,
+    int maxLines = 1,
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final isSmallScreen = 1.sw < 400;
 
     return Container(
+      width: double.infinity,
       decoration: BoxDecoration(
-        color: isDarkMode ? AppColors.darkSurface : AppColors.lightGrey,
+        color: isDarkMode ? AppColors.darkSurface : Colors.white,
         borderRadius: BorderRadius.circular(16.r),
         border: Border.all(
-          color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.3) : Colors.grey[300]!),
-          width: borderColor != null ? 1.5 : 0.8,
+          color: isDarkMode
+              ? Colors.white.withOpacity(0.1)
+              : AppColors.lightGrey.withOpacity(0.8),
+          width: 1.0,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8.r,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Padding(
-        padding: EdgeInsets.only(
-          left: 14.w,
-          top: 16.h,
-          bottom: 16.h,
-          right: 14.w,
+        padding: EdgeInsets.symmetric(
+          horizontal: 16.w,
+          vertical: 14.h,
         ),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(
-                  icon,
-                  color: borderColor ?? AppColors.primaryColor,
-                  size: isSmallScreen ? 18.sp : 20.sp,
-                ),
-                SizedBox(width: 8.w),
-                Text(
-                  AppLocalizations.of(context)!.translate(labelKey),
-                  style: TextStyle(
-                    color: borderColor ?? (isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!),
-                    fontWeight: FontWeight.w500,
-                    fontSize: isSmallScreen ? 12.sp : 14.sp,
-                    fontFamily: 'Tajawal',
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              value.isNotEmpty ? value : '—',
-              style: TextStyle(
-                fontFamily: 'Tajawal',
-                color: isDarkMode ? AppColors.darkText : Colors.black87,
-                fontSize: isSmallScreen ? 14.sp : 16.sp,
-                height: 1.4,
+            Container(
+              width: 36.r,
+              height: 36.r,
+              decoration: BoxDecoration(
+                color: AppColors.primaryColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10.r),
               ),
-              maxLines: labelKey == 'bio' ? 3 : 1,
-              overflow: TextOverflow.ellipsis,
+              child: Icon(
+                icon,
+                color: AppColors.primaryColor,
+                size: 18.sp,
+              ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.translate(labelKey),
+                    style: TextStyle(
+                      color: isDarkMode
+                          ? Colors.white.withOpacity(0.7)
+                          : Colors.grey[600]!,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 12.sp,
+                      fontFamily: 'Tajawal',
+                    ),
+                  ),
+                  SizedBox(height: 4.h),
+                  Text(
+                    value.isNotEmpty ? value : '—',
+                    style: TextStyle(
+                      fontFamily: 'Tajawal',
+                      color: isDarkMode ? Colors.white : Colors.black87,
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                    ),
+                    maxLines: maxLines,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -192,60 +212,75 @@ class _ProfileScreenContent extends StatelessWidget {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
 
-    return Container(
-      width: 150.w,
-      height: 120.h,
-      margin: EdgeInsets.all(8.w),
-      decoration: BoxDecoration(
-        color: isDarkMode ? AppColors.darkCard : Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 12.w,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 48.r,
-            height: 48.r,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              shape: BoxShape.circle,
+    return Flexible(
+      child: Container(
+        constraints: BoxConstraints(minWidth: 150.w),
+        height: 110.h, // Increased height to accommodate Arabic text
+        margin: EdgeInsets.symmetric(horizontal: 4.w),
+        decoration: BoxDecoration(
+          color: isDarkMode ? AppColors.darkCard : Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.15),
+              blurRadius: 12.r,
+              offset: const Offset(0, 4),
             ),
-            child: Icon(icon, color: color, size: 24.sp),
-          ),
-          SizedBox(height: 8.h),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8.w),
-            child: Text(
-              AppLocalizations.of(context)!.translate(labelKey),
-              textAlign: TextAlign.center,
-              maxLines: 2,
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 4.r,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 40.r,
+              height: 40.r,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    color.withOpacity(0.2),
+                    color.withOpacity(0.1),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              child: Icon(icon, color: color, size: 20.sp),
+            ),
+            SizedBox(height: 8.h),
+            Text(
+              count,
               style: TextStyle(
-                color: isDarkMode ? AppColors.darkText : Colors.black87,
-                fontWeight: FontWeight.w600,
-                fontSize: 12.sp,
+                color: color,
+                fontWeight: FontWeight.w700,
+                fontSize: 22.sp,
                 fontFamily: 'Tajawal',
-                height: 1.2,
               ),
             ),
-          ),
-          SizedBox(height: 4.h),
-          Text(
-            count,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.w700,
-              fontSize: 20.sp,
-              fontFamily: 'Tajawal',
+            SizedBox(height: 2.h),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.w), // Reduced padding
+              child: Text(
+                AppLocalizations.of(context)!.translate(labelKey),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis, // Added overflow handling
+                style: TextStyle(
+                  color: isDarkMode ? Colors.white.withOpacity(0.7) : Colors.grey[700]!,
+                  fontWeight: FontWeight.w500,
+                  fontSize: 11.sp,
+                  fontFamily: 'Tajawal',
+                  height: 1.1, // Reduced line height for Arabic
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -261,14 +296,24 @@ class _ProfileScreenContent extends StatelessWidget {
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final isSmallScreen = 1.sw < 400;
 
     return Container(
+      width: double.infinity,
       padding: EdgeInsets.all(16.w),
       decoration: BoxDecoration(
-        color: isDarkMode ? AppColors.darkCard : color.withOpacity(0.05),
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: color.withOpacity(0.2)),
+        color: isDarkMode ? AppColors.darkCard.withOpacity(0.9) : Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(
+          color: color.withOpacity(0.1),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15.r,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,15 +321,15 @@ class _ProfileScreenContent extends StatelessWidget {
           Row(
             children: [
               Container(
-                padding: EdgeInsets.all(8.r),
+                padding: EdgeInsets.all(10.r),
                 decoration: BoxDecoration(
                   color: color.withOpacity(0.1),
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: Icon(
-                    icon,
-                    color: color,
-                    size: isSmallScreen ? 16.sp : 18.sp
+                  icon,
+                  color: color,
+                  size: 18.sp,
                 ),
               ),
               SizedBox(width: 12.w),
@@ -295,7 +340,7 @@ class _ProfileScreenContent extends StatelessWidget {
                     Text(
                       AppLocalizations.of(context)!.translate(titleKey),
                       style: TextStyle(
-                        fontSize: isSmallScreen ? 14.sp : 16.sp,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w600,
                         color: color,
                         fontFamily: 'Tajawal',
@@ -305,8 +350,10 @@ class _ProfileScreenContent extends StatelessWidget {
                     Text(
                       '${skills.length} ${AppLocalizations.of(context)!.translate('skills')}',
                       style: TextStyle(
-                        color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!,
-                        fontSize: isSmallScreen ? 11.sp : 12.sp,
+                        color: isDarkMode
+                            ? Colors.white.withOpacity(0.6)
+                            : Colors.grey[600]!,
+                        fontSize: 12.sp,
                         fontFamily: 'Tajawal',
                       ),
                     ),
@@ -315,40 +362,36 @@ class _ProfileScreenContent extends StatelessWidget {
               ),
             ],
           ),
-
-          SizedBox(height: isSmallScreen ? 12.h : 16.h),
-
-          // Skills chips with responsive layout
+          SizedBox(height: 16.h),
           if (skills.isNotEmpty)
             Wrap(
-              spacing: 6.w,
-              runSpacing: 6.h,
-              children: skills.map((skill) => _buildSkillChip(skill, color, context)).toList(),
+              spacing: 8.w,
+              runSpacing: 8.h,
+              children: skills
+                  .map((skill) => _buildSkillChip(skill, color, context))
+                  .toList(),
             )
           else
             Container(
-              padding: EdgeInsets.all(12.r),
+              width: double.infinity,
+              padding: EdgeInsets.all(16.r),
               decoration: BoxDecoration(
-                color: isDarkMode ? AppColors.darkSurface : Colors.white,
-                borderRadius: BorderRadius.circular(10.r),
+                color: isDarkMode
+                    ? AppColors.darkSurface
+                    : color.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12.r),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.info_outline,
-                      color: color.withOpacity(0.7),
-                      size: isSmallScreen ? 14.sp : 16.sp
+              child: Center(
+                child: Text(
+                  AppLocalizations.of(context)!.translate('no_skills_added'),
+                  style: TextStyle(
+                    color: isDarkMode
+                        ? Colors.white.withOpacity(0.6)
+                        : Colors.grey[600]!,
+                    fontSize: 13.sp,
+                    fontFamily: 'Tajawal',
                   ),
-                  SizedBox(width: 8.w),
-                  Text(
-                    AppLocalizations.of(context)!.translate('no_skills_added'),
-                    style: TextStyle(
-                      color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[600]!,
-                      fontSize: isSmallScreen ? 11.sp : 12.sp,
-                      fontFamily: 'Tajawal',
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
         ],
@@ -357,33 +400,42 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
   Widget _buildSkillChip(String skill, Color color, BuildContext context) {
-    final isSmallScreen = 1.sw < 400;
-
-    return Chip(
-      labelPadding: EdgeInsets.symmetric(
-        horizontal: 8.w,
-        vertical: 0.0,
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(color: color.withOpacity(0.3), width: 1.0),
       ),
-      label: Text(
-        skill,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w500,
-          fontSize: isSmallScreen ? 10.sp : 11.sp,
-          fontFamily: 'Tajawal',
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.circle,
+            size: 6.sp,
+            color: color,
+          ),
+          SizedBox(width: 6.w),
+          Flexible(
+            child: Text(
+              skill,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w500,
+                fontSize: 12.sp,
+                fontFamily: 'Tajawal',
+              ),
+            ),
+          ),
+        ],
       ),
-      backgroundColor: color.withOpacity(0.1),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16.r),
-        side: BorderSide(color: color.withOpacity(0.3)),
-      ),
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 
   ImageProvider? _getProfileImage(UserModel user) {
-    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
+    if (user.profileImageBase64 != null &&
+        user.profileImageBase64!.isNotEmpty) {
       try {
         final bytes = base64Decode(user.profileImageBase64!);
         return MemoryImage(bytes);
@@ -397,73 +449,84 @@ class _ProfileScreenContent extends StatelessWidget {
 
   Widget _buildProfileImage(UserModel user, BuildContext context) {
     final imageProvider = _getProfileImage(user);
-    final isSmallScreen = 1.sw < 400;
 
     return Stack(
-        children:[
-          Container(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
-                  blurRadius: 10.r,
-                  spreadRadius: 1.r,
-                  offset: const Offset(0, 3),
-                ),
+      alignment: Alignment.bottomRight,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: [
+                AppColors.primaryColor.withOpacity(0.2),
+                AppColors.secondaryColor.withOpacity(0.1),
               ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-            child: CircleAvatar(
-              radius: isSmallScreen ? 50.r : 60.r,
-              backgroundColor: Colors.white,
-              child: CircleAvatar(
-                radius: isSmallScreen ? 48.r : 58.r,
-                backgroundColor: Colors.grey.shade300,
-                backgroundImage: imageProvider,
-                child: imageProvider == null
-                    ? Icon(Icons.person,
-                    size: isSmallScreen ? 28.sp : 36.sp,
-                    color: Colors.grey.shade400
-                )
-                    : null,
+            border: Border.all(
+              color: Colors.white.withOpacity(0.3),
+              width: 3.w,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 20.r,
+                spreadRadius: 1.r,
+                offset: const Offset(0, 8),
               ),
+            ],
+          ),
+          child: CircleAvatar(
+            radius: 60.r,
+            backgroundColor: Colors.transparent,
+            child: CircleAvatar(
+              radius: 57.r,
+              backgroundColor: Colors.white,
+              backgroundImage: imageProvider,
+              child: imageProvider == null
+                  ? Icon(
+                Icons.person,
+                size: 40.sp,
+                color: AppColors.primaryColor.withOpacity(0.3),
+              )
+                  : null,
             ),
           ),
-          if (imageProvider != null)
-            Positioned(
-              top: 0,
-              right: 0,
+        ),
+        if (imageProvider != null)
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: GestureDetector(
+              onTap: () => _showRemovePhotoDialog(context),
               child: Container(
                 width: 28.w,
-                height:28.h,
+                height: 28.h,
                 decoration: BoxDecoration(
                   color: Colors.red,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: Colors.white,
-                    width:1.5.w,
+                    width: 2.w,
                   ),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withOpacity(0.2),
-                      blurRadius: 4.r,
+                      blurRadius: 6.r,
                       offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    size: 10.sp,
-                    color: Colors.white,
-                  ),
-                  onPressed: () => _showRemovePhotoDialog(context),
-                  padding: EdgeInsets.zero,
+                child: Icon(
+                  Icons.close,
+                  size: 14.sp,
+                  color: Colors.white,
                 ),
               ),
             ),
-        ]
+          ),
+      ],
     );
   }
 
@@ -472,24 +535,23 @@ class _ProfileScreenContent extends StatelessWidget {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    final isSmallScreen = 1.sw < 400;
-
     return Container(
-      width: isSmallScreen ? 40.r : 44.r,
-      height: isSmallScreen ? 40.r : 44.r,
+      width: 44.r,
+      height: 44.r,
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
+        color: Colors.white.withOpacity(0.15),
         shape: BoxShape.circle,
+        border: Border.all(color: Colors.white.withOpacity(0.2)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 6.r,
-            offset: const Offset(0, 2),
+            color: Colors.black.withOpacity(0.15),
+            blurRadius: 8.r,
+            offset: const Offset(0, 3),
           ),
         ],
       ),
       child: IconButton(
-        icon: Icon(icon, color: Colors.white, size: isSmallScreen ? 20.sp : 24.sp),
+        icon: Icon(icon, color: Colors.white, size: 20.sp),
         onPressed: onTap,
         padding: EdgeInsets.zero,
       ),
@@ -499,107 +561,138 @@ class _ProfileScreenContent extends StatelessWidget {
   Widget _buildStatsSection(UserModel user, BuildContext context) {
     final skillsHave = user.skillsList ?? [];
     final skillsWant = user.skillsWantToLearn ?? [];
-    final isSmallScreen = 1.sw < 400;
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildMiniCard(
-            context: context,
-            icon: Icons.check_circle_outline,
-            labelKey: 'skills_i_have',
-            count: _countSkills(skillsHave).toString(),
-            color: Colors.green,
-          ),
-          _buildMiniCard(
-            context: context,
-            icon: Icons.school_outlined,
-            labelKey: 'skills_i_want_to_learn',
-            count: _countSkills(skillsWant).toString(),
-            color: Colors.blue,
-          ),
-        ],
-      ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _buildMiniCard(
+          context: context,
+          icon: Icons.check_circle,
+          labelKey: 'skills_i_have',
+          count: _countSkills(skillsHave).toString(),
+          color: Colors.green,
+        ),
+        SizedBox(width: 8.w),
+        _buildMiniCard(
+          context: context,
+          icon: Icons.school,
+          labelKey: 'skills_i_want_to_learn',
+          count: _countSkills(skillsWant).toString(),
+          color: Colors.blue,
+        ),
+      ],
     );
   }
 
+  // Fixed button builder with proper sizing for both languages
   Widget _buildActionButtons(BuildContext context, UserModel user, ProfileCubit cubit) {
-    final isSmallScreen = 1.sw < 400;
+    final locale = Localizations.localeOf(context);
+    final isArabic = locale.languageCode == 'ar';
 
-    if (isSmallScreen) {
-      // Stacked layout for small screens
-      return Column(
-        children: [
-          SizedBox(
-            width: double.infinity,
-            child: CustomButton(
-              text: AppLocalizations.of(context)!.translate('edit_profile'),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BlocProvider.value(
-                      value: cubit,
-                      child: EditProfileScreen(user: user),
-                    ),
+    return Column(
+      children: [
+        // Edit Profile Button
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BlocProvider.value(
+                    value: cubit,
+                    child: EditProfileScreen(user: user),
                   ),
-                ).then((_) => cubit.loadProfile());
-              },
+                ),
+              ).then((_) => cubit.loadProfile());
+            },
+            style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primaryColor,
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.symmetric(
+                vertical: 16.h,
+                horizontal: isArabic ? 12.w : 24.w, // Adjust padding based on language
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              elevation: 4,
+              shadowColor: AppColors.primaryColor.withOpacity(0.3),
+              textStyle: TextStyle(
+                fontSize: isArabic ? 15.sp : 16.sp, // Slightly smaller font for Arabic
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Tajawal',
+              ),
             ),
-          ),
-          SizedBox(height: 16.h),
-          SizedBox(
-            width: double.infinity,
-            child: CustomButton(
-              text: AppLocalizations.of(context)!.translate('log_out'),
-              onPressed: () => _showLogoutDialog(context),
-              backgroundColor: Colors.red,
-            ),
-          ),
-        ],
-      );
-    } else {
-      // Side by side for larger screens
-      return Row(
-        children: [
-          Expanded(
-            child: CustomButton(
-              text: AppLocalizations.of(context)!.translate('edit_profile'),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => BlocProvider.value(
-                      value: cubit,
-                      child: EditProfileScreen(user: user),
-                    ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.edit,
+                    size: isArabic ? 18.sp : 20.sp,
                   ),
-                ).then((_) => cubit.loadProfile());
-              },
-              backgroundColor: AppColors.primaryColor,
+                  SizedBox(width: isArabic ? 6.w : 8.w),
+                  Text(
+                    AppLocalizations.of(context)!.translate('edit_profile'),
+                  ),
+                ],
+              ),
             ),
           ),
-          SizedBox(width: 16.w),
-          Expanded(
-            child: CustomButton(
-              text: AppLocalizations.of(context)!.translate('log_out'),
-              onPressed: () => _showLogoutDialog(context),
+        ),
+        SizedBox(height: 12.h),
+
+        // Logout Button
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: () => _showLogoutDialog(context),
+            style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.symmetric(
+                vertical: 16.h,
+                horizontal: isArabic ? 12.w : 24.w, // Adjust padding based on language
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12.r),
+              ),
+              elevation: 4,
+              shadowColor: Colors.red.withOpacity(0.3),
+              textStyle: TextStyle(
+                fontSize: isArabic ? 15.sp : 16.sp, // Slightly smaller font for Arabic
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Tajawal',
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.logout,
+                    size: isArabic ? 18.sp : 20.sp,
+                  ),
+                  SizedBox(width: isArabic ? 6.w : 8.w),
+                  Text(
+                    AppLocalizations.of(context)!.translate('log_out'),
+                  ),
+                ],
+              ),
             ),
           ),
-        ],
-      );
-    }
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-    final isSmallScreen = 1.sw < 400;
 
     return BlocConsumer<ProfileCubit, ProfileState>(
       listener: (context, state) {
@@ -617,93 +710,194 @@ class _ProfileScreenContent extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: isDarkMode
                     ? LinearGradient(
-                  colors: [AppColors.darkBackground, AppColors.darkSurface],
+                  colors: [
+                    Color(0xFF121212),
+                    Color(0xFF1E1E1E),
+                    Color(0xFF2C2C2C),
+                  ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                 )
-                    : const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                    : LinearGradient(
+                  colors: [
+                    AppColors.primaryColor.withOpacity(0.95),
+                    AppColors.secondaryColor.withOpacity(0.9),
+                    Colors.white.withOpacity(0.9),
+                  ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
+                  stops: [0.0, 0.6, 1.0],
                 ),
               ),
               child: SafeArea(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: isSmallScreen ? 16.w : 20.w,
-                    vertical: 16.h,
-                  ),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _buildIconButton(
-                            context: context,
-                            icon: Icons.arrow_back,
-                            onTap: () => Navigator.pop(context),
-                          ).animate().fadeIn(duration: 300.ms),
-                        ],
-                      ),
-                      SizedBox(height: isSmallScreen ? 12.h : 16.h),
-                      // Profile image
-                      _buildProfileImage(user, context)
-                          .animate()
-                          .scale(duration: 500.ms)
-                          .fadeIn(),
-                      SizedBox(height: isSmallScreen ? 12.h : 16.h),
-                      // User name
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 16.w),
-                        child: Text(
-                          user.username ?? 'User',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: isSmallScreen ? 20.sp : 24.sp,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                            fontFamily: 'Tajawal',
-                            height: 1.2,
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: isSmallScreen ? 20.h : 24.h),
-                      _buildStatsSection(user, context),
-                      SizedBox(height: isSmallScreen ? 24.h : 28.h),
+                      // Header Section
                       Container(
-                        padding: EdgeInsets.all(isSmallScreen ? 16.w : 20.w),
+                        padding: EdgeInsets.only(
+                          top: 24.h,
+                          bottom: 32.h,
+                          left: 16.w,
+                          right: 16.w,
+                        ),
                         decoration: BoxDecoration(
-                          color: isDarkMode ? AppColors.darkCard : Colors.white,
-                          borderRadius: BorderRadius.circular(isSmallScreen ? 20.r : 24.r),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.1),
-                              blurRadius: 15.r,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+                          gradient: LinearGradient(
+                            colors: isDarkMode
+                                ? [
+                              Colors.transparent,
+                              Colors.black.withOpacity(0.3),
+                            ]
+                                : [
+                              AppColors.primaryColor.withOpacity(0.1),
+                              Colors.transparent,
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                          ),
                         ),
                         child: Column(
                           children: [
-                            _buildProfileField(
-                              context: context,
-                              icon: Icons.email_outlined,
-                              labelKey: 'email',
-                              value: user.email ?? '',
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                _buildIconButton(
+                                  context: context,
+                                  icon: Icons.arrow_back_ios_new_rounded,
+                                  onTap: () => Navigator.pop(context),
+                                ).animate().fadeIn(delay: 100.ms),
+                                Text(
+                                  AppLocalizations.of(context)!.translate('profile'),
+                                  style: TextStyle(
+                                    fontSize: 18.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.white,
+                                    fontFamily: 'Tajawal',
+                                  ),
+                                ),
+                                SizedBox(width: 44.w),
+                              ],
                             ),
-                            SizedBox(height: isSmallScreen ? 12.h : 16.h),
-
-                            // Bio field - Now looks exactly like username/email field
-                            _buildProfileField(
-                              context: context,
-                              icon: Icons.info_outline,
-                              labelKey: 'bio',
-                              value: user.bio ?? '',
+                            SizedBox(height: 20.h),
+                            _buildProfileImage(user, context)
+                                .animate()
+                                .scale(duration: 500.ms)
+                                .fadeIn(delay: 200.ms),
+                            SizedBox(height: 12.h),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16.w),
+                              child: Text(
+                                user.username ?? 'User',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 24.sp,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  fontFamily: 'Tajawal',
+                                  height: 1.2,
+                                ),
+                              ),
                             ),
-                            SizedBox(height: isSmallScreen ? 20.h : 24.h),
+                            SizedBox(height: 4.h),
+                            Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 16.w),
+                              child: Text(
+                                user.email ?? '',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13.sp,
+                                  color: Colors.white.withOpacity(0.8),
+                                  fontFamily: 'Tajawal',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
-                            // Skills sections
+                      // Main Content
+                      Container(
+                        padding: EdgeInsets.only(
+                          top: 24.h,
+                          left: 16.w,
+                          right: 16.w,
+                          bottom: 24.h,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDarkMode ? Colors.transparent : Colors.white,
+                          borderRadius: BorderRadius.only(
+                            topLeft: Radius.circular(24.r),
+                            topRight: Radius.circular(24.r),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            // Stats Cards
+                            _buildStatsSection(user, context)
+                                .animate()
+                                .slideY(begin: 0.1, duration: 400.ms)
+                                .fadeIn(delay: 300.ms),
+                            SizedBox(height: 24.h),
+
+                            // Profile Info Section
+                            Container(
+                              padding: EdgeInsets.all(16.w),
+                              decoration: BoxDecoration(
+                                color: isDarkMode
+                                    ? Colors.white.withOpacity(0.05)
+                                    : Colors.grey[50]!,
+                                borderRadius: BorderRadius.circular(20.r),
+                                border: Border.all(
+                                  color: Colors.white.withOpacity(0.1),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Text(
+                                    AppLocalizations.of(context)!.translate('profile_info') ?? 'Profile Information',
+                                    style: TextStyle(
+                                      fontSize: 18.sp,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'Tajawal',
+                                      color: isDarkMode
+                                          ? Colors.white
+                                          : Color(0xFF2D3748), // Elegant dark gray
+                                      shadows: [
+                                        Shadow(
+                                          color: Colors.black.withOpacity(0.1),
+                                          blurRadius: 2.r,
+                                          offset: Offset(0, 1.h),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+
+                                  SizedBox(height: 16.h),
+
+                                  // Bio field
+                                  _buildProfileField(
+                                    context: context,
+                                    icon: Icons.description_outlined,
+                                    labelKey: 'bio',
+                                    value: user.bio ?? '',
+                                    maxLines: 3,
+                                  ).animate().fadeIn(delay: 400.ms),
+                                  SizedBox(height: 12.h),
+
+                                  // Email field
+                                  _buildProfileField(
+                                    context: context,
+                                    icon: Icons.email_outlined,
+                                    labelKey: 'email',
+                                    value: user.email ?? '',
+                                  ).animate().fadeIn(delay: 450.ms),
+                                ],
+                              ),
+                            ),
+                            SizedBox(height: 24.h),
+
+                            // Skills Sections
                             Column(
                               children: [
                                 _buildSkillsChipsSection(
@@ -711,29 +905,30 @@ class _ProfileScreenContent extends StatelessWidget {
                                   titleKey: 'skills_i_have',
                                   skills: skillsHave,
                                   color: Colors.green,
-                                  icon: Icons.check_circle_outline,
-                                ),
-                                SizedBox(height: isSmallScreen ? 12.h : 16.h),
+                                  icon: Icons.check_circle,
+                                ).animate().fadeIn(delay: 500.ms),
+                                SizedBox(height: 16.h),
                                 _buildSkillsChipsSection(
                                   context: context,
                                   titleKey: 'skills_i_want_to_learn',
                                   skills: skillsWant,
                                   color: Colors.blue,
-                                  icon: Icons.school_outlined,
-                                ),
+                                  icon: Icons.school,
+                                ).animate().fadeIn(delay: 550.ms),
                               ],
                             ),
+                            SizedBox(height: 24.h),
 
-                            SizedBox(height: isSmallScreen ? 20.h : 24.h),
+                            // Action Buttons
+                            _buildActionButtons(context, user, cubit)
+                                .animate()
+                                .fadeIn(delay: 600.ms),
 
-                            // Action buttons
-                            _buildActionButtons(context, user, cubit),
+                            // Bottom padding
+                            SizedBox(height: 20.h), // Increased bottom padding
                           ],
                         ),
                       ),
-
-                      // Add bottom padding for better scrolling
-                      SizedBox(height: 16.h),
                     ],
                   ),
                 ),
@@ -748,19 +943,48 @@ class _ProfileScreenContent extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: isDarkMode
                   ? LinearGradient(
-                colors: [AppColors.darkBackground, AppColors.darkSurface],
+                colors: [
+                  Color(0xFF121212),
+                  Color(0xFF1E1E1E),
+                ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               )
-                  : const LinearGradient(
-                colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                  : LinearGradient(
+                colors: [
+                  AppColors.primaryColor,
+                  AppColors.secondaryColor,
+                ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
               ),
             ),
-            child: const Center(
-              child: CircularProgressIndicator(
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+            child: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 80.r,
+                    height: 80.r,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 3,
+                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                    ),
+                  ),
+                  SizedBox(height: 20.h),
+                  Text(
+                    AppLocalizations.of(context)!.translate('loading_profile') ?? 'Loading Profile...',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.8),
+                      fontSize: 16.sp,
+                      fontFamily: 'Tajawal',
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
