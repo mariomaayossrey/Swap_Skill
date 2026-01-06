@@ -11,7 +11,7 @@ class ChatListLoadingState extends StatelessWidget {
 
   String _getLocalizedString(BuildContext context, String key) {
     final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
+    return appLocalizations?.translate(key) ?? '**$key**';
   }
 
   @override
@@ -116,7 +116,7 @@ class ChatScreenLoadingState extends StatelessWidget {
 
   String _getLocalizedString(BuildContext context, String key) {
     final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
+    return appLocalizations?.translate(key) ?? '**$key**';
   }
 
   @override
@@ -178,7 +178,7 @@ class ChatScreenLoadingState extends StatelessWidget {
               ).scale(duration: 1500.ms, curve: Curves.elasticOut),
               const SizedBox(height: 30),
               Text(
-                _getLocalizedString(context, 'loading_conversation'),
+                _getLocalizedString(context, 'loading_conversations'),
                 style: TextStyle(
                   color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
                   fontSize: 20,

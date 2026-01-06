@@ -6,10 +6,6 @@ class RefreshHomeDataUseCase {
   RefreshHomeDataUseCase(this.repository);
 
   Future<void> execute(String userId) async {
-    try {
-      await repository.refreshUserData(userId);
-    } catch (e) {
-      throw Exception('Failed to refresh home data: $e');
-    }
+    await repository.refreshUserData(userId);
   }
 }

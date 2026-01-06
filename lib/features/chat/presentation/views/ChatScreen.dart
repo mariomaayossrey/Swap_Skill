@@ -124,14 +124,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     });
   }
 
-  ChatUser _getOtherUser() {
+  ChatUser _getOtherUser(AppLocalizations appLocalizations) {
     final currentUserId = ChatUser.getCurrentUserId();
     final otherUserId = widget.chatRoom.getOtherUserId(currentUserId);
 
     if (otherUserId.isEmpty) {
       return ChatUser(
         id: 'unknown',
-        name: AppLocalizations.of(context)?.translate('unknown_user') ?? 'Unknown User',
+        name: appLocalizations.translate('unknown_user'),
         email: '',
         profileImageBase64: null,
         skillsToTeach: [],
@@ -161,7 +161,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     return null;
   }
 
-  Widget _buildDefaultAvatar() {
+  Widget _buildDefaultAvatar(AppThemeProvider themeProvider) {
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -173,26 +173,19 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       ),
       child: Icon(
         Icons.person,
-        color: widget.isDarkMode ? AppColors.darkText : Colors.white,
+        color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
         size: 28,
       ),
     );
   }
 
-  String _getLocalizedString(String key) {
-    final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
-  }
-
-  String _getLocalizedStringWithParams(String key, Map<String, String> params) {
-    final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translateWithParams(key, params) ?? key;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final otherUser = _getOtherUser();
-    final isRTL = AppLocalizations.of(context)?.isRTL() ?? false;
+    final appLocalizations = AppLocalizations.of(context)!;
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+
+    final otherUser = _getOtherUser(appLocalizations);
+    final isRTL = appLocalizations.locale.languageCode == 'ar';
 
     return Directionality(
       textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
@@ -214,7 +207,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
           ),
           child: Column(
             children: [
-              _buildEnhancedAppBar(otherUser, isRTL),
+              _buildEnhancedAppBar(otherUser, appLocalizations, themeProvider, isRTL),
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
@@ -244,10 +237,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     },
                     builder: (context, state) {
                       if (state is ChatLoading && _messagesCache.isEmpty) {
-                        return ChatScreenLoadingState();
+                        return const ChatScreenLoadingState();
                       }
 
-                      return _buildMessageContent(_messagesCache, otherUser, isRTL);
+                      return _buildMessageContent(_messagesCache, otherUser, appLocalizations, isRTL);
                     },
                   ),
                 ),
@@ -268,11 +261,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  Widget _buildMessageContent(List<Message> messages, ChatUser otherUser, bool isRTL) {
+  Widget _buildMessageContent(List<Message> messages, ChatUser otherUser, AppLocalizations appLocalizations, bool isRTL) {
     return Stack(
       children: [
         Positioned.fill(
-          child: _buildEnhancedMessageList(messages, otherUser, isRTL),
+          child: _buildEnhancedMessageList(messages, otherUser, appLocalizations, isRTL),
         ),
         if (_showScrollToBottom && messages.isNotEmpty)
           Positioned(
@@ -285,7 +278,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  Widget _buildEnhancedAppBar(ChatUser otherUser, bool isRTL) {
+  Widget _buildEnhancedAppBar(ChatUser otherUser, AppLocalizations appLocalizations, AppThemeProvider themeProvider, bool isRTL) {
     final imageProvider = _getProfileImage(otherUser);
 
     return Container(
@@ -319,11 +312,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
           child: Row(
             children: [
               if (!isRTL) ...[
-                _buildBackButton(),
+                _buildBackButton(themeProvider),
                 const SizedBox(width: 12),
               ],
               GestureDetector(
-                onTap: () => _showEnhancedUserProfile(otherUser),
+                onTap: () => _showEnhancedUserProfile(otherUser, appLocalizations),
                 child: Stack(
                   children: [
                     Container(
@@ -349,10 +342,10 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                           image: imageProvider,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) {
-                            return _buildDefaultAvatar();
+                            return _buildDefaultAvatar(themeProvider);
                           },
                         )
-                            : _buildDefaultAvatar(),
+                            : _buildDefaultAvatar(themeProvider),
                       ),
                     ),
                     if (otherUser.isOnline)
@@ -385,7 +378,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 
               Expanded(
                 child: GestureDetector(
-                  onTap: () => _showEnhancedUserProfile(otherUser),
+                  onTap: () => _showEnhancedUserProfile(otherUser, appLocalizations),
                   child: Column(
                     crossAxisAlignment: isRTL ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                     children: [
@@ -400,7 +393,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        _getUserStatusText(otherUser),
+                        _getUserStatusText(otherUser, appLocalizations),
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.8),
                           fontSize: 12,
@@ -412,11 +405,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               ),
 
               if (isRTL) ...[
-                _buildVoiceCallButton(),
+                _buildVoiceCallButton(themeProvider, otherUser),
                 const SizedBox(width: 12),
-                _buildBackButton(),
+                _buildBackButton(themeProvider),
               ] else ...[
-                _buildVoiceCallButton(),
+                _buildVoiceCallButton(themeProvider, otherUser),
               ],
             ],
           ),
@@ -425,7 +418,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  Widget _buildBackButton() {
+  Widget _buildBackButton(AppThemeProvider themeProvider) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.2),
@@ -435,14 +428,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       child: IconButton(
         icon: Icon(
           Icons.arrow_back_rounded,
-          color: widget.isDarkMode ? AppColors.darkText : Colors.white,
+          color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
         ),
         onPressed: () => Navigator.pop(context),
       ),
     );
   }
 
-  Widget _buildVoiceCallButton() {
+  Widget _buildVoiceCallButton(AppThemeProvider themeProvider, ChatUser otherUser) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.2),
@@ -452,32 +445,32 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
       child: IconButton(
         icon: Icon(
           Icons.phone_rounded,
-          color: widget.isDarkMode ? AppColors.darkText : Colors.white,
+          color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
           size: 20,
         ),
-        onPressed: () => _startVoiceCall(_getOtherUser()),
+        onPressed: () => _startVoiceCall(otherUser),
       ),
     );
   }
 
-  String _getUserStatusText(ChatUser user) {
-    if (user.isOnline) return _getLocalizedString('online');
+  String _getUserStatusText(ChatUser user, AppLocalizations appLocalizations) {
+    if (user.isOnline) return appLocalizations.translate('online');
     if (user.lastSeen != null) {
       final now = DateTime.now();
       final difference = now.difference(user.lastSeen!);
 
-      if (difference.inSeconds < 60) return _getLocalizedString('just_now');
-      if (difference.inMinutes < 60) return '${difference.inMinutes}m ${_getLocalizedString('ago')}';
-      if (difference.inHours < 24) return '${difference.inHours}h ${_getLocalizedString('ago')}';
-      if (difference.inDays < 7) return '${difference.inDays}d ${_getLocalizedString('ago')}';
-      return '${(difference.inDays / 30).floor()}mo ${_getLocalizedString('ago')}';
+      if (difference.inSeconds < 60) return appLocalizations.translate('just_now');
+      if (difference.inMinutes < 60) return '${difference.inMinutes}m ${appLocalizations.translate('ago')}';
+      if (difference.inHours < 24) return '${difference.inHours}h ${appLocalizations.translate('ago')}';
+      if (difference.inDays < 7) return '${difference.inDays}d ${appLocalizations.translate('ago')}';
+      return '${(difference.inDays / 30).floor()}mo ${appLocalizations.translate('ago')}';
     }
-    return _getLocalizedString('offline');
+    return appLocalizations.translate('offline');
   }
 
-  Widget _buildEnhancedMessageList(List<Message> messages, ChatUser otherUser, bool isRTL) {
+  Widget _buildEnhancedMessageList(List<Message> messages, ChatUser otherUser, AppLocalizations appLocalizations, bool isRTL) {
     if (messages.isEmpty) {
-      return _buildEnhancedEmptyState(otherUser, isRTL);
+      return _buildEnhancedEmptyState(otherUser, appLocalizations, isRTL);
     }
 
     return ListView.builder(
@@ -505,7 +498,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                   borderRadius: BorderRadius.circular(15),
                 ),
                 child: Text(
-                  _formatDate(message.timestamp),
+                  _formatDate(message.timestamp, appLocalizations),
                   style: const TextStyle(
                     color: AppColors.primaryColor,
                     fontSize: 12,
@@ -530,7 +523,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  Widget _buildEnhancedEmptyState(ChatUser otherUser, bool isRTL) {
+  Widget _buildEnhancedEmptyState(ChatUser otherUser, AppLocalizations appLocalizations, bool isRTL) {
     return SingleChildScrollView(
       child: Center(
         child: Padding(
@@ -555,7 +548,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               ).animate().scale(duration: 800.ms),
               const SizedBox(height: 30),
               Text(
-                _getLocalizedString('start_conversation'),
+                appLocalizations.translate('start_conversation'),
                 style: TextStyle(
                   color: widget.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                   fontSize: 24,
@@ -565,7 +558,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
               ),
               const SizedBox(height: 12),
               Text(
-                _getLocalizedStringWithParams('send_first_message', {'name': otherUser.name}),
+                appLocalizations.translateWithParams('send_first_message', {'name': otherUser.name}),
                 style: TextStyle(
                   color: widget.isDarkMode ? AppColors.darkText.withOpacity(0.6) : Colors.grey.shade600,
                   fontSize: 16,
@@ -593,7 +586,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                     crossAxisAlignment: isRTL ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _getLocalizedStringWithParams('can_teach', {'name': otherUser.name}),
+                        appLocalizations.translateWithParams('can_teach', {'name': otherUser.name}),
                         style: TextStyle(
                           color: widget.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                           fontSize: 16,
@@ -649,7 +642,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  void _showEnhancedUserProfile(ChatUser user) {
+  void _showEnhancedUserProfile(ChatUser user, AppLocalizations appLocalizations) {
     showDialog(
       context: context,
       builder: (context) => UserProfileDialog(
@@ -663,14 +656,14 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  String _formatDate(DateTime date) {
+  String _formatDate(DateTime date, AppLocalizations appLocalizations) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final yesterday = DateTime(now.year, now.month, now.day - 1);
     final messageDate = DateTime(date.year, date.month, date.day);
 
-    if (messageDate == today) return _getLocalizedString('today');
-    if (messageDate == yesterday) return _getLocalizedString('yesterday');
+    if (messageDate == today) return appLocalizations.translate('today');
+    if (messageDate == yesterday) return appLocalizations.translate('yesterday');
 
     return '${date.day}/${date.month}/${date.year}';
   }

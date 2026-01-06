@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/constants/styles.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
+import 'package:swapskill/core/providers/locale_provider.dart';
 import '../../../data/models/Message.dart';
 
 class MessageBubble extends StatelessWidget {
@@ -14,15 +16,13 @@ class MessageBubble extends StatelessWidget {
     required this.currentUserId,
   }) : super(key: key);
 
-  String _getLocalizedString(BuildContext context, String key) {
-    final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
-  }
-
   @override
   Widget build(BuildContext context) {
+    final appLocalizations = AppLocalizations.of(context);
+    final localeProvider = Provider.of<LocaleProvider>(context);
+
     final isMe = message.senderId == currentUserId;
-    final isRTL = AppLocalizations.of(context)?.isRTL() ?? false;
+    final isRTL = localeProvider.locale.languageCode == 'ar';
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -124,3 +124,4 @@ class MessageBubble extends StatelessWidget {
     return '$hour:$minute';
   }
 }
+

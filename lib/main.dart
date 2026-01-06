@@ -93,19 +93,19 @@ class _MyAppState extends State<MyApp> {
                 child: Builder(
                   builder: (context) {
                     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
-                    final isRTL = localeProvider.isRTL();
+                    // final isRTL = localeProvider.isRTL();
 
                     return MaterialApp(
                       debugShowCheckedModeBanner: false,
                       title: 'SwapSkill',
                       theme: AppTheme.lightTheme.copyWith(
                         textTheme: AppTheme.lightTheme.textTheme.apply(
-                          fontFamily: isRTL ? 'Cairo' : 'Roboto',
+                          // fontFamily: isRTL ? 'Cairo' : 'Roboto',
                         ),
                       ),
                       darkTheme: AppTheme.darkTheme.copyWith(
                         textTheme: AppTheme.darkTheme.textTheme.apply(
-                          fontFamily: isRTL ? 'Cairo' : 'Roboto',
+                          // fontFamily: isRTL ? 'Cairo' : 'Roboto',
                         ),
                       ),
                       themeMode: appThemeProvider.themeMode,
@@ -128,12 +128,12 @@ class _MyAppState extends State<MyApp> {
                         }
                         return supportedLocales.first;
                       },
-                      builder: (context, child) {
-                        return Directionality(
-                          textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
-                          child: child!,
-                        );
-                      },
+                      // builder: (context, child) {
+                      //   return Directionality(
+                      //     textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
+                      //     child: child!,
+                      //   );
+                      // },
                       home: SplashScreen(),
                     );
                   },

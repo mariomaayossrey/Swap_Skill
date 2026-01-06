@@ -16,7 +16,7 @@ class ChatListEmptyState extends StatelessWidget {
 
   String _getLocalizedString(BuildContext context, String key) {
     final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
+    return appLocalizations?.translate(key) ?? '**$key**';
   }
 
   @override

@@ -1,4 +1,3 @@
-
 import '../../domain/entities/UserEntity.dart';
 
 abstract class HomeState {}

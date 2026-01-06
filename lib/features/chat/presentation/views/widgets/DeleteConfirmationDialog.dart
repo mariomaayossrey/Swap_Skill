@@ -17,7 +17,7 @@ class DeleteConfirmationDialog extends StatelessWidget {
 
   String _getLocalizedString(BuildContext context, String key) {
     final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
+    return appLocalizations?.translate(key) ?? '**$key**';
   }
 
   String _getLocalizedStringWithParams(BuildContext context, String key, Map<String, String> params) {
@@ -37,7 +37,7 @@ class DeleteConfirmationDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(20.r),
       ),
       title: Text(
-        _getLocalizedString(context, 'delete_chat'),
+        _getLocalizedString(context, 'delete_confirmation_title'),
         style: TextStyle(
           color: themeProvider.isDarkMode
               ? AppColors.darkText

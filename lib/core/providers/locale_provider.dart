@@ -1,4 +1,3 @@
-// lib/core/providers/locale_provider.dart
 import 'package:flutter/material.dart';
 
 class LocaleProvider with ChangeNotifier {
@@ -6,8 +5,8 @@ class LocaleProvider with ChangeNotifier {
 
   Locale get locale => _locale;
 
-  void setLocale(Locale locale) {
-    _locale = locale;
+  void setLocale(Locale newLocale) {
+    _locale = newLocale;
     notifyListeners();
   }
 
@@ -16,9 +15,5 @@ class LocaleProvider with ChangeNotifier {
         ? const Locale('ar')
         : const Locale('en');
     notifyListeners();
-  }
-
-  bool isRTL() {
-    return _locale.languageCode == 'ar';
   }
 }
