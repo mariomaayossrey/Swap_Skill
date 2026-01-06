@@ -25,6 +25,8 @@ class ChatCubit extends Cubit<ChatState> {
   StreamSubscription<List<ChatRoom>>? _chatRoomsSub;
   StreamSubscription<List<Message>>? _messagesSub;
 
+  bool _loadRetryScheduled = false; // prevent runaway retries
+
   ChatCubit({
     required GetChatRoomsUseCase getChatRoomsUseCase,
     required GetMessagesUseCase getMessagesUseCase,
@@ -46,16 +48,39 @@ class ChatCubit extends Cubit<ChatState> {
   // Load chat rooms (ONCE)
   // =========================
   void loadChatRooms() {
-    if (_chatRoomsSub != null) return; // 🔥 مهم جدًا
+    emit(ChatLoading());
+    _chatRoomsSub?.cancel();
 
-    _chatRoomsSub = _getChatRoomsUseCase().listen(
-          (chatRooms) {
-        emit(ChatRoomsLoaded(chatRooms));
-      },
-      onError: (error) {
-        emit(ChatError('Error loading chat rooms: $error'));
-      },
-    );
+    try {
+      final stream = _getChatRoomsUseCase();
+      _chatRoomsSub = stream.listen(
+        (chatRooms) {
+          print('🔔 ChatCubit: loadChatRooms emitted ${chatRooms.length} rooms');
+          // Reset retry flag on successful emission
+          _loadRetryScheduled = false;
+          emit(ChatRoomsLoaded(chatRooms));
+        },
+        onError: (error) {
+          print('❌ ChatCubit: error in chat rooms stream: $error');
+          emit(ChatError('Error loading chat rooms: $error'));
+        },
+      );
+    } catch (e) {
+      print('❌ ChatCubit: failed to start chat rooms stream: $e');
+      emit(ChatError('Failed to start chat rooms stream: $e'));
+
+      // Schedule a single retry after a short delay to handle transient auth timing
+      if (!_loadRetryScheduled) {
+        _loadRetryScheduled = true;
+        Future.delayed(const Duration(milliseconds: 600), () {
+          try {
+            if (!isClosed) loadChatRooms();
+          } catch (err) {
+            print('⚠️ ChatCubit: retry failed: $err');
+          }
+        });
+      }
+    }
   }
 
   // =========================

@@ -123,11 +123,28 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   bool _isLoadingChat = false;
   String? _loadingPersonId;
 
+  // Robustness helpers
+  Timer? _emptyRetryTimer;
+  bool _emptyRetryAttempted = false;
+
   @override
   void initState() {
     super.initState();
     _scrollController.addListener(_onScroll);
     _initializeUser();
+  }
+
+  @override
+  void didUpdateWidget(covariant ChatListScreenContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // If the userId changed, reload chat rooms
+    if (oldWidget.userId != widget.userId) {
+      try {
+        context.read<ChatCubit>().loadChatRooms();
+      } catch (e) {
+        print('⚠️ Error reloading chat rooms after user change: $e');
+      }
+    }
   }
 
   void _onScroll() {
@@ -137,7 +154,11 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   }
 
   void _initializeUser() {
-    context.read<ChatCubit>().loadChatRooms();
+    try {
+      context.read<ChatCubit>().loadChatRooms();
+    } catch (e) {
+      print('⚠️ Error initializing chat rooms: $e');
+    }
   }
 
   // FIX: Safe localization method
@@ -189,6 +210,21 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
                 message: state.message,
                 onRetry: () => context.read<ChatCubit>().loadChatRooms(),
               );
+            }
+
+            // If stream yields an empty list we may attempt one short retry to
+            // handle transient race conditions (e.g., permissions/auth race).
+            if (state is ChatRoomsLoaded) {
+              if (state.chatRooms.isEmpty && !_emptyRetryAttempted) {
+                _emptyRetryAttempted = true;
+                _emptyRetryTimer = Timer(const Duration(milliseconds: 600), () {
+                  try {
+                    if (mounted) context.read<ChatCubit>().loadChatRooms();
+                  } catch (e) {
+                    print('⚠️ Retry loadChatRooms failed: $e');
+                  }
+                });
+              }
             }
 
             return PopScope(
@@ -782,6 +818,7 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
 
   @override
   void dispose() {
+    _emptyRetryTimer?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
