@@ -81,16 +81,16 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
         if (e.code == 'user-not-found') {
           title = AppLocalizations.of(context)!.translate('email_not_found');
-          message = AppLocalizations.of(context)!.translate('email_not_found_description');
+          message = AppLocalizations.of(context)!.translate('email_not_found');
         } else if (e.code == 'invalid-email') {
           title = AppLocalizations.of(context)!.translate('email_invalid');
-          message = AppLocalizations.of(context)!.translate('email_invalid_description');
+          message = AppLocalizations.of(context)!.translate('email_invalid');
         } else if (e.code == 'network-request-failed') {
           title = AppLocalizations.of(context)!.translate('network_error');
-          message = AppLocalizations.of(context)!.translate('network_error_description');
+          message = AppLocalizations.of(context)!.translate('network_error');
         } else if (e.code == 'too-many-requests') {
-          title = AppLocalizations.of(context)!.translate('too_many_requests');
-          message = AppLocalizations.of(context)!.translate('too_many_requests_description');
+          title = AppLocalizations.of(context)!.translate('too_many_attempts');
+          message = AppLocalizations.of(context)!.translate('too_many_attempts');
         } else {
           title = AppLocalizations.of(context)!.translate('error');
           message = e.message ?? AppLocalizations.of(context)!.translate('something_went_wrong');
@@ -210,7 +210,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                         // Title
                         Text(
-                          AppLocalizations.of(context)!.translate('forgot_password'),
+                          AppLocalizations.of(context)!.translate('forget_password'),
                           style: TextStyle(
                             color: _getTextColor(context),
                             fontSize: isTablet ? 32 : 24,

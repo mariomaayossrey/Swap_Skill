@@ -174,7 +174,6 @@ class _LoginScreenState extends State<LoginScreen> {
     final appLocalizations = AppLocalizations.of(context)!;
     final errorLower = error.toLowerCase();
 
-    // Check for Firebase error patterns
     if (errorLower.contains('invalid-credential') ||
         errorLower.contains('wrong-password') ||
         errorLower.contains('user-not-found') ||
@@ -232,8 +231,6 @@ class _LoginScreenState extends State<LoginScreen> {
       return appLocalizations.translate('email_already_used');
     }
     else {
-      // For unknown errors, you can log them and show a generic message
-      print('Unhandled auth error: $error');
       return appLocalizations.translate('login_error_generic');
     }
   }

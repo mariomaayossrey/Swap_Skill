@@ -1,12 +1,15 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
-import 'package:swapskill/core/providers/theme_provider.dart';
+import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:swapskill/features/chat/presentation/cubit/chat_state.dart';
-import 'package:provider/provider.dart';
+
+import '../../../../../core/providers/theme_provider.dart';
 
 class MessageInputWidget extends StatefulWidget {
   final String roomId;
@@ -35,15 +38,12 @@ class MessageInputWidget extends StatefulWidget {
 class _MessageInputWidgetState extends State<MessageInputWidget> {
   bool _showAttachmentOptions = false;
 
-  String _getLocalizedString(BuildContext context, String key) {
-    final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final isRTL = AppLocalizations.of(context)?.isRTL() ?? false;
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final appLocalizations = AppLocalizations.of(context);
+    final localeProvider = Provider.of<LocaleProvider>(context);
+    final isRTL = localeProvider.locale.languageCode == 'ar';
 
     return Directionality(
       textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
@@ -69,14 +69,14 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
                   ? [
                 _buildSendButton(themeProvider, context),
                 const SizedBox(width: 12),
-                _buildMessageInputField(themeProvider, context),
+                _buildMessageInputField(themeProvider, context, appLocalizations!, isRTL),
                 const SizedBox(width: 12),
                 _buildAttachmentButton(themeProvider, context),
               ]
                   : [
                 _buildAttachmentButton(themeProvider, context),
                 const SizedBox(width: 12),
-                _buildMessageInputField(themeProvider, context),
+                _buildMessageInputField(themeProvider, context, appLocalizations!, isRTL),
                 const SizedBox(width: 12),
                 _buildSendButton(themeProvider, context),
               ],
@@ -114,9 +114,7 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
     );
   }
 
-  Widget _buildMessageInputField(AppThemeProvider themeProvider, BuildContext context) {
-    final isRTL = AppLocalizations.of(context)?.isRTL() ?? false;
-
+  Widget _buildMessageInputField(AppThemeProvider themeProvider, BuildContext context, AppLocalizations appLocalizations, bool isRTL) {
     return Expanded(
       child: Container(
         decoration: BoxDecoration(
@@ -138,7 +136,7 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
           focusNode: widget.focusNode,
           textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
           decoration: InputDecoration(
-            hintText: _getLocalizedString(context, 'type_hint'),
+            hintText: appLocalizations.translate('type_hint'),
             hintStyle: TextStyle(
               color: Colors.grey.shade500.withOpacity(0.5),
               fontSize: 16,
@@ -230,7 +228,9 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
 
   Widget _buildAttachmentOptions(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final isRTL = AppLocalizations.of(context)?.isRTL() ?? false;
+    final appLocalizations = AppLocalizations.of(context);
+    final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
+    final isRTL = localeProvider.locale.languageCode == 'ar';
 
     return Directionality(
       textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
@@ -255,7 +255,7 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
             ),
             const SizedBox(height: 20),
             Text(
-              _getLocalizedString(context, 'share_content'),
+              appLocalizations!.translate('share_content'),
               style: TextStyle(
                 color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                 fontSize: 20,
@@ -269,19 +269,19 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
                 _buildAttachmentOption(
                   context,
                   icon: Icons.photo_library_rounded,
-                  labelKey: 'gallery',
+                  label: appLocalizations!.translate('gallery'),
                   color: Colors.blue,
                 ),
                 _buildAttachmentOption(
                   context,
                   icon: Icons.camera_alt_rounded,
-                  labelKey: 'camera',
+                  label: appLocalizations!.translate('camera'),
                   color: Colors.green,
                 ),
                 _buildAttachmentOption(
                   context,
                   icon: Icons.attach_file_rounded,
-                  labelKey: 'document',
+                  label: appLocalizations!.translate('document'),
                   color: Colors.orange,
                 ),
               ],
@@ -300,7 +300,7 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
                   side: BorderSide(color: Colors.grey.shade300.withOpacity(0.3)),
                 ),
                 child: Text(
-                  _getLocalizedString(context, 'cancel'),
+                  appLocalizations!.translate('cancel'),
                   style: const TextStyle(fontSize: 16),
                 ),
               ),
@@ -318,7 +318,7 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
   Widget _buildAttachmentOption(
       BuildContext context, {
         required IconData icon,
-        required String labelKey,
+        required String label,
         required Color color,
       }) {
     return Column(
@@ -339,7 +339,7 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
         ),
         const SizedBox(height: 8),
         Text(
-          _getLocalizedString(context, labelKey),
+          label,
           style: const TextStyle(
             color: AppColors.darkBlue,
             fontSize: 12,

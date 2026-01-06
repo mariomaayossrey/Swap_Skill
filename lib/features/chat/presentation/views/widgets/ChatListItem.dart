@@ -25,23 +25,20 @@ class ChatListItem extends StatelessWidget {
     required this.onProfileTap,
   }) : super(key: key);
 
-  // FIX: Safe localization method
-  String _getLocalizedString(BuildContext context, String key) {
-    final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
-  }
-
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final appLocalizations = AppLocalizations.of(context)!;
     final localeProvider = Provider.of<LocaleProvider>(context);
-    final isRTL = localeProvider.isRTL();
 
-    final otherUser = _getOtherUser(chatRoom, currentUserId, context);
-    final lastMessage = chatRoom.lastMessage?['text'] ?? _getLocalizedString(context, 'start_conversation');
+    final otherUser = _getOtherUser(chatRoom, currentUserId, context, appLocalizations);
+    final lastMessage = chatRoom.lastMessage?['text'] ?? appLocalizations.translate('start_conversation');
     final isFromMe = chatRoom.lastMessage?['senderId'] == currentUserId;
     final unreadCount = chatRoom.unreadCount?[currentUserId] ?? 0;
     final hasUnread = unreadCount > 0;
+
+    // Check if Arabic (RTL)
+    final isRTL = localeProvider.locale.languageCode == 'ar';
 
     return Container(
       decoration: BoxDecoration(
@@ -74,7 +71,7 @@ class ChatListItem extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Text(
-                            _formatTime(context, chatRoom.updatedAt),
+                            _formatTime(context, chatRoom.updatedAt, appLocalizations),
                             style: TextStyle(
                               color: themeProvider.isDarkMode
                                   ? AppColors.darkText.withOpacity(0.6)
@@ -84,7 +81,7 @@ class ChatListItem extends StatelessWidget {
                             ),
                           ),
                           SizedBox(width: 8.w),
-                          _buildChatItemMenu(context),
+                          _buildChatItemMenu(context, appLocalizations),
                           if (hasUnread) ...[
                             SizedBox(width: 8.w),
                             _buildUnreadCounter(unreadCount),
@@ -115,7 +112,7 @@ class ChatListItem extends StatelessWidget {
                       ),
                       SizedBox(height: 8.h),
                       Text(
-                        isFromMe ? _getLocalizedString(context, 'you_prefix') + lastMessage : lastMessage,
+                        isFromMe ? '${appLocalizations.translate('you_prefix')} $lastMessage' : lastMessage,
                         style: TextStyle(
                           color: hasUnread
                               ? (themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue)
@@ -158,10 +155,10 @@ class ChatListItem extends StatelessWidget {
                             _buildUnreadCounter(unreadCount),
                             SizedBox(width: 8.w),
                           ],
-                          _buildChatItemMenu(context),
+                          _buildChatItemMenu(context, appLocalizations),
                           SizedBox(width: 8.w),
                           Text(
-                            _formatTime(context, chatRoom.updatedAt),
+                            _formatTime(context, chatRoom.updatedAt, appLocalizations),
                             style: TextStyle(
                               color: themeProvider.isDarkMode
                                   ? AppColors.darkText.withOpacity(0.6)
@@ -174,7 +171,7 @@ class ChatListItem extends StatelessWidget {
                       ),
                       SizedBox(height: 8.h),
                       Text(
-                        isFromMe ? _getLocalizedString(context, 'you_prefix') + lastMessage : lastMessage,
+                        isFromMe ? '${appLocalizations.translate('you_prefix')} $lastMessage' : lastMessage,
                         style: TextStyle(
                           color: hasUnread
                               ? (themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue)
@@ -296,9 +293,9 @@ class ChatListItem extends StatelessWidget {
     );
   }
 
-  Widget _buildChatItemMenu(BuildContext context) {
+  Widget _buildChatItemMenu(BuildContext context, AppLocalizations appLocalizations) {
     return PopupMenuButton<String>(
-      onSelected: (value) => _handleMenuSelection(value, context),
+      onSelected: (value) => _handleMenuSelection(value, context, appLocalizations),
       itemBuilder: (BuildContext context) => [
         PopupMenuItem<String>(
           value: 'delete',
@@ -311,7 +308,7 @@ class ChatListItem extends StatelessWidget {
               ),
               SizedBox(width: 8.w),
               Text(
-                _getLocalizedString(context, 'delete_chat'),
+                appLocalizations.translate('delete_chat'),
                 style: TextStyle(
                   color: Colors.red.shade400,
                   fontWeight: FontWeight.w500,
@@ -340,7 +337,7 @@ class ChatListItem extends StatelessWidget {
     );
   }
 
-  void _handleMenuSelection(String value, BuildContext context) {
+  void _handleMenuSelection(String value, BuildContext context, AppLocalizations appLocalizations) {
     if (value == 'delete') {
       // Delegate deletion handling to the parent widget. The parent
       // (`ChatListScreen`) shows the centralized `DeleteConfirmationDialog`.
@@ -360,7 +357,7 @@ class ChatListItem extends StatelessWidget {
     return null;
   }
 
-  ChatUser _getOtherUser(ChatRoom chatRoom, String currentUserId, BuildContext context) {
+  ChatUser _getOtherUser(ChatRoom chatRoom, String currentUserId, BuildContext context, AppLocalizations appLocalizations) {
     try {
       final otherUserId = chatRoom.getOtherUserId(currentUserId);
       final rawUserData = chatRoom.participantData[otherUserId];
@@ -374,27 +371,24 @@ class ChatListItem extends StatelessWidget {
       print('❌ Error getting other user: $e');
       return ChatUser(
         id: 'unknown',
-        name: _getLocalizedString(context, 'unknown_user'),
+        name: appLocalizations.translate('unknown_user'),
         email: '',
       );
     }
   }
 
-  String _formatTime(BuildContext context, DateTime dateTime) {
+  String _formatTime(BuildContext context, DateTime dateTime, AppLocalizations appLocalizations) {
     final now = DateTime.now();
     final difference = now.difference(dateTime);
 
     if (difference.inDays > 0) {
-      String template = _getLocalizedString(context, 'time_days');
-      return template.replaceAll('{count}', difference.inDays.toString());
+      return appLocalizations.translateWithParams('time_days', {'count': difference.inDays.toString()});
     } else if (difference.inHours > 0) {
-      String template = _getLocalizedString(context, 'time_hours');
-      return template.replaceAll('{count}', difference.inHours.toString());
+      return appLocalizations.translateWithParams('time_hours', {'count': difference.inHours.toString()});
     } else if (difference.inMinutes > 0) {
-      String template = _getLocalizedString(context, 'time_minutes');
-      return template.replaceAll('{count}', difference.inMinutes.toString());
+      return appLocalizations.translateWithParams('time_minutes', {'count': difference.inMinutes.toString()});
     } else {
-      return _getLocalizedString(context, 'time_now');
+      return appLocalizations.translate('time_now');
     }
   }
 }

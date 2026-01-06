@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
+import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:swapskill/features/chat/data/models/ChatUser.dart';
-import 'package:provider/provider.dart';
 
 class UserProfileDialog extends StatelessWidget {
   final ChatUser user;
@@ -18,15 +19,12 @@ class UserProfileDialog extends StatelessWidget {
     this.profileImage,
   });
 
-  String _getLocalizedString(BuildContext context, String key) {
-    final appLocalizations = AppLocalizations.of(context);
-    return appLocalizations?.translate(key) ?? key;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final isRTL = AppLocalizations.of(context)?.isRTL() ?? false;
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final appLocalizations = AppLocalizations.of(context);
+    final localeProvider = Provider.of<LocaleProvider>(context);
+    final isRTL = localeProvider.locale.languageCode == 'ar';
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -49,7 +47,7 @@ class UserProfileDialog extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _buildHeader(context, themeProvider),
-              _buildUserInfo(context, themeProvider, isRTL),
+              _buildUserInfo(context, themeProvider, appLocalizations!, isRTL),
             ],
           ),
         ).animate().scale(
@@ -108,7 +106,7 @@ class UserProfileDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildUserInfo(BuildContext context, AppThemeProvider themeProvider, bool isRTL) {
+  Widget _buildUserInfo(BuildContext context, AppThemeProvider themeProvider, AppLocalizations appLocalizations, bool isRTL) {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -150,7 +148,7 @@ class UserProfileDialog extends StatelessWidget {
           if (user.skillsToTeach.isNotEmpty) ...[
             _buildSkillSection(
               context,
-              'skills_to_teach',
+              appLocalizations.translate('skills_to_teach'),
               user.skillsToTeach,
               themeProvider,
               isRTL,
@@ -161,7 +159,7 @@ class UserProfileDialog extends StatelessWidget {
           if (user.skillsToLearn.isNotEmpty) ...[
             _buildSkillSection(
               context,
-              'skills_to_learn',
+              appLocalizations.translate('skills_to_learn'),
               user.skillsToLearn,
               themeProvider,
               isRTL,
@@ -169,7 +167,7 @@ class UserProfileDialog extends StatelessWidget {
             const SizedBox(height: 24),
           ],
 
-          _buildActionButtons(context, themeProvider, isRTL),
+          _buildActionButtons(context, appLocalizations, isRTL),
         ],
       ),
     );
@@ -177,7 +175,7 @@ class UserProfileDialog extends StatelessWidget {
 
   Widget _buildSkillSection(
       BuildContext context,
-      String titleKey,
+      String title,
       List<String> skills,
       AppThemeProvider themeProvider,
       bool isRTL,
@@ -186,7 +184,7 @@ class UserProfileDialog extends StatelessWidget {
       crossAxisAlignment: isRTL ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
         Text(
-          _getLocalizedString(context, titleKey),
+          title,
           style: TextStyle(
             color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
             fontSize: 16,
@@ -224,7 +222,7 @@ class UserProfileDialog extends StatelessWidget {
     );
   }
 
-  Widget _buildActionButtons(BuildContext context, AppThemeProvider themeProvider, bool isRTL) {
+  Widget _buildActionButtons(BuildContext context, AppLocalizations appLocalizations, bool isRTL) {
     return Row(
       children: [
         Expanded(
@@ -239,7 +237,7 @@ class UserProfileDialog extends StatelessWidget {
               side: const BorderSide(color: AppColors.primaryColor),
             ),
             child: Text(
-              _getLocalizedString(context, 'close'),
+              appLocalizations.translate('close'),
               style: TextStyle(fontSize: 16, color: AppColors.primaryColor),
             ),
           ),
@@ -261,7 +259,7 @@ class UserProfileDialog extends StatelessWidget {
               elevation: 2,
             ),
             child: Text(
-              _getLocalizedString(context, 'message'),
+              appLocalizations.translate('message'),
               style: const TextStyle(fontSize: 16),
             ),
           ),
