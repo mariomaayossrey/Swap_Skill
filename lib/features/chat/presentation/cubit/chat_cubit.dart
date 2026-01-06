@@ -45,10 +45,11 @@ class ChatCubit extends Cubit<ChatState> {
         super(ChatInitial());
 
   // =========================
-  // Load chat rooms (ONCE)
+  // Load chat rooms (stream)
   // =========================
   void loadChatRooms() {
-    emit(ChatLoading());
+    // Keep UI stable: only emit ChatLoading when we don't already have rooms
+    if (state is! ChatRoomsLoaded) emit(ChatLoading());
     _chatRoomsSub?.cancel();
 
     try {
@@ -62,12 +63,22 @@ class ChatCubit extends Cubit<ChatState> {
         },
         onError: (error) {
           print('❌ ChatCubit: error in chat rooms stream: $error');
-          emit(ChatError('Error loading chat rooms: $error'));
+          // If we already have rooms loaded, keep them visible instead of showing an error screen
+          if (state is ChatRoomsLoaded) {
+            print('ℹ️ ChatCubit: keeping existing ChatRoomsLoaded after stream error');
+          } else {
+            emit(ChatError('Error loading chat rooms: $error'));
+          }
         },
       );
     } catch (e) {
       print('❌ ChatCubit: failed to start chat rooms stream: $e');
-      emit(ChatError('Failed to start chat rooms stream: $e'));
+      // If we already have rooms loaded, keep them visible; otherwise surface an error
+      if (state is ChatRoomsLoaded) {
+        print('ℹ️ ChatCubit: failed to start stream but rooms already loaded, keeping current UI');
+      } else {
+        emit(ChatError('Failed to start chat rooms stream: $e'));
+      }
 
       // Schedule a single retry after a short delay to handle transient auth timing
       if (!_loadRetryScheduled) {
@@ -158,14 +169,15 @@ class ChatCubit extends Cubit<ChatState> {
     }
   }
 
-  // =========================
-  // Delete chat (soft delete - stream handles update)
-  // =========================
-  Future<void> deleteChatForMe(String chatRoomId) async {
+  Future<bool> deleteChatForMe(String chatRoomId) async {
     try {
+      // Just perform the deletion - don't reload or emit states
+      // The UI is already updated locally, and the stream will update it
       await _deleteChatForMeUseCase(chatRoomId);
+      return true;
     } catch (e) {
-      emit(ChatError('Failed to delete chat: $e'));
+      print('❌ ChatCubit: deleteChatForMe failed: $e');
+      return false;
     }
   }
 

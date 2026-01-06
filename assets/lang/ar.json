@@ -1,4 +1,4 @@
-    {
+{
         "app_title": "Swap Skill",
         "slogan": "بدّل مهاراتك واتطور مع صحابك",
         "tagline": "اتواصل، اتعلم، وشارك مهاراتك",
@@ -9,16 +9,16 @@
 
         "settings": "الإعدادات",
         "edit_profile": "عدل الملف",
-        "save_changes": "احفظ التعديلات",
+        "save_changes": "حفظ ",
         "cancel": "إلغاء",
         "log_out": "اطلع من الحساب",
         "username": "اسم المستخدم",
-        "bio": "عنّي",
+        "bio": "السيره الذاتيه",
 
-        "skills_i_want_to_learn": "المهارات اللي عايز أتعلمها",
+        "skills_i_want_to_learn": "المهارات التي أرغب في تعلمها",
         "skills_have_desc": "الحاجات اللي تقدر تعلّمها للناس",
         "skills_want_desc": "الحاجات اللي نفسك تتعلمها",
-        "no_skills_added": "لسه مفيش مهارات",
+        "no_skills_added": "لم تتم إضافة أي مهارات",
         "not_set": "مش متحدد",
         "no_bio_yet": "لسه مفيش نبذة عنك",
         "skills": "مهارات",
@@ -133,7 +133,6 @@
         "remember_me": "فكّرني",
         "profile_updated": "ملفك اتحدث",
         "profile_updated_success": "ملفك اتحدث بنجاح",
-        "done": "تم",
         "welcome_back": "نورتنا،",
 
         "preparing_experience": "بنجهّز تجربتك",
@@ -171,8 +170,8 @@
         "discover_amazing_people": "اكتشف ناس جامدة",
         "connect_with_skilled": "تواصل مع ناس موهوبة وزوّد علاقاتك",
         "unknown_location": "موقع مش معروف",
-        "skills_i_have": "المهارات اللي عندي",
-        "skills_i_want": "المهارات اللي عايزها",
+        "skills_i_have": "المهارات التي أمتلكها",
+        "skills_i_want": "المهارات التي أرغب في اكتسابها",
         "friends": "أصحاب",
         "pending": "قيد الانتظار",
         "friend_request_sent": "طلب الصداقة اتبعت!",
@@ -259,47 +258,220 @@
         "too_many_attempts_description": "تم إجراء محاولات تسجيل دخول كثيرة جداً. يرجى المحاولة مرة أخرى لاحقاً.",
         "email_verification": "التحقق من البريد الإلكتروني مطلوب",
         "ok": "موافق",
-        "close": "إغلاق",
         "invalid_email_format": "تنسيق البريد الإلكتروني غير صالح",
-            "start_conversation": "ابدأ المحادثة",
-            "unknown_user": "مستخدم غير معروف",
-            "delete_chat": "حذف المحادثة",
-            "delete_confirmation_title": "حذف المحادثة",
-            "delete_confirmation_message": "هل أنت متأكد أنك تريد حذف هذه المحادثة؟ لا يمكن التراجع عن هذا الإجراء.",
-            "delete": "حذف",
-            "you_prefix": "أنت: ",
-            "time_days": "قبل {count} يوم",
-            "time_hours": "قبل {count} ساعة",
-            "time_minutes": "قبل {count} دقيقة",
-            "time_now": "الآن",
-            "online": "متصل",
-            "offline": "غير متصل",
-            "just_now": "الآن",
-            "ago": "منذ",
-            "loading_conversations": "جاري تحميل محادثاتك",
-            "all_connected_people": "جميع الأشخاص المتصلين",
-            "error_loading_people": "خطأ في تحميل الأشخاص",
-            "chat_deleted_success": "تم حذف المحادثة بنجاح",
-            "failed_delete_chat": "فشل في حذف المحادثة",
-            "failed_start_chat": "فشل في بدء المحادثة",
-            "type_hint": "اكتب رسالة...",
-            "share_content": "مشاركة المحتوى",
+        "start_conversation": "ابدأ المحادثة",
+        "unknown_user": "مستخدم غير معروف",
+        "delete_chat": "حذف المحادثة",
+        "delete_confirmation_title": "حذف المحادثة",
+        "delete_confirmation_message": "هل أنت متأكد أنك تريد حذف هذه المحادثة؟ لا يمكن التراجع عن هذا الإجراء.",
+        "delete": "حذف",
+        "you_prefix": "أنت: ",
+        "time_days": "قبل {count} يوم",
+        "time_hours": "قبل {count} ساعة",
+        "time_minutes": "قبل {count} دقيقة",
+        "time_now": "الآن",
+        "online": "متصل",
+        "offline": "غير متصل",
+        "just_now": "الآن",
+        "ago": "منذ",
+        "loading_conversations": "جاري تحميل محادثاتك",
+        "all_connected_people": "جميع الأشخاص المتصلين",
+        "error_loading_people": "خطأ في تحميل الأشخاص",
+        "chat_deleted_success": "تم حذف المحادثة بنجاح",
+        "failed_delete_chat": "فشل في حذف المحادثة",
+        "failed_start_chat": "فشل في بدء المحادثة",
+        "type_hint": "اكتب رسالة...",
+        "share_content": "مشاركة المحتوى",
 
-            "document": "مستند",
-            "skills_to_teach": "المهارات التي يمكن تدريسها",
-            "skills_to_learn": "المهارات للتعلم",
-            "message": "رسالة",
-            "today": "اليوم",
-            "yesterday": "أمس",
+        "document": "مستند",
+        "skills_to_teach": "المهارات التي يمكن تدريسها",
+        "skills_to_learn": "المهارات للتعلم",
+        "message": "رسالة",
+        "today": "اليوم",
+        "yesterday": "أمس",
 
-            "no_messages_yet": "مفيش رسايل لسه",
-            "start_conversations": "ابدأ محادثات مع الناس وشارك مهاراتك",
-            "explore_people": "اكتشف ناس جديدة",
-            "loading_conversation": "جارٍ تحميل المحادثة...",
+        "no_messages_yet": "مفيش رسايل لسه",
+        "start_conversations": "ابدأ محادثات مع الناس وشارك مهاراتك",
+        "explore_people": "اكتشف ناس جديدة",
+        "loading_conversation": "جارٍ تحميل المحادثة...",
 
-            "can_teach": "{name} يمكنه يعلمك:",
-            "send_first_message": "ابعت رسالتك الأولى علشان تبدأ محادثة مع {name}!",
-            "delete_chat_confirmation": "تأكيد_حذف_الدردشه"
+        "can_teach": "{name} يمكنه يعلمك:",
+        "send_first_message": "ابعت رسالتك الأولى علشان تبدأ محادثة مع {name}!",
+        "delete_chat_confirmation": "تأكيد_حذف_الدردشه",
+        "profile_info": "معلومات الملف الشخصي",
+
+        "app_name": "تبادل المهارات",
+
+        "change_photo": "تغيير الصورة",
+
+        "basic_information": "المعلومات الأساسية",
+        "skills_description": "أضف المهارات التي تمتلكها والمهارات التي تريد تعلمها",
+
+        "camera_permission_denied_desc": "يجب السماح بالوصول إلى الكاميرا لالتقاط الصور. يرجى تفعيلها من الإعدادات.",
+        "gallery_permission_denied_desc": "يجب السماح بالوصول إلى المعرض لاختيار الصور. يرجى تفعيلها من الإعدادات.",
+
+        "failed_to_pick_image": "فشل اختيار الصورة",
+        "image_selected": "تم اختيار الصورة!",
+        "skill_added": "تمت إضافة المهارة!",
+        "skill_removed": "تمت إزالة المهارة!",
+
+        "validation_error": "خطأ في التحقق",
+        "username_required": "اسم المستخدم مطلوب",
+        "username_too_short": "يجب أن يكون اسم المستخدم 3 أحرف على الأقل",
+        "bio_too_long": "يجب أن تكون السيرة الذاتية أقل من 150 حرفًا",
+
+        "help": "مساعدة",
+        "got_it": "فهمت",
+
+        "edit": "تعديل",
+        "add": "إضافة",
+        "clear": "مسح",
+        "search": "بحث",
+        "filter": "تصفية",
+        "sort": "ترتيب",
+        "close": "إغلاق",
+        "done": "تم",
+        "next": "التالي",
+        "previous": "السابق",
+        "skip": "تخطي",
+        "submit": "إرسال",
+        "reset": "إعادة تعيين",
+        "apply": "تطبيق",
+        "update": "تحديث",
+        "create": "إنشاء",
+        "save": "حفظ",
+        "loading_skills": "جاري تحميل المهارات...",
+        "server_error": "خطأ في الخادم. يرجى المحاولة مرة أخرى لاحقًا.",
+        "no_internet": "لا يوجد اتصال بالإنترنت",
+
+        "connected": "متصل",
+        "disconnected": "غير متصل",
+        "processing": "جاري المعالجة...",
+        "uploading": "جاري الرفع...",
+        "downloading": "جاري التحميل...",
+        "saving": "جاري الحفظ...",
+        "deleting": "جاري الحذف...",
+        "updating": "جاري التحديث...",
+        "creating": "جاري الإنشاء...",
+        "loading_data": "جاري تحميل البيانات...",
+        "no_data": "لا توجد بيانات متاحة",
+        "no_results": "لم يتم العثور على نتائج",
+        "try_different_keywords": "جرب كلمات بحث مختلفة",
+        "all": "الكل",
+        "selected": "محدد",
+        "unselected": "غير محدد",
+        "required": "مطلوب",
+        "optional": "اختياري",
+        "maximum": "الحد الأقصى",
+        "minimum": "الحد الأدنى",
+        "characters": "أحرف",
+        "words": "كلمات",
+        "items": "عناصر",
+        "photos": "صور",
+        "videos": "فيديوهات",
+        "files": "ملفات",
+        "documents": "مستندات",
+        "audio": "صوت",
+        "camera_access": "الوصول إلى الكاميرا",
+        "gallery_access": "الوصول إلى المعرض",
+        "microphone_access": "الوصول إلى الميكروفون",
+        "location_access": "الوصول إلى الموقع",
+        "notification_access": "الوصول إلى الإشعارات",
+        "storage_access": "الوصول إلى التخزين",
+        "permission_granted": "تم منح الإذن",
+        "permission_denied": "تم رفض الإذن",
+        "go_to_settings": "الذهاب إلى الإعدادات",
+        "later": "لاحقًا",
+        "allow": "السماح",
+        "deny": "رفض",
+        "privacy": "الخصوصية",
+        "security": "الأمان",
+
+        "notifications": "الإشعارات",
+
+        "theme": "المظهر",
+
+        "light_mode": "الوضع الفاتح",
+        "system_default": "الافتراضي للنظام",
+        "search_or_add_skill": "ابحث او اضف مهاره",
 
 
-    }
+
+        "change_password": "تغيير كلمة المرور",
+        "change_password_desc": "تحديث كلمة مرور حسابك",
+
+
+        "delete_account_irreversible": "هذا الإجراء دائم ولا يمكن التراجع عنه. جميع بياناتك بما في ذلك الملف الشخصي والمهارات والاتصالات ستفقد.",
+        "warning": "تحذير",
+        "version": "الإصدار",
+
+        "our_mission": "مهمتنا",
+        "app_mission_desc": "نوصل الأشخاص الذين يريدون تعلم مهارات جديدة مع أولئك الذين يمكنهم تعليمهم. نؤمن بقوة تبادل المعرفة والتعلم المجتمعي.",
+        "how_it_works": "كيف يعمل",
+        "how_it_works_desc": "اعرض المهارات التي تمتلكها وابحث عن أشخاص يمكنهم تعليمك المهارات التي تريد تعلمها. تبادل المعرفة، نم معاً.",
+        "key_features": "المميزات الرئيسية",
+        "skill_exchange": "منصة تبادل المهارات",
+        "community_learning": "التعلم المجتمعي",
+        "progress_tracking": "تتبع التقدم",
+        "secure_messaging": "مراسلة آمنة",
+        "join_community": "انضم إلى مجتمعنا المتنامي من المتعلمين والمعلمين",
+
+
+
+        "password_reset_success_desc": "تم تحديث كلمة المرور الخاصة بك. سيتم تحويلك إلى صفحة تسجيل الدخول.",
+        "continue_to_login": "المتابعة لتسجيل الدخول",
+
+
+
+        "password_requirements": "متطلبات كلمة المرور",
+        "min_8_characters": "8 أحرف على الأقل",
+        "uppercase_letter": "حرف كبير واحد",
+        "lowercase_letter": "حرف صغير واحد",
+        "number": "رقم واحد",
+        "special_character": "رمز خاص واحد (@!%*?&)",
+        "password_requirements_not_met": "كلمة المرور لا تستوفي المتطلبات",
+
+
+
+
+        "security_notice": "إشعار أمني",
+
+
+        "current_account": "الحساب الحالي",
+
+
+        "dark_mode_desc": "استخدم السمة الداكنة",
+        "light_mode_desc": "استخدم السمة الفاتحة",
+
+
+        "app_version": "إصدار التطبيق",
+        "developer": "المطور",
+        "swapskill_team": "فريق تبادل المهارات",
+
+
+        "back": "رجوع",
+
+
+
+
+        "are_you_sure": "هل أنت متأكد؟",
+        "confirm_action": "تأكيد الإجراء",
+        "proceed": "متابعة",
+
+        "enter_current_password": "الرجاء إدخال كلمة المرور الحالية لتعيين كلمة مرور جديدة",
+
+        "enter_old_password": "أدخل كلمة المرور الحالية",
+        "enter_new_password": "أدخل كلمة المرور الجديدة",
+        "re_enter_new_password": "أعد إدخال كلمة المرور الجديدة",
+
+        "minimum_6_characters": "6 أحرف على الأقل",
+        "different_from_old": "تختلف عن كلمة المرور الحالية",
+        "add_first_skill": "أضف المهارة الأولى"
+
+
+
+
+
+
+}
+

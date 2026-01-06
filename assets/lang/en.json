@@ -2,14 +2,13 @@
     "app_title": "SwapSkill",
     "slogan": "Swap Skills, Grow Together",
     "tagline": "Connect, Learn, and Exchange Skills",
-
     "welcome_to_app": "Welcome to SwapSkill!",
     "welcome_user": "Welcome, {{name}}!",
     "test_button": "Test Localization",
     "profile": "Profile",
     "settings": "Settings",
     "edit_profile": "Edit Profile",
-    "save_changes": "Save Changes",
+    "save_changes": "Save ",
     "cancel": "Cancel",
     "log_out": "Log Out",
     "username": "Username",
@@ -21,7 +20,6 @@
     "no_skills_added": "No skills added",
     "not_set": "Not set",
     "no_bio_yet": "No bio yet",
-
     "exchanges": "Exchanges",
     "search_or_type_skill": "Search or type a skill...",
     "type_to_search_skills": "Type to search skills or select from dropdown",
@@ -71,7 +69,6 @@
     "delete_account_warning": "This action cannot be undone. All your data, skills, and exchanges will be permanently deleted.",
     "delete_account_confirm": "Delete Account",
     "account_deletion_requested": "Account deletion request has been submitted. You will receive a confirmation email.",
-
     "settings_reset_success": "Settings reset to default successfully!",
     "loading_profile": "Loading your profile...",
     "updating_profile_loading": "Updating profile...",
@@ -107,7 +104,6 @@
     "password": "Password",
     "login": "Login",
     "sign_in_google": "Sign in with Google",
-
     "registration_failed": "Registration Failed",
     "welcome_to_swapskill": "Welcome to SwapSkill!",
     "get_started": "Get Started",
@@ -121,8 +117,6 @@
     "creating_account": "Creating your account...",
     "registration_success": "Your account has been created successfully! Start exploring SwapSkill now.",
     "google_signup_success": "Google account linked successfully! Welcome to SwapSkill.",
-
-
     "sign_up_google": "Sign up with Google",
     "already_have_account": "Already have an account?",
     "register": "Register",
@@ -133,7 +127,6 @@
     "remember_me": "Remember Me",
     "welcome_back": "Welcome,",
     "preparing_experience": "Preparing Your Experience",
-
     "get_help": "Get Help",
     "error_title": "Oops! Something Went Wrong",
     "discover_message": "Your learning journey continues. Discover new skills and connect with amazing people today!",
@@ -151,32 +144,23 @@
     "complete": "Complete",
     "learners": "learners",
     "search_users": "Search Users with Skill",
-
-
     "home": "Home",
     "explore": "Explore",
     "chat": "Chat",
-
     "loading": "Loading...",
-
     "success": "Success",
     "discovering_people": "Discovering Amazing People",
     "connection_issue": "Connection Issue",
     "no_users_found": "No Users Found",
     "adjust_search_message": "Try adjusting your search or filters\nto discover amazing people",
     "clear_filters": "Clear Filters",
-
     "discover_amazing_people": "Discover Amazing People",
     "connect_with_skilled": "Connect with skilled individuals and expand your network",
     "unknown_location": "Unknown Location",
-
     "skills_i_want": "Skills I Want",
     "friends": "Friends",
     "pending": "Pending",
     "friend_request_sent": "Friend request sent!",
-
-
-
     "loading_requests": "Loading Friend Requests",
     "no_requests": "No Friend Requests",
     "when_someone_sends": "When someone sends you a friend request,\nit will appear here",
@@ -193,7 +177,6 @@
     "error_declining": "Error declining request",
     "friend_requests": "Friend Requests",
     "app_settings": "App Settings",
-
     "file_too_large": "File Too Large",
     "file_size_exceeded": "The selected file is {actual}MB which exceeds the maximum allowed size of {max}MB. Please choose a smaller image.",
     "image_too_large": "Image Too Large",
@@ -203,33 +186,24 @@
     "image_limits_description": "• Maximum file size: {maxFileSize}MB\n• Maximum dimensions: {maxWidth}x{maxHeight} pixels\n• Supported formats: JPG, PNG\n• Larger images will be automatically compressed",
     "choose_smaller": "Choose Smaller Image",
     "understand": "I Understand",
-
     "reset_password": "Reset Password",
     "reset_password_description": "Enter your email address and we will send you a link to reset your password",
     "reset_link_sent": "Reset link sent to your email",
     "remember_password": "Remember your password?",
     "back_to_login": "Back to Login",
-
-
     "verify_your_email": "Verify Your Email",
     "verification_email_sent": "We sent a verification link to your email address",
     "check_inbox_instructions": "Please check your inbox and click the verification link to activate your account. You will be redirected to login after verification.",
-
-
     "join_our_community": "Join our community and start swapping skills",
     "full_name": "Full Name",
     "name_required": "Name is required",
     "name_length": "Name must be at least 2 characters",
-
     "email_invalid": "Please enter a valid email",
-
     "password_length": "Password must be at least 6 characters",
-
     "confirm_password_required": "Please confirm your password",
     "sign_up": "Sign Up",
     "sign_in": "Sign In",
     "or_continue_with": "or continue with",
-
     "phone_login": "Phone Login",
     "enter_phone_number": "Enter your phone number",
     "phone_verification_description": "We will send you a verification code",
@@ -245,7 +219,6 @@
     "verify": "Verify",
     "sent_to": "Sent to",
     "change_phone_number": "Change phone number",
-
     "setting": "Setting",
     "old_password": "Old Password",
     "new_password": "New Password",
@@ -253,7 +226,6 @@
     "old_password_required": "Current password is required",
     "new_password_required": "New password is required",
     "passwords_not_match": "Passwords do not match",
-
     "same_as_old_password": "New password cannot be the same as old password",
     "password_reset_success": "Password reset successfully!",
     "recent_login_required": "Please login again to continue",
@@ -263,7 +235,6 @@
     "something_went_wrong": "Something went wrong. Please try again",
     "reset_email_error": "Unable to send reset email. Please try again.",
     "email_not_found": "Email address not found.",
-
     "invalid_credentials": "Invalid email or password. Please try again.",
     "network_error": "Network error. Please check your internet connection.",
     "too_many_attempts": "Too many login attempts. Please try again later.",
@@ -272,26 +243,19 @@
     "account_disabled": "This account has been disabled.",
     "email_not_verified": "Please verify your email address before logging in.",
     "login_error_generic": "An error occurred during login. Please try again.",
-
-
-
     "password_min_length": "Password must be at least 6 characters",
-
     "email_verification": "Email Verification Required",
     "ok": "OK",
-
     "email_not_found_description": "We couldn't find an account associated with this email address. Please check and try again.",
     "email_invalid_description": "Please enter a valid email address like example@domain.com",
     "network_error_description": "Unable to connect to server. Please check your internet connection and try again.",
     "too_many_attempts_description": "Too many login attempts have been made. Please try again later.",
     "invalid_email_format": "invalid_email_format",
-
     "start_conversation": "Start conversation",
     "unknown_user": "Unknown User",
     "delete_chat": "Delete Chat",
     "delete_confirmation_title": "Delete Chat",
     "delete_confirmation_message": "Are you sure you want to delete this chat? This action cannot be undone.",
-
     "delete": "Delete",
     "you_prefix": "You: ",
     "time_days": "{count} days ago",
@@ -310,25 +274,175 @@
     "failed_start_chat": "Failed to start chat",
     "type_hint": "Type a message...",
     "share_content": "Share Content",
-
     "document": "Document",
     "skills_to_teach": "Skills to Teach",
     "skills_to_learn": "Skills to Learn",
     "message": "Message",
     "today": "Today",
     "yesterday": "Yesterday",
-
     "no_messages_yet": "No messages yet",
     "start_conversations": "Start conversations with people and share your skills",
     "explore_people": "Explore People",
     "loading_conversation": "Loading conversation...",
-
     "can_teach": "{name} can teach you:",
     "send_first_message": "Send your first message to start a conversation with {name}!",
-    "delete_chat_confirmation ": "Confirm To Delete This Chat"
+    "delete_chat_confirmation ": "Confirm To Delete This Chat",
+    "profile_info": "Profile Information",
+    "app_name": "SwapSkill",
+    "change_photo": "Change Photo",
+    "basic_information": "Basic Information",
+    "skills_description": "Add skills you have and skills you want to learn",
+    "bio_hint": "Tell us about yourself...",
+    "camera_permission_denied_desc": "Camera permission is required to take photos. Please enable it in settings.",
+    "gallery_permission_denied_desc": "Gallery permission is required to select photos. Please enable it in settings.",
+    "failed_to_pick_image": "Failed to pick image",
+    "image_selected": "Image selected!",
+    "skill_added": "Skill added!",
+    "skill_removed": "Skill removed!",
+    "validation_error": "Validation Error",
+    "username_required": "Username is required",
+    "username_too_short": "Username must be at least 3 characters",
+    "bio_too_long": "Bio must be less than 150 characters",
+    "warning": "Warning",
+    "help": "Help",
+    "got_it": "Got it",
+    "edit": "Edit",
+    "add": "Add",
+    "clear": "Clear",
+    "search": "Search",
+    "filter": "Filter",
+    "sort": "Sort",
+    "next": "Next",
+    "previous": "Previous",
+    "skip": "Skip",
+    "submit": "Submit",
+    "reset": "Reset",
+    "apply": "Apply",
+    "update": "Update",
+    "create": "Create",
+    "save": "Save",
+    "loading_skills": "Loading skills...",
+    "server_error": "Server error. Please try again later.",
+    "no_internet": "No internet connection",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "processing": "Processing...",
+    "uploading": "Uploading...",
+    "downloading": "Downloading...",
+    "saving": "Saving...",
+    "deleting": "Deleting...",
+    "updating": "Updating...",
+    "creating": "Creating...",
+    "loading_data": "Loading data...",
+    "no_data": "No data available",
+    "no_results": "No results found",
+    "try_different_keywords": "Try different keywords",
+    "all": "All",
+    "selected": "Selected",
+    "unselected": "Unselected",
+    "required": "Required",
+    "optional": "Optional",
+    "maximum": "Maximum",
+    "minimum": "Minimum",
+    "characters": "characters",
+    "words": "words",
+    "items": "items",
+    "photos": "Photos",
+    "videos": "Videos",
+    "files": "Files",
+    "documents": "Documents",
+    "audio": "Audio",
+    "camera_access": "Camera Access",
+    "gallery_access": "Gallery Access",
+    "microphone_access": "Microphone Access",
+    "location_access": "Location Access",
+    "notification_access": "Notification Access",
+    "storage_access": "Storage Access",
+    "permission_granted": "Permission granted",
+    "permission_denied": "Permission denied",
+    "go_to_settings": "Go to Settings",
+    "later": "Later",
+    "allow": "Allow",
+    "deny": "Deny",
+    "privacy": "Privacy",
+    "security": "Security",
+    "notifications": "Notifications",
+    "theme": "Theme",
+    "light_mode": "Light Mode",
+    "system_default": "System Default",
+    "search_or_add_skill": "Search or add skill",
 
 
 
+    "change_password": "Change Password",
+    "change_password_desc": "Update your account password",
+
+    "delete_account_irreversible": "This action is permanent and cannot be reversed. All your data including profile, skills, and connections will be lost.",
+
+    "version": "Version",
+
+    "our_mission": "Our Mission",
+    "app_mission_desc": "Connect people who want to learn new skills with those who can teach them. We believe in the power of knowledge sharing and community learning.",
+    "how_it_works": "How It Works",
+    "how_it_works_desc": "Offer skills you have and find people who can teach you skills you want to learn. Exchange knowledge, grow together.",
+    "key_features": "Key Features",
+    "skill_exchange": "Skill Exchange Platform",
+    "community_learning": "Community Learning",
+    "progress_tracking": "Progress Tracking",
+    "secure_messaging": "Secure Messaging",
+    "join_community": "Join our growing community of learners and teachers",
+
+
+
+
+    "password_reset_success_desc": "Your password has been updated. You will be redirected to login.",
+    "continue_to_login": "Continue to Login",
+
+
+
+    "password_requirements": "Password Requirements",
+    "min_8_characters": "At least 8 characters",
+    "uppercase_letter": "One uppercase letter",
+    "lowercase_letter": "One lowercase letter",
+    "number": "One number",
+    "special_character": "One special character (@!%*?&)",
+    "password_requirements_not_met": "Password does not meet requirements",
+
+
+
+
+    "security_notice": "Security Notice",
+
+
+    "current_account": "Current Account",
+
+
+    "dark_mode_desc": "Use dark theme",
+    "light_mode_desc": "Use light theme",
+
+
+    "app_version": "App Version",
+    "developer": "Developer",
+    "swapskill_team": "SwapSkill Team",
+
+
+    "back": "Back",
+
+
+
+
+    "are_you_sure": "Are you sure?",
+    "confirm_action": "Confirm Action",
+    "proceed": "Proceed",
+    "enter_current_password": "Please enter your current password to set a new one",
+    "minimum_6_characters": "At least 6 characters",
+    "different_from_old": "Different from current password",
+
+
+    "enter_old_password": "Enter your current password",
+    "enter_new_password": "Enter new password",
+    "re_enter_new_password": "Re-enter new password",
+    "add_first_skill": "add first skill"
 
 
 }
