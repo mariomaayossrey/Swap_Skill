@@ -14,7 +14,7 @@
     "username": "Username",
     "bio": "Bio",
     "skills_i_have": "Skills I Have",
-    "skills_i_want_to_learn": "Skills I Want to Learn",
+    "skills_i_want_to_learn": "Skills I Want ",
     "skills_have_desc": "What you can teach others",
     "skills_want_desc": "What you want to learn from others",
     "no_skills_added": "No skills added",
@@ -96,7 +96,7 @@
     "google_sign_in_desc": "You are about to sign in using your Google account. Continue?",
     "signing_in": "Signing you in...",
     "connecting_google": "Connecting with Google...",
-    "login_success": "Welcome ! Login successful.",
+    "login_success": "Welcome! Login successful.",
     "google_signin_success": "Google sign-in successful!",
     "email_required": "Please enter your email",
     "password_required": "Please enter your password",
@@ -297,7 +297,7 @@
     "gallery_permission_denied_desc": "Gallery permission is required to select photos. Please enable it in settings.",
     "failed_to_pick_image": "Failed to pick image",
     "image_selected": "Image selected!",
-    "skill_added": "Skill added!",
+    "skill_added": "Skill added successfully!",
     "skill_removed": "Skill removed!",
     "validation_error": "Validation Error",
     "username_required": "Username is required",
@@ -442,7 +442,10 @@
     "enter_old_password": "Enter your current password",
     "enter_new_password": "Enter new password",
     "re_enter_new_password": "Re-enter new password",
-    "add_first_skill": "add first skill"
+    "add_first_skill": "Add your first skill to get started",
+    "invalid_skill": "Invalid Skill",
+    "please_select_from_suggestions": "Please select a skill from the suggestions list",
+    "skill_already_added":"Skill already added"
 
 
 }
