@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // Add this import for keyboard handling
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -32,16 +32,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   AwesomeDialog? _currentDialog;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  NavigatorState? _navigator;
 
-  // Focus nodes for keyboard navigation
   final FocusNode _nameFocusNode = FocusNode();
   final FocusNode _emailFocusNode = FocusNode();
   final FocusNode _passwordFocusNode = FocusNode();
   final FocusNode _confirmPasswordFocusNode = FocusNode();
-
-  // Check for small screens
-  bool get _isSmallScreen => 1.sw < 400;
 
   @override
   void initState() {
@@ -88,11 +83,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildLanguageToggleIcon(BuildContext context) {
     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
     final isArabic = localeProvider.locale.languageCode == 'ar';
-    final screenSize = _isSmallScreen;
 
     return Container(
-      width: screenSize ? 40.w : 45.w,
-      height: screenSize ? 40.w : 45.w,
+      width: 45.w,
+      height: 45.w,
       decoration: BoxDecoration(
         color: _getIconButtonColor(context),
         shape: BoxShape.circle,
@@ -109,7 +103,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           isArabic ? 'EN' : 'AR',
           style: TextStyle(
             color: _getTextColor(context),
-            fontSize: screenSize ? 10.sp : 12.sp,
+            fontSize: 12.sp,
             fontWeight: FontWeight.bold,
             fontFamily: 'Tajawal',
           ),
@@ -121,11 +115,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Widget _buildThemeToggleIcon(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final screenSize = _isSmallScreen;
 
     return Container(
-      width: screenSize ? 40.w : 45.w,
-      height: screenSize ? 40.w : 45.w,
+      width: 45.w,
+      height: 45.w,
       decoration: BoxDecoration(
         color: _getIconButtonColor(context),
         shape: BoxShape.circle,
@@ -141,26 +134,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
         icon: Icon(
           themeProvider.isDarkMode ? Icons.light_mode : Icons.dark_mode,
           color: _getTextColor(context),
-          size: screenSize ? 18.sp : 20.sp,
+          size: 20.sp,
         ),
         onPressed: () => themeProvider.toggleTheme(),
       ),
     );
   }
 
-  void _dismissCurrentDialog() {
+  Future<void> _dismissCurrentDialog() async {
     if (_currentDialog != null) {
       try {
-        _navigator?.pop();
+        _currentDialog?.dismiss();
       } catch (_) {}
       _currentDialog = null;
+      await Future.delayed(const Duration(milliseconds: 50));
     }
   }
 
   bool _isLoading(AuthState state) =>
       state is AuthLoading && state.type == 'register';
 
-  // Validate all fields and show errors
   bool _validateForm() {
     final isValid = _formKey.currentState?.validate() ?? false;
     return isValid;
@@ -206,7 +199,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return null;
   }
 
-  // Handle keyboard navigation
   void _handleNameSubmitted() {
     _emailFocusNode.requestFocus();
   }
@@ -221,8 +213,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _handleConfirmPasswordSubmitted() {
     _confirmPasswordFocusNode.unfocus();
-
-    // Validate and register
     if (_validateForm()) {
       context.read<AuthCubit>().signUp(
         _emailController.text.trim(),
@@ -232,7 +222,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  // Handle keyboard events for navigation
   void _handleKeyEvent(KeyEvent event) {
     if (event is KeyDownEvent) {
       if (event.logicalKey == LogicalKeyboardKey.enter ||
@@ -250,9 +239,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  void _showVerificationDialog(BuildContext context, String email) {
+  Future<void> _showVerificationDialog(BuildContext context, String email) async {
+    await _dismissCurrentDialog();
     final textColor = _getTextColor(context);
-    final screenSize = _isSmallScreen;
 
     _currentDialog = AwesomeDialog(
       context: context,
@@ -262,25 +251,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
       desc: AppLocalizations.of(context)!.translate('verification_email_sent'),
       body: Column(
         children: [
-          SizedBox(height: screenSize ? 12.h : 16.h),
+          SizedBox(height: 16.h),
           Container(
-            padding: EdgeInsets.all(screenSize ? 10.w : 12.w),
+            padding: EdgeInsets.all(12.w),
             decoration: BoxDecoration(
               color: Colors.blue.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(screenSize ? 6.r : 8.r),
+              borderRadius: BorderRadius.circular(8.r),
               border: Border.all(color: Colors.blue.withOpacity(0.3)),
             ),
             child: Row(
               children: [
-                Icon(Icons.email_outlined, color: Colors.blue, size: screenSize ? 18.w : 20.w),
-                SizedBox(width: screenSize ? 6.w : 8.w),
+                Icon(Icons.email_outlined, color: Colors.blue, size: 20.w),
+                SizedBox(width: 8.w),
                 Expanded(
                   child: Text(
                     email,
                     style: TextStyle(
                       color: textColor,
                       fontWeight: FontWeight.bold,
-                      fontSize: screenSize ? 12.sp : 14.sp,
+                      fontSize: 14.sp,
                       fontFamily: 'Tajawal',
                     ),
                   ),
@@ -288,12 +277,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ],
             ),
           ),
-          SizedBox(height: screenSize ? 12.h : 16.h),
+          SizedBox(height: 16.h),
           Text(
             AppLocalizations.of(context)!.translate('check_inbox_instructions'),
             style: TextStyle(
               color: textColor.withOpacity(0.8),
-              fontSize: screenSize ? 12.sp : 14.sp,
+              fontSize: 14.sp,
               fontFamily: 'Tajawal',
             ),
             textAlign: TextAlign.center,
@@ -311,12 +300,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       titleTextStyle: TextStyle(
         color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: screenSize ? 18.sp : 20.sp,
+        fontSize: 20.sp,
         fontFamily: 'Tajawal',
       ),
       descTextStyle: TextStyle(
         color: textColor.withOpacity(0.8),
-        fontSize: screenSize ? 14.sp : 16.sp,
+        fontSize: 16.sp,
         fontFamily: 'Tajawal',
       ),
     )..show();
@@ -324,9 +313,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   void _showErrorDialog(BuildContext context, String message) {
     final textColor = _getTextColor(context);
-    final screenSize = _isSmallScreen;
 
- AwesomeDialog(
+    _currentDialog = AwesomeDialog(
       context: context,
       dialogType: DialogType.error,
       animType: AnimType.bottomSlide,
@@ -337,75 +325,34 @@ class _RegisterScreenState extends State<RegisterScreen> {
       titleTextStyle: TextStyle(
         color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: screenSize ? 18.sp : 20.sp,
+        fontSize: 20.sp,
         fontFamily: 'Tajawal',
       ),
       descTextStyle: TextStyle(
         color: textColor.withOpacity(0.8),
-        fontSize: screenSize ? 14.sp : 16.sp,
+        fontSize: 16.sp,
         fontFamily: 'Tajawal',
       ),
-    ).show();
-  }
-
-  void _showLoadingDialog(BuildContext context, String message) {
-    final textColor = _getTextColor(context);
-    final screenSize = _isSmallScreen;
-
-    _currentDialog = AwesomeDialog(
-      context: context,
-      dialogType: DialogType.noHeader,
-      animType: AnimType.scale,
-      body: Padding(
-        padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
-        child: Column(
-          children: [
-            SizedBox(
-              width: screenSize ? 30.w : 40.w,
-              height: screenSize ? 30.w : 40.w,
-              child: CircularProgressIndicator(
-                strokeWidth: 3.w,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
-              ),
-            ),
-            SizedBox(height: screenSize ? 16.h : 20.h),
-            Text(
-              message,
-              style: AppStyles.bodyMedium.copyWith(
-                color: textColor,
-                fontFamily: 'Tajawal',
-                fontSize: screenSize ? 14.sp : 16.sp,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
-      ),
-      dismissOnTouchOutside: false,
-      dismissOnBackKeyPress: false,
+      btnOkOnPress: () {},
     )..show();
   }
 
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
-    final screenSize = _isSmallScreen;
+    final localeProvider = Provider.of<LocaleProvider>(context);
+    final isArabic = localeProvider.locale.languageCode == 'ar';
 
     return BlocListener<AuthCubit, AuthState>(
-      listener: (context, state) {
-        // ALWAYS close any open dialog first
-        _dismissCurrentDialog();
-
+      listener: (context, state) async {
         if (state is AuthLoading && state.type == 'register') {
-          _showLoadingDialog(
-            context,
-            AppLocalizations.of(context)!.translate('creating_account'),
-          );
+          await _dismissCurrentDialog();
         }
         else if (state is AuthEmailVerificationSent) {
-          _showVerificationDialog(context, state.email);
+          await _showVerificationDialog(context, state.email);
         }
         else if (state is AuthError) {
+          await _dismissCurrentDialog();
           _showErrorDialog(context, state.message);
         }
       },
@@ -431,271 +378,401 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: KeyboardListener(
               focusNode: FocusNode(),
               onKeyEvent: _handleKeyEvent,
-              child: Padding(
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.symmetric(
-                  horizontal: screenSize ? 16.w : 20.w,
-                  vertical: screenSize ? 16.h : 20.h,
+                  horizontal: 20.w,
+                  vertical: 16.h,
                 ),
-                child: SingleChildScrollView(
-                  physics: AlwaysScrollableScrollPhysics(),
-                  child: Form(
-                    key: _formKey,
-                    autovalidateMode: AutovalidateMode.disabled,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: _getCardColor(context).withOpacity(0.3),
-                                shape: BoxShape.circle,
-                              ),
-                              child: IconButton(
-                                icon: Icon(
-                                  Icons.arrow_back_rounded,
-                                  color: _getTextColor(context),
-                                  size: screenSize ? 20.w : 24.w,
+                child: Form(
+                  key: _formKey,
+                  autovalidateMode: AutovalidateMode.disabled,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      /// Header with back button and toggles
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: isArabic
+                            ? [
+                          Row(
+                            children: [
+                              _buildLanguageToggleIcon(context),
+                              SizedBox(width: 10.w),
+                              _buildThemeToggleIcon(context),
+                            ],
+                          ),
+                          Container(
+                            width: 45.w,
+                            height: 45.w,
+                            decoration: BoxDecoration(
+                              color: _getIconButtonColor(context),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 8.r,
+                                  offset: const Offset(0, 2),
                                 ),
-                                onPressed: () => Navigator.pop(context),
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                _buildThemeToggleIcon(context),
-                                SizedBox(width: screenSize ? 8.w : 10.w),
-                                _buildLanguageToggleIcon(context),
                               ],
+                            ),
+                            child: IconButton(
+                              icon: Icon(
+                                Icons.arrow_back_rounded,
+                                color: _getTextColor(context),
+                                size: 20.sp,
+                              ),
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ),
+                        ]
+                            : [
+                          Container(
+                            width: 45.w,
+                            height: 45.w,
+                            decoration: BoxDecoration(
+                              color: _getIconButtonColor(context),
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withOpacity(0.1),
+                                  blurRadius: 8.r,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: IconButton(
+                              icon: Icon(
+                                Icons.arrow_back_rounded,
+                                color: _getTextColor(context),
+                                size: 20.sp,
+                              ),
+                              onPressed: () => Navigator.pop(context),
+                            ),
+                          ),
+                          Row(
+                            children: [
+                              _buildThemeToggleIcon(context),
+                              SizedBox(width: 10.w),
+                              _buildLanguageToggleIcon(context),
+                            ],
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: 24.h),
+
+                      /// Logo
+                      Image.asset(
+                        'assets/images/Logo_removeback.png',
+                        width: 140.w,
+                        height: 140.w,
+                        color: themeProvider.isDarkMode ? Colors.white : null,
+                      ).animate().scale(duration: 500.ms).fadeIn(),
+
+                      SizedBox(height: 12.h),
+
+                      /// Tagline
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 32.w),
+                        child: Text(
+                          AppLocalizations.of(context)!.translate('join_our_community'),
+                          style: AppStyles.bodySmall.copyWith(
+                            color: _getTextColor(context).withOpacity(0.8),
+                            fontSize: 15.sp,
+                            fontFamily: 'Tajawal',
+                            height: 1.4,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ).animate().fadeIn(duration: 500.ms),
+
+                      SizedBox(height: 32.h),
+
+                      /// Registration Form Card
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(24.w),
+                        decoration: BoxDecoration(
+                          color: _getCardColor(context),
+                          borderRadius: BorderRadius.circular(20.r),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 15.r,
+                              offset: const Offset(0, 5),
                             ),
                           ],
                         ),
-
-                        SizedBox(height: screenSize ? 10.h : 15.h),
-
-                        Image.asset(
-                          'assets/images/Logo_removeback.png',
-                          width: screenSize ? 100.w : 140.w,
-                          height: screenSize ? 100.w : 140.w,
-                          color: themeProvider.isDarkMode ? Colors.white : null,
-                        ).animate().scale(duration: 500.ms).fadeIn(),
-
-                        SizedBox(height: screenSize ? 5.h : 10.h),
-
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: screenSize ? 16.w : 32.w),
-                          child: Text(
-                            AppLocalizations.of(context)!.translate('join_our_community'),
-                            style: AppStyles.bodySmall.copyWith(
-                              color: _getTextColor(context).withOpacity(0.8),
-                              fontSize: screenSize ? 13.sp : 15.sp,
-                              fontFamily: 'Tajawal',
-                              height: 1.4,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ).animate().fadeIn(duration: 500.ms),
-
-                        SizedBox(height: screenSize ? 15.h : 25.h),
-
-                        // Card with form fields
-                        Container(
-                          padding: EdgeInsets.all(screenSize ? 16.w : 20.w),
-                          decoration: BoxDecoration(
-                            color: _getCardColor(context),
-                            borderRadius: BorderRadius.circular(screenSize ? 14.r : 18.r),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.08),
-                                blurRadius: 12.r,
-                                offset: const Offset(0, 4),
-                              ),
-                            ],
-                          ),
-                          constraints: BoxConstraints(
-                            maxWidth: screenSize ? 400.w : 500.w,
-                          ),
-                          child: Column(
-                            children: [
-                              Focus(
-                                focusNode: _nameFocusNode,
-                                child: Builder(
-                                  builder: (context) {
-                                    return GestureDetector(
-                                      onTap: () {
-                                        _nameFocusNode.requestFocus();
-                                      },
-                                      child: CustomTextField(
-                                        label: AppLocalizations.of(context)!.translate('full_name'),
-                                        prefixIcon: Icons.person_outline,
-                                        controller: _nameController,
-                                        validator: _nameValidator,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              SizedBox(height: screenSize ? 12.h : 16.h),
-
-                              Focus(
-                                focusNode: _emailFocusNode,
-                                child: Builder(
-                                  builder: (context) {
-                                    return GestureDetector(
-                                      onTap: () {
-                                        _emailFocusNode.requestFocus();
-                                      },
-                                      child: CustomTextField(
-                                        label: AppLocalizations.of(context)!.translate('email'),
-                                        prefixIcon: Icons.email_outlined,
-                                        controller: _emailController,
-                                        keyboardType: TextInputType.emailAddress,
-                                        validator: _emailValidator,
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              SizedBox(height: screenSize ? 12.h : 16.h),
-
-                              Focus(
-                                focusNode: _passwordFocusNode,
-                                child: Builder(
-                                  builder: (context) {
-                                    return GestureDetector(
-                                      onTap: () {
-                                        _passwordFocusNode.requestFocus();
-                                      },
-                                      child: CustomTextField(
-                                        label: AppLocalizations.of(context)!.translate('password'),
-                                        prefixIcon: Icons.lock_outline,
-                                        obscureText: _obscurePassword,
-                                        controller: _passwordController,
-                                        validator: _passwordValidator,
-                                        suffixIcon: IconButton(
-                                          icon: Icon(
-                                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                                            color: _getHintTextColor(context),
-                                            size: screenSize ? 18.w : 20.w,
-                                          ),
-                                          onPressed: () {
-                                            setState(() {
-                                              _obscurePassword = !_obscurePassword;
-                                            });
-                                          },
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              SizedBox(height: screenSize ? 12.h : 16.h),
-
-                              Focus(
-                                focusNode: _confirmPasswordFocusNode,
-                                child: Builder(
-                                  builder: (context) {
-                                    return GestureDetector(
-                                      onTap: () {
-                                        _confirmPasswordFocusNode.requestFocus();
-                                      },
-                                      child: CustomTextField(
-                                        label: AppLocalizations.of(context)!.translate('confirm_password'),
-                                        prefixIcon: Icons.lock_outline,
-                                        obscureText: _obscureConfirmPassword,
-                                        controller: _confirmPasswordController,
-                                        validator: _confirmPasswordValidator,
-                                        suffixIcon: IconButton(
-                                          icon: Icon(
-                                            _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
-                                            color: _getHintTextColor(context),
-                                            size: screenSize ? 18.w : 20.w,
-                                          ),
-                                          onPressed: () {
-                                            setState(() {
-                                              _obscureConfirmPassword = !_obscureConfirmPassword;
-                                            });
-                                          },
-                                        ),
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                              SizedBox(height: screenSize ? 24.h : 32.h),
-
-                              BlocBuilder<AuthCubit, AuthState>(
-                                builder: (context, state) {
-                                  final isLoading = _isLoading(state);
-
-                                  return CustomButton(
-                                    text: AppLocalizations.of(context)!.translate('sign_up'),
-                                    onPressed: isLoading
-                                        ? null
-                                        : () {
-                                      if (_validateForm()) {
-                                        context.read<AuthCubit>().signUp(
-                                          _emailController.text.trim(),
-                                          _passwordController.text.trim(),
-                                          _nameController.text.trim(),
-                                        );
-                                      }
+                        constraints: BoxConstraints(
+                          maxWidth: 500.w,
+                        ),
+                        child: Column(
+                          children: [
+                            /// Name Field
+                            Focus(
+                              focusNode: _nameFocusNode,
+                              child: Builder(
+                                builder: (context) {
+                                  return GestureDetector(
+                                    onTap: () {
+                                      _nameFocusNode.requestFocus();
                                     },
-                                    isLoading: isLoading,
+                                    child: CustomTextField(
+                                      label: AppLocalizations.of(context)!.translate('full_name'),
+                                      prefixIcon: Icons.person_outline,
+                                      controller: _nameController,
+                                      validator: _nameValidator,
+                                    ),
                                   );
                                 },
                               ),
+                            ),
+                            SizedBox(height: 20.h),
 
-                              SizedBox(height: screenSize ? 16.h : 20.h),
+                            /// Email Field
+                            Focus(
+                              focusNode: _emailFocusNode,
+                              child: Builder(
+                                builder: (context) {
+                                  return GestureDetector(
+                                    onTap: () {
+                                      _emailFocusNode.requestFocus();
+                                    },
+                                    child: CustomTextField(
+                                      label: AppLocalizations.of(context)!.translate('email'),
+                                      prefixIcon: Icons.email_outlined,
+                                      controller: _emailController,
+                                      keyboardType: TextInputType.emailAddress,
+                                      validator: _emailValidator,
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            SizedBox(height: 20.h),
 
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Divider(
-                                      color: _getTextColor(context).withOpacity(0.2),
-                                      thickness: 1,
+                            /// Password Field
+                            Focus(
+                              focusNode: _passwordFocusNode,
+                              child: Builder(
+                                builder: (context) {
+                                  return GestureDetector(
+                                    onTap: () {
+                                      _passwordFocusNode.requestFocus();
+                                    },
+                                    child: CustomTextField(
+                                      label: AppLocalizations.of(context)!.translate('password'),
+                                      prefixIcon: Icons.lock_outline,
+                                      obscureText: _obscurePassword,
+                                      controller: _passwordController,
+                                      validator: _passwordValidator,
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                          color: _getHintTextColor(context),
+                                          size: 20.sp,
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            _obscurePassword = !_obscurePassword;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            SizedBox(height: 20.h),
+
+                            /// Confirm Password Field
+                            Focus(
+                              focusNode: _confirmPasswordFocusNode,
+                              child: Builder(
+                                builder: (context) {
+                                  return GestureDetector(
+                                    onTap: () {
+                                      _confirmPasswordFocusNode.requestFocus();
+                                    },
+                                    child: CustomTextField(
+                                      label: AppLocalizations.of(context)!.translate('confirm_password'),
+                                      prefixIcon: Icons.lock_outline,
+                                      obscureText: _obscureConfirmPassword,
+                                      controller: _confirmPasswordController,
+                                      validator: _confirmPasswordValidator,
+                                      suffixIcon: IconButton(
+                                        icon: Icon(
+                                          _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                                          color: _getHintTextColor(context),
+                                          size: 20.sp,
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            _obscureConfirmPassword = !_obscureConfirmPassword;
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                            SizedBox(height: 32.h),
+
+                            /// Sign Up Button
+                            BlocBuilder<AuthCubit, AuthState>(
+                              builder: (context, state) {
+                                final isLoading = _isLoading(state);
+
+                                return CustomButton(
+                                  text: AppLocalizations.of(context)!.translate('sign_up'),
+                                  onPressed: isLoading
+                                      ? null
+                                      : () {
+                                    if (_validateForm()) {
+                                      context.read<AuthCubit>().signUp(
+                                        _emailController.text.trim(),
+                                        _passwordController.text.trim(),
+                                        _nameController.text.trim(),
+                                      );
+                                    }
+                                  },
+                                  isLoading: isLoading,
+                                );
+                              },
+                            ),
+
+                            SizedBox(height: 24.h),
+
+                            /// Divider
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Divider(
+                                    color: _getTextColor(context).withOpacity(0.2),
+                                    thickness: 1.r,
+                                  ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 12.w),
+                                  child: Text(
+                                    AppLocalizations.of(context)!.translate('or_continue_with'),
+                                    style: TextStyle(
+                                      color: _getTextColor(context).withOpacity(0.6),
+                                      fontSize: 12.sp,
+                                      fontFamily: 'Tajawal',
                                     ),
                                   ),
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(horizontal: screenSize ? 8.w : 12.w),
-                                    child: Text(
-                                      AppLocalizations.of(context)!.translate('or_continue_with'),
-                                      style: TextStyle(
-                                        color: _getTextColor(context).withOpacity(0.6),
-                                        fontSize: screenSize ? 10.sp : 12.sp,
-                                        fontFamily: 'Tajawal',
+                                ),
+                                Expanded(
+                                  child: Divider(
+                                    color: _getTextColor(context).withOpacity(0.2),
+                                    thickness: 1.r,
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            SizedBox(height: 24.h),
+
+                            /// Google Sign Up Button
+                            BlocBuilder<AuthCubit, AuthState>(
+                              builder: (context, state) {
+                                final isLoading = state is AuthLoading && state.type == 'google';
+                                return GestureDetector(
+                                  onTap: isLoading ? null : () => context.read<AuthCubit>().signInWithGoogle(),
+                                  child: Container(
+                                    width: 56.w,
+                                    height: 56.w,
+                                    decoration: BoxDecoration(
+                                      color: _getIconButtonColor(context),
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.1),
+                                          blurRadius: 8.r,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Padding(
+                                      padding: EdgeInsets.all(12.w),
+                                      child: Image.asset(
+                                        "assets/images/google.png",
+                                        fit: BoxFit.contain,
                                       ),
                                     ),
                                   ),
-                                  Expanded(
-                                    child: Divider(
-                                      color: _getTextColor(context).withOpacity(0.2),
-                                      thickness: 1,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              SizedBox(height: screenSize ? 16.h : 20.h),
-
-                              BlocBuilder<AuthCubit, AuthState>(
-                                builder: (context, state) {
-                                  final isLoading = state is AuthLoading && state.type == 'google';
-                                  return GestureDetector(
-                                    onTap: isLoading ? null : () => context.read<AuthCubit>().signInWithGoogle(),
-                                    child: Image.asset(
-                                      "assets/images/google.png",
-                                      width: screenSize ? 40.w : 50.w,
-                                      height: screenSize ? 40.w : 50.w,
-                                    ),
-                                  ).animate().scale(duration: 400.ms).fadeIn();
-                                },
-                              ),
-                            ],
-                          ),
+                                ).animate().scale(duration: 400.ms).fadeIn();
+                              },
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+
+                      SizedBox(height: 32.h),
+
+                      /// Already have account link
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: isArabic
+                            ? [
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(builder: (context) => const LoginScreen()),
+                              );
+                            },
+                            child: Text(
+                              AppLocalizations.of(context)!.translate('login'),
+                              style: TextStyle(
+                                color: AppColors.primaryColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.sp,
+                              ),
+                            ),
+                          ),
+                          SizedBox(width: 4.w),
+                          Text(
+                            AppLocalizations.of(context)!.translate('already_have_account'),
+                            style: TextStyle(
+                              color: _getTextColor(context),
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                        ]
+                            : [
+                          Text(
+                            AppLocalizations.of(context)!.translate('already_have_account'),
+                            style: TextStyle(
+                              color: _getTextColor(context),
+                              fontSize: 13.sp,
+                            ),
+                          ),
+                          SizedBox(width: 4.w),
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(builder: (context) => const LoginScreen()),
+                              );
+                            },
+                            child: Text(
+                              AppLocalizations.of(context)!.translate('login'),
+                              style: TextStyle(
+                                color: AppColors.primaryColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 13.sp,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      SizedBox(height: MediaQuery.of(context).viewInsets.bottom + 32.h),
+                    ],
                   ),
                 ),
               ),
@@ -704,11 +781,5 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
       ),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _navigator = Navigator.of(context, rootNavigator: true);
   }
 }
