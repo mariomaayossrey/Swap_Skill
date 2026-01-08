@@ -10,6 +10,9 @@ class CustomButton extends StatelessWidget {
   final bool isOutlined;
   final bool isLoading;
   final IconData? icon;
+  final double? borderRadius;
+  final double? fontSize;
+  final double? height;
 
   const CustomButton({
     super.key,
@@ -19,7 +22,7 @@ class CustomButton extends StatelessWidget {
     this.textColor = AppColors.white,
     this.isOutlined = false,
     this.isLoading = false,
-    this.icon,
+    this.icon, this.borderRadius, this.fontSize, this.height,
   });
 
   @override
