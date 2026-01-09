@@ -14,8 +14,10 @@ class CustomButton extends StatelessWidget {
   final double? borderRadius;
   final double? fontSize;
   final double? height;
+  final double? elevation;
   final double? width;
-  final EdgeInsets? padding;
+  final Color? borderColor;
+  final Color? loadingColor;
 
   const CustomButton({
     super.key,
@@ -29,8 +31,10 @@ class CustomButton extends StatelessWidget {
     this.borderRadius,
     this.fontSize,
     this.height,
+    this.elevation,
     this.width,
-    this.padding,
+    this.borderColor,
+    this.loadingColor,
   });
 
   @override
@@ -44,7 +48,7 @@ class CustomButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: backgroundColor,
           side: BorderSide(
-            color: backgroundColor,
+            color: borderColor ?? backgroundColor,
             width: 2.w,
           ),
           shape: RoundedRectangleBorder(
@@ -52,19 +56,21 @@ class CustomButton extends StatelessWidget {
               borderRadius ?? 15.r,
             ),
           ),
-          padding: padding ??
-              EdgeInsets.symmetric(
-                vertical: 16.h,
-                horizontal: 24.w,
-              ),
+          padding: EdgeInsets.symmetric(
+            vertical: 16.h,
+            horizontal: 24.w,
+          ),
+          elevation: elevation ?? 0,
         ),
         child: isLoading
             ? SizedBox(
           width: 24.w,
-          height: 24.w,
+          height: 24.h,
           child: CircularProgressIndicator(
             strokeWidth: 2.w,
-            valueColor: AlwaysStoppedAnimation<Color>(backgroundColor),
+            valueColor: AlwaysStoppedAnimation<Color>(
+              loadingColor ?? backgroundColor,
+            ),
           ),
         )
             : Row(
@@ -73,7 +79,7 @@ class CustomButton extends StatelessWidget {
             if (icon != null) ...[
               Icon(
                 icon,
-                size: 20.w,
+                size: 20.sp,
                 color: backgroundColor,
               ),
               SizedBox(width: 8.w),
@@ -83,6 +89,7 @@ class CustomButton extends StatelessWidget {
               style: AppStyles.bodyLarge.copyWith(
                 color: backgroundColor,
                 fontSize: fontSize ?? 16.sp,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -98,19 +105,22 @@ class CustomButton extends StatelessWidget {
               borderRadius ?? 15.r,
             ),
           ),
-          padding: padding ??
-              EdgeInsets.symmetric(
-                vertical: 16.h,
-                horizontal: 24.w,
-              ),
+          padding: EdgeInsets.symmetric(
+            vertical: 16.h,
+            horizontal: 24.w,
+          ),
+          elevation: elevation ?? 4,
+          shadowColor: Colors.black.withOpacity(0.1),
         ),
         child: isLoading
             ? SizedBox(
           width: 24.w,
-          height: 24.w,
+          height: 24.h,
           child: CircularProgressIndicator(
             strokeWidth: 2.w,
-            color: textColor,
+            valueColor: AlwaysStoppedAnimation<Color>(
+              loadingColor ?? textColor,
+            ),
           ),
         )
             : Row(
@@ -119,7 +129,7 @@ class CustomButton extends StatelessWidget {
             if (icon != null) ...[
               Icon(
                 icon,
-                size: 20.w,
+                size: 20.sp,
                 color: textColor,
               ),
               SizedBox(width: 8.w),
@@ -129,6 +139,7 @@ class CustomButton extends StatelessWidget {
               style: AppStyles.bodyLarge.copyWith(
                 color: textColor,
                 fontSize: fontSize ?? 16.sp,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
