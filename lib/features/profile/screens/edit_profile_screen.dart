@@ -1303,58 +1303,68 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       },
       child: Scaffold(
         backgroundColor: isDarkMode ? AppColors.darkBackground : AppColors.lightGrey,
-        appBar: AppBar(
-          backgroundColor: isDarkMode ? AppColors.darkSurface : AppColors.primaryColor,
-          foregroundColor: isDarkMode ? AppColors.darkText : AppColors.white,
-          elevation: 0,
-          leading: Container(
-            width: 44.r,
-            height: 58.r,
-            margin: EdgeInsets.only(left: 8.w),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withOpacity(0.2)),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.15),
-                  blurRadius: 8.r,
-                  offset: const Offset(0, 3),
+
+          appBar: AppBar(
+            backgroundColor: isDarkMode ? AppColors.darkSurface : AppColors.primaryColor,
+            foregroundColor: isDarkMode ? AppColors.darkText : AppColors.white,
+            elevation: 0,
+            toolbarHeight: 70.h,
+            leadingWidth: 60.w, // Reduced for smaller button area
+            leading: Container(
+              margin: EdgeInsets.only(left: isArabic ? 0 : 10.w, right: isArabic ? 10.w : 0),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.12), // Reduced opacity
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.2), // Reduced opacity
+                  width: 1.w, // Thinner border
                 ),
-              ],
-            ),
-            child: IconButton(
-              icon: Icon(
-                isArabic ? Icons.arrow_forward_ios_rounded : Icons.arrow_back_ios_new_rounded,
-                color: Colors.white,
-                size: 20.sp,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1), // Reduced opacity
+                    blurRadius: 4.r, // Much smaller blur
+                    spreadRadius: 0, // No spread
+                    offset: const Offset(0, 1), // Smaller offset
+                  ),
+                ],
               ),
-              onPressed: () {
-                if (_hasChanges()) {
-                  _showUnsavedChangesDialog();
-                } else {
-                  Navigator.pop(context);
-                }
-              },
-              padding: EdgeInsets.zero,
+              child: IconButton(
+                icon: Icon(
+                  Icons.arrow_back_ios_new_rounded, // Always use same icon
+                  color: Colors.white,
+                  size: 20.sp, // Slightly smaller
+                ),
+                onPressed: () {
+                  if (_hasChanges()) {
+                    _showUnsavedChangesDialog();
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
+                padding: EdgeInsets.zero,
+                splashRadius: 20.r, // Smaller splash
+                constraints: BoxConstraints(
+                  minWidth: 40.w, // Smaller minimum width
+                  minHeight: 40.h, // Smaller minimum height
+                ),
+              ),
+            ),
+            title: Text(
+              AppLocalizations.of(context)!.translate('edit_profile') ?? 'Edit Profile',
+              style: TextStyle(
+                color: isDarkMode ? AppColors.darkText : AppColors.white,
+                fontWeight: FontWeight.w600,
+                fontSize: 20.sp,
+                fontFamily: 'Tajawal',
+              ),
+            ),
+            centerTitle: true,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(20.r),
+              ),
             ),
           ),
-          title: Text(
-            AppLocalizations.of(context)!.translate('edit_profile') ?? 'Edit Profile',
-            style: TextStyle(
-              color: isDarkMode ? AppColors.darkText : AppColors.white,
-              fontWeight: FontWeight.w600,
-              fontSize: 20.sp,
-              fontFamily: 'Tajawal',
-            ),
-          ),
-          centerTitle: true,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(20),
-            ),
-          ),
-        ),
         body: Container(
           decoration: BoxDecoration(
             gradient: isDarkMode

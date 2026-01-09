@@ -713,7 +713,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                       SizedBox(height: 32.h),
 
-                      /// Already have account link
+                      /// Already have account link - UPDATED FOR RTL
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: isArabic
@@ -731,6 +731,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 color: AppColors.primaryColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13.sp,
+                                fontFamily: 'Tajawal',
                               ),
                             ),
                           ),
@@ -740,6 +741,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: TextStyle(
                               color: _getTextColor(context),
                               fontSize: 13.sp,
+                              fontFamily: 'Tajawal',
                             ),
                           ),
                         ]
@@ -749,6 +751,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             style: TextStyle(
                               color: _getTextColor(context),
                               fontSize: 13.sp,
+                              fontFamily: 'Tajawal',
                             ),
                           ),
                           SizedBox(width: 4.w),
@@ -765,6 +768,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 color: AppColors.primaryColor,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 13.sp,
+                                fontFamily: 'Tajawal',
                               ),
                             ),
                           ),
