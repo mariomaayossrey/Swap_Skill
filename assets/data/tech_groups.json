@@ -1,0 +1,192 @@
+[
+  {
+    "header": {
+      "en": "Frontend Architecture & Tooling",
+      "ar": "هندسة الواجهات الأمامية وأدواتها"
+    },
+    "description": {
+      "en": "Technologies for building and structuring modern web applications.",
+      "ar": "تقنيات لبناء وهيكلة تطبيقات الويب الحديثة وتحسين الأداء."
+    }
+  },
+  {
+    "header": {
+      "en": "Desktop & Cross-Platform Apps",
+      "ar": "تطبيقات سطح المكتب ومتعددة المنصات"
+    },
+    "description": {
+      "en": "Tools for creating desktop applications using web technologies.",
+      "ar": "أدوات لإنشاء تطبيقات سطح المكتب باستخدام تقنيات الويب."
+    }
+  },
+  {
+    "header": {
+      "en": "Styling & UI Frameworks",
+      "ar": "تنسيق الواجهات وأنظمة التصميم"
+    },
+    "description": {
+      "en": "Libraries and design systems for building professional user interfaces.",
+      "ar": "مكتبات وأنظمة تصميم لتنسيق الواجهات وبناء UI احترافي."
+    }
+  },
+  {
+    "header": {
+      "en": "Animations & 3D Graphics",
+      "ar": "التحريكات والرسوميات ثلاثية الأبعاد"
+    },
+    "description": {
+      "en": "Animation techniques, 3D graphics, and advanced interactive experiences.",
+      "ar": "تقنيات التحريك، الرسوميات ثلاثية الأبعاد، وتجارب تفاعلية متقدمة."
+    }
+  },
+  {
+    "header": {
+      "en": "Low-Code & No-Code Platforms",
+      "ar": "منصات البرمجة بدون كود أو قليلة الكود"
+    },
+    "description": {
+      "en": "Platforms for building applications with little or no coding.",
+      "ar": "منصات لبناء التطبيقات بدون أو بقليل من البرمجة."
+    }
+  },
+  {
+    "header": {
+      "en": "CMS & E-Commerce Platforms",
+      "ar": "أنظمة إدارة المحتوى والتجارة الإلكترونية"
+    },
+    "description": {
+      "en": "Content management systems and e-commerce solutions.",
+      "ar": "أنظمة إدارة المحتوى ومنصات التجارة الإلكترونية."
+    }
+  },
+  {
+    "header": {
+      "en": "Authentication & API Security",
+      "ar": "المصادقة وتأمين واجهات البرمجة"
+    },
+    "description": {
+      "en": "Standards and protocols for identity management and API security.",
+      "ar": "بروتوكولات ومعايير تأمين الـ APIs والهوية."
+    }
+  },
+  {
+    "header": {
+      "en": "Cloud & Serverless",
+      "ar": "الحوسبة السحابية والسيرفرلس"
+    },
+    "description": {
+      "en": "Cloud infrastructure and serverless application architectures.",
+      "ar": "بنية تحتية سحابية وتشغيل الخدمات بدون سيرفرات."
+    }
+  },
+  {
+    "header": {
+      "en": "DevOps & Infrastructure as Code",
+      "ar": "ديف أوبس والبنية التحتية ككود"
+    },
+    "description": {
+      "en": "Automation tools for deployment and infrastructure management.",
+      "ar": "أدوات أتمتة النشر وإدارة البنية التحتية."
+    }
+  },
+  {
+    "header": {
+      "en": "Monitoring & Observability",
+      "ar": "مراقبة الأنظمة وتتبع الأداء"
+    },
+    "description": {
+      "en": "Performance monitoring, tracing, and error detection.",
+      "ar": "مراقبة الأداء، التتبع، واكتشاف الأخطاء."
+    }
+  },
+  {
+    "header": {
+      "en": "Logging & Log Management",
+      "ar": "إدارة السجلات"
+    },
+    "description": {
+      "en": "Collecting, managing, and analyzing system logs.",
+      "ar": "إدارة وتحليل سجلات الأنظمة."
+    }
+  },
+  {
+    "header": {
+      "en": "CI/CD Systems",
+      "ar": "أنظمة التكامل والنشر المستمر"
+    },
+    "description": {
+      "en": "Continuous integration and continuous deployment systems.",
+      "ar": "أنظمة التكامل المستمر والنشر المستمر."
+    }
+  },
+  {
+    "header": {
+      "en": "Shell & Scripting",
+      "ar": "الشِل والسكربتات"
+    },
+    "description": {
+      "en": "Scripting languages and automation tools for system management.",
+      "ar": "لغات وأدوات أتمتة وإدارة الأنظمة."
+    }
+  },
+  {
+    "header": {
+      "en": "System Design & Scalability",
+      "ar": "تصميم الأنظمة وقابلية التوسع"
+    },
+    "description": {
+      "en": "Designing scalable systems and optimizing performance.",
+      "ar": "تصميم الأنظمة الكبيرة وتحسين الأداء والتوسع."
+    }
+  },
+  {
+    "header": {
+      "en": "Data Engineering & Warehousing",
+      "ar": "هندسة البيانات ومستودعاتها"
+    },
+    "description": {
+      "en": "Managing, processing, and analyzing large-scale data.",
+      "ar": "إدارة وتحليل البيانات الضخمة."
+    }
+  },
+  {
+    "header": {
+      "en": "Realtime & Messaging Systems",
+      "ar": "أنظمة الوقت الحقيقي والرسائل"
+    },
+    "description": {
+      "en": "Realtime communication and event-driven systems.",
+      "ar": "أنظمة التواصل الفوري ومعالجة الأحداث."
+    }
+  },
+  {
+    "header": {
+      "en": "AI & Machine Learning",
+      "ar": "الذكاء الاصطناعي وتعلم الآلة"
+    },
+    "description": {
+      "en": "Artificial intelligence and machine learning technologies.",
+      "ar": "الذكاء الاصطناعي، التعلم الآلي، وبناء الأنظمة الذكية."
+    }
+  },
+  {
+    "header": {
+      "en": "Programming Languages",
+      "ar": "لغات البرمجة"
+    },
+    "description": {
+      "en": "Programming languages for different use cases.",
+      "ar": "لغات البرمجة بمختلف استخداماتها."
+    }
+  },
+  {
+    "header": {
+      "en": "Frameworks & App Development",
+      "ar": "إطارات العمل وتطوير التطبيقات"
+    },
+    "description": {
+      "en": "Frameworks for building web and mobile applications.",
+      "ar": "إطارات عمل لبناء تطبيقات الويب والموبايل."
+    }
+  }
+]

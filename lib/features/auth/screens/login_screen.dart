@@ -1485,7 +1485,7 @@ class _LoginScreenState extends State<LoginScreen>
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (_) => const BottomNavigation(initialIndex: 1),
+          builder: (_) => const BottomNavigation(initialIndex: 2),
         ),
             (route) => false,
       );

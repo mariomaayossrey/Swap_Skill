@@ -1,12 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import '../../../../../core/constants/colors.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../domain/entities/UserEntity.dart';
 
-class WelcomeSection extends StatelessWidget {
+class WelcomeSection extends StatefulWidget {
   final UserEntity user;
   final bool isDarkMode;
 
@@ -17,28 +18,59 @@ class WelcomeSection extends StatelessWidget {
   });
 
   @override
+  State<WelcomeSection> createState() => _WelcomeSectionState();
+}
+
+class _WelcomeSectionState extends State<WelcomeSection> {
+  ImageProvider? _profileImageProvider;
+
+  @override
+  void initState() {
+    super.initState();
+    _initProfileImage();
+  }
+
+  void _initProfileImage() {
+    final base64 = widget.user.profileImageBase64;
+    if (base64 != null && base64.isNotEmpty) {
+      try {
+        final bytes = base64Decode(base64);
+        _profileImageProvider = MemoryImage(bytes);
+        // Precache so image is ready and won't flicker on scroll/rebuild
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _profileImageProvider != null) {
+            precacheImage(_profileImageProvider!, context);
+          }
+        });
+      } catch (e) {
+        // ignore decode errors; provider remains null
+        debugPrint('[WelcomeSection] Error decoding base64 image: $e');
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final isDarkMode = widget.isDarkMode;
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
         gradient: isDarkMode
             ? const LinearGradient(
-          colors: [Color(0xFF2D3748), Color(0xFF4A5568)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        )
+                colors: [Color(0xFF2D3748), Color(0xFF4A5568)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              )
             : const LinearGradient(
-          colors: [Color(0xFF667eea), Color(0xFF764ba2)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+                colors: [Color(0xFF667eea), Color(0xFF764ba2)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
         borderRadius: BorderRadius.circular(20.r),
         boxShadow: [
           BoxShadow(
-            color: isDarkMode
-                ? Colors.black.withOpacity(0.4)
-                : Colors.purple.withOpacity(0.4),
+            color: isDarkMode ? Colors.black.withOpacity(0.4) : Colors.purple.withOpacity(0.4),
             blurRadius: 20.r,
             spreadRadius: 1.w,
             offset: const Offset(0, 8),
@@ -47,7 +79,6 @@ class WelcomeSection extends StatelessWidget {
       ),
       child: Stack(
         children: [
-
           Positioned(
             right: -15.w,
             top: -15.h,
@@ -72,80 +103,90 @@ class WelcomeSection extends StatelessWidget {
               ),
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          Row(
             children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.translate('welcome_back'),
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.9),
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
 
-              Text(
-                AppLocalizations.of(context)!.translate('welcome_back'),
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.9),
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w500,
-                ),
-              ).animate().slideX(begin: -0.5, duration: 400.ms).fadeIn(),
-
-              SizedBox(height: 8.h),
-
-
-              Text(
-                '${user.username}! 👋',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 22.sp,
-                  fontWeight: FontWeight.bold,
-                ),
-              ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
-
-              SizedBox(height: 12.h),
+                  SizedBox(height: 8.h),
 
 
-              Text(
-                AppLocalizations.of(context)!.translate('discover_message'),
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.8),
-                  fontSize: 14.sp,
-                  height: 1.4,
-                ),
-              ).animate().slideX(begin: -0.5, duration: 600.ms).fadeIn(),
+                  Text(
+                    '${widget.user.username}! 👋',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22.sp,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ).animate().slideX(begin: -0.5, duration: 500.ms).fadeIn(),
 
-              SizedBox(height: 18.h),
+                  SizedBox(height: 12.h),
 
 
-              Container(
-                width: 0.25.sw,
-                height: 0.25.sw,
-                decoration: BoxDecoration(
-                  gradient: isDarkMode
-                      ? const LinearGradient(
-                    colors: [AppColors.darkCard, AppColors.darkSurface],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  )
-                      : const LinearGradient(
-                    colors: [Colors.white, Color(0xFFE3F2FD)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 15.r,
-                      offset: const Offset(0, 8),
+
+                ],
+              ),
+               SizedBox(width: 40.w,),
+               Stack(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.all(1.w),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 4.r,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      child: _buildProfileImage(),
                     ),
                   ],
-                ),
-                child: Icon(
-                  Icons.auto_awesome_rounded,
-                  color: isDarkMode ? Colors.white : AppColors.primaryColor,
-                  size: 40.w,
-                ),
-              ).animate().scale(duration: 800.ms).fadeIn(),
+                ).animate().scale(duration: 600.ms),
             ],
           ),
         ],
       ),
     );
   }
+
+  Widget _buildProfileImage() {
+    final radius = 24.w;
+    if (_profileImageProvider != null) {
+      return Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.15),
+              blurRadius: 8.r,
+              spreadRadius: 1.w,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: CircleAvatar(
+          radius: radius,
+          backgroundColor: Colors.white,
+          backgroundImage: _profileImageProvider,
+        ),
+      );
+    }
+
+
+    return SizedBox();
+  }
+
 }

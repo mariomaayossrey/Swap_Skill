@@ -106,12 +106,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _filteredSkillsWant = _availableSkills;
       });
     } catch (e) {
-      _availableSkills = [
-        'Flutter', 'Dart', 'Firebase', 'UI/UX Design', 'React Native',
-        'JavaScript', 'Python', 'Java', 'Swift', 'Kotlin', 'Node.js',
-        'TypeScript', 'AWS', 'Docker', 'Kubernetes', 'GraphQL', 'REST API',
-        'MySQL', 'MongoDB', 'PostgreSQL', 'Redis', 'Git', 'CI/CD', 'Agile'
-      ];
+
       _filteredSkillsHave = _availableSkills;
       _filteredSkillsWant = _availableSkills;
     }
