@@ -58,9 +58,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
               children: [
                 // Logo Animation
                 Image.asset(
-                  'assets/images/Logo_removeback.png',
-                  width: 150,
-                  height: 150,
+                  'assets/images/SwapSkill_Logo.png',
+                  width: 200,
+                  height: 200,
                 )
                     .animate()
                     .scale(duration: 800.ms, curve: Curves.easeOutBack)
