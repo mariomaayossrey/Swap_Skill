@@ -20,7 +20,7 @@ class BottomNavigation extends StatefulWidget {
 }
 
 class _BottomNavigationState extends State<BottomNavigation> {
-  int _currentIndex = 2;
+  int _currentIndex = 3;
   late PageController _pageController;
 
   final List<Widget> _pages = [
