@@ -20,6 +20,8 @@ class CustomTextField extends StatelessWidget {
   final bool showBorder;
   final double borderRadius;
   final EdgeInsetsGeometry? contentPadding;
+  final Color? prefixIconColor; // Add this
+  final TextInputAction? textInputAction; // Add this
 
   const CustomTextField({
     super.key,
@@ -37,7 +39,7 @@ class CustomTextField extends StatelessWidget {
     this.readOnly = false,
     this.showBorder = true,
     this.borderRadius = 12.0,
-    this.contentPadding,
+    this.contentPadding, this.prefixIconColor, this.textInputAction,
   });
 
   Color _getBackgroundColor(BuildContext context) {
