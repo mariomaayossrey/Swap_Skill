@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
 import 'package:swapskill/features/chat/presentation/views/ChatListScreen.dart';
+import 'package:swapskill/features/profile/screens/profile_screen.dart';
 import 'core/constants/colors.dart';
 import 'core/providers/theme_provider.dart';
 import 'features/explore/screens/explore_screen.dart';
@@ -19,11 +20,12 @@ class BottomNavigation extends StatefulWidget {
 }
 
 class _BottomNavigationState extends State<BottomNavigation> {
-  int _currentIndex = 1;
+  int _currentIndex = 2;
   late PageController _pageController;
 
   final List<Widget> _pages = [
     const SettingsScreen(),
+    const ProfileScreen(),
     const HomeScreen(),
     const ExploreScreen(),
     const ChatListScreen(),
@@ -94,6 +96,13 @@ class _BottomNavigationState extends State<BottomNavigation> {
                 icon: Icon(Icons.settings, size: 24.sp),
                 title: Text(
                   "Settings",
+                  style: TextStyle(fontSize: 12.sp),
+                ),
+              ),
+              SalomonBottomBarItem(
+                icon: Icon(Icons.person, size: 24.sp),
+                title: Text(
+                  "Profile",
                   style: TextStyle(fontSize: 12.sp),
                 ),
               ),

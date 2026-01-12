@@ -209,20 +209,6 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  Future<void> testFirestoreConnection() async {
-    try {
-      print('🧪 Testing Firestore connection...');
-      await _firestore.collection('test_connection').doc('test').set({
-        'timestamp': FieldValue.serverTimestamp(),
-        'message': 'Testing Firestore connection',
-      });
-      print('✅ Firestore connection successful!');
-      await _firestore.collection('test_connection').doc('test').delete();
-    } catch (e) {
-      print('Firestore connection failed: $e');
-    }
-  }
-
   String _getNameFromEmail(String email) => email.split('@')[0];
 
   String _getErrorMessage(FirebaseAuthException e) {

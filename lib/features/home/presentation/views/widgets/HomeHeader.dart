@@ -108,27 +108,7 @@ class HomeHeader extends StatelessWidget {
                 ).animate().fadeIn(duration: 500.ms),
 
 
-                GestureDetector(
-                  onTap: () => _navigateToProfile(context),
-                  child: Stack(
-                    children: [
-                      Container(
-                        padding: EdgeInsets.all(1.w),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 4.r,
-                              offset: const Offset(0, 1),
-                            ),
-                          ],
-                        ),
-                        child: _buildProfileImage(),
-                      ),
-                    ],
-                  ).animate().scale(duration: 600.ms),
-                ),
+
               ],
             ),
           ),
@@ -137,68 +117,5 @@ class HomeHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileImage() {
-    final radius = 24.w;
 
-
-    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
-      try {
-        return Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.15),
-                blurRadius: 8.r,
-                spreadRadius: 1.w,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: CircleAvatar(
-            radius: radius,
-            backgroundColor: Colors.white,
-            backgroundImage: MemoryImage(base64Decode(user.profileImageBase64!)),
-          ),
-        );
-      } catch (e) {
-        print('[HomeHeader] Error decoding base64 image: $e');
-      }
-    }
-
-
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 8.r,
-            spreadRadius: 1.w,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundColor: Colors.white,
-        child: Icon(
-          Icons.person,
-          size: radius * 0.7,
-          color: Colors.grey.shade400,
-        ),
-      ),
-    );
-  }
-
-  void _navigateToProfile(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => const ProfileScreen(),
-      ),
-    );
-  }
 }

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -22,11 +21,44 @@ class UserDetailScreen extends StatefulWidget {
 
 class _UserDetailScreenState extends State<UserDetailScreen> {
   late Future<Map<String, bool>> _connectionStatusFuture;
+  final ScrollController _scrollController = ScrollController();
+  double _scrollOffset = 0.0;
+  bool _isHovered = false;
+
+  // Caching fields for profile image to prevent re-creating MemoryImage on every rebuild
+  ImageProvider? _cachedProfileImage;
+  String? _cachedProfileBase64;
 
   @override
   void initState() {
     super.initState();
     _connectionStatusFuture = _loadConnectionStatus();
+    _scrollController.addListener(() {
+      setState(() {
+        _scrollOffset = _scrollController.offset;
+      });
+    });
+
+    // Cache profile image initially
+    _cacheProfileImageFrom(widget.user?.profileImageBase64 as String?);
+  }
+
+  @override
+  void didUpdateWidget(covariant UserDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // If the profile image base64 changed, refresh the cache
+    final oldBase64 = oldWidget.user?.profileImageBase64 as String?;
+    final newBase64 = widget.user?.profileImageBase64 as String?;
+    if (oldBase64 != newBase64) {
+      _cacheProfileImageFrom(newBase64);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(() {});
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<Map<String, bool>> _loadConnectionStatus() async {
@@ -49,53 +81,107 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     });
   }
 
+  /// Decode and cache the base64 image once. Keeps the same ImageProvider across rebuilds.
+  void _cacheProfileImageFrom(String? base64Str) {
+    if (base64Str != null && base64Str.isNotEmpty) {
+      try {
+        final bytes = base64Decode(base64Str);
+        _cachedProfileImage = MemoryImage(bytes);
+        _cachedProfileBase64 = base64Str;
+        // Precache so the image is decoded and ready; prevents frame drops/flicker
+        if (mounted && _cachedProfileImage != null) {
+          precacheImage(_cachedProfileImage!, context);
+        }
+      } catch (e) {
+        _cachedProfileImage = null;
+        _cachedProfileBase64 = null;
+      }
+    } else {
+      _cachedProfileImage = null;
+      _cachedProfileBase64 = null;
+    }
+  }
+
   Widget _buildEnhancedProfileImage({double? size}) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    // themeProvider not needed here
+    // Use cached image provider to avoid re-creating MemoryImage on each build
     final imageProvider = _getProfileImage(widget.user);
 
-    final radius = size ?? 80.w;
+    final radius = size ?? 100.w;
+    final parallaxOffset = _scrollOffset * 0.3;
 
-    return Container(
-      width: radius * 2,
-      height: radius * 2,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.8), width: 2.w),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.15),
-            blurRadius: 8.w,
-            spreadRadius: 1.w,
-            offset: const Offset(0, 3),
+    return Transform.translate(
+      offset: Offset(0, parallaxOffset),
+      child: RepaintBoundary(
+        child: Container(
+          width: radius * 2,
+          height: radius * 2,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: [
+                Colors.white.withOpacity(0.9),
+                Colors.white.withOpacity(0.6),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: Colors.white.withOpacity(0.9), width: 3.w),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.25),
+                blurRadius: 20.w,
+                spreadRadius: 1.w,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundColor: Colors.white,
-        backgroundImage: imageProvider,
-        child: imageProvider == null
-            ? Icon(
-          Icons.person,
-          size: radius * 0.6,
-          color: Colors.grey.shade400,
-        )
-            : null,
+          child: Stack(
+            children: [
+              CircleAvatar(
+                radius: radius,
+                backgroundColor: Colors.white,
+                backgroundImage: imageProvider,
+                child: imageProvider == null
+                    ? Icon(
+                        Icons.person_rounded,
+                        size: radius * 0.7,
+                        color: Colors.grey.shade400,
+                      )
+                    : null,
+              ),
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.transparent,
+                        Colors.black.withOpacity(0.1),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 
   ImageProvider? _getProfileImage(dynamic user) {
-    if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
-      try {
-        print('🖼️ [UserDetail] Loading profile image from base64 (length: ${user.profileImageBase64!.length})');
-        final bytes = base64Decode(user.profileImageBase64!);
-        return MemoryImage(bytes);
-      } catch (e) {
-        print('❌ [UserDetail] Error decoding base64 image: $e');
-      }
+    // If cached value matches current user's base64, return it
+    final currentBase64 = user?.profileImageBase64 as String?;
+    if (_cachedProfileBase64 != null && _cachedProfileBase64 == currentBase64) {
+      return _cachedProfileImage;
     }
-    return null;
+
+    // Otherwise, attempt to cache & return
+    _cacheProfileImageFrom(currentBase64);
+    return _cachedProfileImage;
   }
 
   List<String> _getSkillsList(dynamic skillsData) {
@@ -116,274 +202,539 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     }
   }
 
-  Widget _buildSkillsSection(String title, List<String> skills) {
+  Widget _buildEnhancedSkillsSection(String title, List<String> skills, IconData icon) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
 
     if (skills.isEmpty) {
       return const SizedBox.shrink();
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w600,
-            fontFamily: 'Tajawal',
+    return Container(
+      decoration: BoxDecoration(
+        color: isDarkMode ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDarkMode ? 0.15 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
           ),
-        ).animate().slideX(begin: 0.3, duration: 300.ms).fadeIn(),
-        SizedBox(height: 16.h),
-        Wrap(
-          spacing: 12.w,
-          runSpacing: 12.h,
-          children: skills.map((skill) {
-            return Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: 16.w,
-                vertical: 8.h,
-              ),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(20.r),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primaryColor.withOpacity(0.2),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(20.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryColor.withOpacity(0.1),
+                    shape: BoxShape.circle,
                   ),
-                ],
-              ),
-              child: Text(
-                skill,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w500,
-                  fontFamily: 'Tajawal',
+                  child: Icon(
+                    icon,
+                    color: AppColors.primaryColor,
+                    size: 22.w,
+                  ),
                 ),
-              ),
-            ).animate().scale(duration: 200.ms);
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionButton(BuildContext context) {
-    return FutureBuilder<Map<String, bool>>(
-      future: _connectionStatusFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return _buildLoadingButton();
-        }
-
-        if (snapshot.hasError) {
-          return _buildStatusButton(
-            context,
-            AppLocalizations.of(context)!.translate('error'),
-            Colors.red,
-          );
-        }
-
-        final data = snapshot.data!;
-        final isConnected = data['isConnected']!;
-        final isPending = data['isPending']!;
-
-        if (isConnected) {
-          return _buildStatusButton(
-            context,
-            AppLocalizations.of(context)!.translate('friends'),
-            Colors.green,
-          );
-        }
-
-        if (isPending) {
-          return Row(
-            children: [
-              Expanded(
-                child: _buildStatusButton(
-                  context,
-                  AppLocalizations.of(context)!.translate('pending'),
-                  Colors.orange,
-                ),
-              ),
-              SizedBox(width: 12.w),
-              SizedBox(
-                height: 48.h,
-                child: OutlinedButton(
-                  onPressed: () async {
-                    try {
-                      final cubit = context.read<ExploreCubit>();
-                      await cubit.cancelFriendRequest(widget.user.id);
-
-                      setState(() {
-                        _connectionStatusFuture = Future.value({
-                          'isConnected': false,
-                          'isPending': false,
-                        });
-                      });
-
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Cancel Order successful'),
-                          backgroundColor: AppColors.primaryColor,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    } catch (e) {
-                      debugPrint('Failed to cancel friend request: $e');
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Failed to cancel'),
-                          backgroundColor: Colors.red,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  },
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: Colors.red.withOpacity(0.8)),
-                    foregroundColor: Colors.red,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16.r),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Tajawal',
+                      letterSpacing: 0.3,
                     ),
                   ),
+                ),
+              ],
+            ).animate().slideX(begin: 0.3, duration: 400.ms).fadeIn(),
+            SizedBox(height: 20.h),
+            Wrap(
+              spacing: 12.w,
+              runSpacing: 12.h,
+              children: skills.asMap().entries.map((entry) {
+                final index = entry.key;
+                final skill = entry.value;
+                return Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 18.w,
+                    vertical: 10.h,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        AppColors.primaryColor,
+                        AppColors.secondaryColor,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(20.r),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primaryColor.withOpacity(0.3),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
                   child: Text(
-                    'Cancel Order',
+                    skill,
                     style: TextStyle(
-                      fontSize: 16.sp,
+                      color: Colors.white,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Tajawal',
                     ),
                   ),
-                ),
-              ),
-            ],
-          );
-        }
-
-        return SizedBox(
-          width: double.infinity,
-          child: ElevatedButton(
-            onPressed: () async {
-              try {
-                await context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        AppLocalizations.of(context)!.translate('friend_request_sent'),
-                        style: TextStyle(
-                          fontFamily: 'Tajawal',
-                        ),
-                      ),
-                      backgroundColor: AppColors.primaryColor,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                    ),
-                  );
-                }
-              } catch (e) {
-                print('Error sending friend request: $e');
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        e.toString().replaceAll('Exception: ', ''),
-                        style: TextStyle(
-                          fontFamily: 'Tajawal',
-                        ),
-                      ),
-                      backgroundColor: Colors.red,
-                      behavior: SnackBarBehavior.floating,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12.r),
-                      ),
-                    ),
-                  );
-                }
-              }
-
-              _updateConnectionStatusAfterRequest();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryColor,
-              foregroundColor: Colors.white,
-              padding: EdgeInsets.symmetric(
-                horizontal: 32.w,
-                vertical: 16.h,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
-              ),
-              elevation: 3,
-              shadowColor: AppColors.primaryColor.withOpacity(0.3),
+                ).animate().scale(
+                  delay: (index * 80).ms,
+                  duration: 400.ms,
+                  curve: Curves.elasticOut,
+                );
+              }).toList(),
             ),
-            child: Text(
-              AppLocalizations.of(context)!.translate('connect'),
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.w500,
-                fontFamily: 'Tajawal',
-              ),
-            ),
-          ).animate().scale(duration: 500.ms),
-        );
-      },
-    );
-  }
-
-  Widget _buildLoadingButton() {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
-
-    return Container(
-      height: 48.h,
-      decoration: BoxDecoration(
-        color: themeProvider.isDarkMode ? AppColors.darkSurface : Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(16.r),
-      ),
-      child: Center(
-        child: SizedBox(
-          width: 24.w,
-          height: 24.w,
-          child: CircularProgressIndicator(strokeWidth: 2),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildStatusButton(
+  Widget _buildBioSection() {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final bio = widget.user?.bio?.toString() ?? '';
+
+    if (bio.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: isDarkMode ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDarkMode ? 0.15 : 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(20.w),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: Colors.deepPurple.withOpacity(0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.description_rounded,
+                    color: Colors.deepPurple,
+                    size: 22.w,
+                  ),
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Text(
+                    AppLocalizations.of(context)!.translate('bio'),
+                    style: TextStyle(
+                      color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w700,
+                      fontFamily: 'Tajawal',
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
+              ],
+            ).animate().slideX(begin: 0.3, duration: 400.ms).fadeIn(),
+            SizedBox(height: 16.h),
+            Text(
+              bio,
+              style: TextStyle(
+                color: isDarkMode
+                    ? AppColors.darkText.withOpacity(0.8)
+                    : Colors.grey.shade700,
+                fontSize: 16.sp,
+                fontFamily: 'Tajawal',
+                height: 1.6,
+                letterSpacing: 0.2,
+              ),
+            ).animate().slideX(begin: 0.2, duration: 500.ms).fadeIn(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Provider.of<AppThemeProvider>(context).isDarkMode
+            ? AppColors.darkCard
+            : Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(20.w),
+        child: FutureBuilder<Map<String, bool>>(
+          future: _connectionStatusFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return _buildEnhancedLoadingButton();
+            }
+
+            if (snapshot.hasError) {
+              return _buildEnhancedStatusButton(
+                context,
+                AppLocalizations.of(context)!.translate('error'),
+                Colors.red,
+                Icons.error_outline_rounded,
+              );
+            }
+
+            final data = snapshot.data!;
+            final isConnected = data['isConnected']!;
+            final isPending = data['isPending']!;
+
+            if (isConnected) {
+              return _buildEnhancedStatusButton(
+                context,
+                AppLocalizations.of(context)!.translate('friends'),
+                Colors.green,
+                Icons.check_circle_rounded,
+              );
+            }
+
+            if (isPending) {
+              return Column(
+                children: [
+                  _buildEnhancedStatusButton(
+                    context,
+                    AppLocalizations.of(context)!.translate('pending'),
+                    Colors.orange,
+                    Icons.pending_rounded,
+                  ),
+                  SizedBox(height: 16.h),
+                  MouseRegion(
+                    onEnter: (_) => setState(() => _isHovered = true),
+                    onExit: (_) => setState(() => _isHovered = false),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      transform: Matrix4.identity()
+                        ..scale(_isHovered ? 1.02 : 1.0, _isHovered ? 1.02 : 1.0),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16.r),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.red.withOpacity(_isHovered ? 0.3 : 0.2),
+                            blurRadius: _isHovered ? 15 : 10,
+                            offset: Offset(0, _isHovered ? 8 : 4),
+                          ),
+                        ],
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton(
+                          onPressed: () async {
+                            try {
+                              final cubit = context.read<ExploreCubit>();
+                              await cubit.cancelFriendRequest(widget.user.id);
+
+                              setState(() {
+                                _connectionStatusFuture = Future.value({
+                                  'isConnected': false,
+                                  'isPending': false,
+                                });
+                              });
+
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Row(
+                                    children: [
+                                      Icon(Icons.check_circle, color: Colors.white, size: 20.w),
+                                      SizedBox(width: 12.w),
+                                      Text(
+                                        'Request cancelled successfully',
+                                        style: TextStyle(
+                                          fontFamily: 'Tajawal',
+                                          fontSize: 14.sp,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  backgroundColor: AppColors.primaryColor,
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16.r),
+                                  ),
+                                ),
+                              );
+                            } catch (e) {
+                              debugPrint('Failed to cancel friend request: $e');
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Row(
+                                    children: [
+                                      Icon(Icons.error_outline, color: Colors.white, size: 20.w),
+                                      SizedBox(width: 12.w),
+                                      Text(
+                                        'Failed to cancel request',
+                                        style: TextStyle(
+                                          fontFamily: 'Tajawal',
+                                          fontSize: 14.sp,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  backgroundColor: Colors.red,
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16.r),
+                                  ),
+                                ),
+                              );
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: Colors.red, width: 2.w),
+                            foregroundColor: Colors.red,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16.r),
+                            ),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 20.w,
+                              vertical: 16.h,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.close_rounded, size: 20.w),
+                              SizedBox(width: 12.w),
+                              Text(
+                                AppLocalizations.of(context)!.translate('cancel_request'),
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'Tajawal',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+
+            return MouseRegion(
+              onEnter: (_) => setState(() => _isHovered = true),
+              onExit: (_) => setState(() => _isHovered = false),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                transform: Matrix4.identity()
+                  ..scale(_isHovered ? 1.02 : 1.0, _isHovered ? 1.02 : 1.0),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16.r),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primaryColor.withOpacity(_isHovered ? 0.4 : 0.3),
+                      blurRadius: _isHovered ? 20 : 15,
+                      offset: Offset(0, _isHovered ? 10 : 6),
+                    ),
+                  ],
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      try {
+                        await context.read<ExploreCubit>().sendFriendRequest(widget.user.id);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Row(
+                                children: [
+                                  Icon(Icons.check_circle, color: Colors.white, size: 20.w),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: Text(
+                                      AppLocalizations.of(context)!.translate('friend_request_sent'),
+                                      style: TextStyle(
+                                        fontFamily: 'Tajawal',
+                                        fontSize: 14.sp,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              backgroundColor: AppColors.primaryColor,
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16.r),
+                              ),
+                              duration: const Duration(seconds: 2),
+                              margin: EdgeInsets.all(20.w),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        print('Error sending friend request: $e');
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Row(
+                                children: [
+                                  Icon(Icons.error_outline, color: Colors.white, size: 20.w),
+                                  SizedBox(width: 12.w),
+                                  Expanded(
+                                    child: Text(
+                                      e.toString().replaceAll('Exception: ', ''),
+                                      style: TextStyle(
+                                        fontFamily: 'Tajawal',
+                                        fontSize: 14.sp,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              backgroundColor: Colors.red,
+                              behavior: SnackBarBehavior.floating,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16.r),
+                              ),
+                              duration: const Duration(seconds: 3),
+                              margin: EdgeInsets.all(20.w),
+                            ),
+                          );
+                        }
+                      }
+
+                      _updateConnectionStatusAfterRequest();
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryColor,
+                      foregroundColor: Colors.white,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 32.w,
+                        vertical: 18.h,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16.r),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.person_add_alt_1_rounded, size: 22.w),
+                        SizedBox(width: 12.w),
+                        Text(
+                          AppLocalizations.of(context)!.translate('connect'),
+                          style: TextStyle(
+                            fontSize: 18.sp,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'Tajawal',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedLoadingButton() {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
+    return Container(
+      height: 56.h,
+      decoration: BoxDecoration(
+        color: isDarkMode ? AppColors.darkSurface : Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(16.r),
+      ),
+      child: Center(
+        child: SizedBox(
+          width: 28.w,
+          height: 28.w,
+          child: CircularProgressIndicator(
+            strokeWidth: 3,
+            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryColor),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEnhancedStatusButton(
       BuildContext context,
       String text,
       Color color,
+      IconData icon,
       ) {
-    final themeProvider = Provider.of<AppThemeProvider>(context);
+    // No theme provider needed here
 
     return Container(
-      height: 48.h,
+      height: 56.h,
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withOpacity(0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.1),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
       ),
       child: Center(
-        child: Text(
-          text,
-          style: TextStyle(
-            color: color,
-            fontSize: 16.sp,
-            fontWeight: FontWeight.w500,
-            fontFamily: 'Tajawal',
-          ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 22.w),
+            SizedBox(width: 12.w),
+            Text(
+              text,
+              style: TextStyle(
+                color: color,
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w600,
+                fontFamily: 'Tajawal',
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -392,96 +743,210 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final skillsList = _getSkillsList(widget.user.skillsList);
+    final wantToLearnList = _getSkillsList(widget.user.skillsWantToLearn);
 
     return Scaffold(
-      backgroundColor: themeProvider.isDarkMode ? AppColors.darkBackground : Colors.white,
+      backgroundColor: isDarkMode ? AppColors.darkBackground : Colors.white,
       body: CustomScrollView(
+        controller: _scrollController,
+        physics: const BouncingScrollPhysics(),
         slivers: [
+          // Enhanced App Bar with Parallax
           SliverAppBar(
-            expandedHeight: 240.h,
+            automaticallyImplyLeading: false,
+            expandedHeight: 320.h,
             floating: false,
             pinned: true,
+            stretch: true,
             flexibleSpace: FlexibleSpaceBar(
+              stretchModes: const [StretchMode.zoomBackground],
               background: Container(
                 decoration: BoxDecoration(
-                  gradient: themeProvider.isDarkMode
-                      ? LinearGradient(
-                    colors: [AppColors.darkSurface, AppColors.darkCard],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  )
-                      : const LinearGradient(
-                    colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                  gradient: LinearGradient(
+                    colors: isDarkMode
+                        ? [
+                      AppColors.darkSurface,
+                      AppColors.darkCard,
+                    ]
+                        : [
+                      AppColors.primaryColor,
+                      AppColors.secondaryColor,
+                    ],
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                   ),
                 ),
-                child: Center(
-                  child: _buildEnhancedProfileImage(
-                    size: 80.w,
-                  ),
+                child: Stack(
+                  children: [
+                    // Background Overlay
+                    Positioned.fill(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Colors.transparent,
+                              isDarkMode
+                                  ? AppColors.darkBackground.withOpacity(0.8)
+                                  : Colors.white.withOpacity(0.8),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Profile Image
+                    Center(
+                      child: _buildEnhancedProfileImage(size: 100.w),
+                    ),
+                    // Back Button Overlay
+                    Positioned(
+                      top: 50.h,
+                      left: 20.w,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: IconButton(
+                          icon: Icon(
+                            Icons.arrow_back_ios_rounded,
+                            color: Colors.white,
+                            size: 24.w,
+                          ),
+                          onPressed: () => Navigator.pop(context),
+                        ),
+                      )
+                          .animate()
+                          .scale(duration: 300.ms, curve: Curves.elasticOut)
+                          .fadeIn(duration: 300.ms),
+                    ),
+                  ],
                 ),
               ),
             ),
             backgroundColor: Colors.transparent,
             elevation: 0,
-            leading: IconButton(
-              icon: Icon(
-                Icons.arrow_back_rounded,
-                color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-                size: 28.w,
-              ),
-              onPressed: () => Navigator.pop(context),
-            ),
           ),
+
+          // Content
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.all(20.w),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Center(
-                    child: Column(
-                      children: [
-                        Text(
-                          widget.user.username!,
-                          style: TextStyle(
-                            color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                            fontSize: 24.sp,
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'Tajawal',
-                          ),
-                        ).animate().fadeIn(duration: 400.ms),
-                        SizedBox(height: 12.h),
-                        Text(
-                          widget.user.email,
-                          style: TextStyle(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.6)
-                                : Colors.grey.shade600,
-                            fontSize: 16.sp,
-                            fontFamily: 'Tajawal',
-                          ),
-                        ).animate().fadeIn(duration: 500.ms),
+                  // User Info Card
+                  Container(
+                    decoration: BoxDecoration(
+                      color: isDarkMode ? AppColors.darkCard : Colors.white,
+                      borderRadius: BorderRadius.circular(24.r),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(isDarkMode ? 0.2 : 0.1),
+                          blurRadius: 30,
+                          offset: const Offset(0, 12),
+                        ),
                       ],
                     ),
-                  ),
-                  SizedBox(height: 32.h),
+                    child: Padding(
+                      padding: EdgeInsets.all(24.w),
+                      child: Column(
+                        children: [
+                          Text(
+                            widget.user.username!,
+                            style: TextStyle(
+                              color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                              fontSize: 28.sp,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Tajawal',
+                              letterSpacing: 0.5,
+                            ),
+                          ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.2, end: 0),
+                          SizedBox(height: 8.h),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.email_rounded,
+                                size: 18.w,
+                                color: isDarkMode
+                                    ? AppColors.darkText.withOpacity(0.6)
+                                    : Colors.grey.shade600,
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                widget.user.email,
+                                style: TextStyle(
+                                  color: isDarkMode
+                                      ? AppColors.darkText.withOpacity(0.7)
+                                      : Colors.grey.shade700,
+                                  fontSize: 16.sp,
+                                  fontFamily: 'Tajawal',
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.1, end: 0),
 
-                  _buildSkillsSection(
-                    AppLocalizations.of(context)!.translate('skills_i_have'),
-                    _getSkillsList(widget.user.skillsList),
-                  ),
+
+                        ],
+                      ),
+                    ),
+                  )
+                      .animate()
+                      .scale(
+                    delay: 200.ms,
+                    duration: 600.ms,
+                    curve: Curves.elasticOut,
+                  )
+                      .fadeIn(duration: 500.ms),
+
                   SizedBox(height: 24.h),
-                  _buildSkillsSection(
-                    AppLocalizations.of(context)!.translate('skills_i_want'),
-                    _getSkillsList(widget.user.skillsWantToLearn),
-                  ),
+
+                  // Bio Section
+                  _buildBioSection()
+                      .animate()
+                      .fadeIn(delay: 300.ms)
+                      .slideX(begin: 0.2, end: 0),
+
+                  SizedBox(height: 24.h),
+
+                  // Skills Sections
+                  if (skillsList.isNotEmpty)
+                    _buildEnhancedSkillsSection(
+                      AppLocalizations.of(context)!.translate('skills_i_have'),
+                      skillsList,
+                      Icons.work_rounded,
+                    )
+                        .animate()
+                        .fadeIn(delay: 400.ms)
+                        .slideX(begin: 0.2, end: 0),
+
+                  if (skillsList.isNotEmpty && wantToLearnList.isNotEmpty)
+                    SizedBox(height: 24.h),
+
+                  if (wantToLearnList.isNotEmpty)
+                    _buildEnhancedSkillsSection(
+                      AppLocalizations.of(context)!.translate('skills_i_want'),
+                      wantToLearnList,
+                      Icons.school_rounded,
+                    )
+                        .animate()
+                        .fadeIn(delay: 500.ms)
+                        .slideX(begin: 0.2, end: 0),
+
                   SizedBox(height: 32.h),
 
-                  _buildActionButton(context),
+                  // Action Button
+                  _buildActionButton(context)
+                      .animate()
+                      .fadeIn(delay: 600.ms)
+                      .slideY(begin: 0.2, end: 0),
 
-                  SizedBox(height: 20.h),
+                  SizedBox(height: 40.h),
                 ],
               ),
             ),

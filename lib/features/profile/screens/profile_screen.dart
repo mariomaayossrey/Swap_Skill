@@ -756,27 +756,6 @@ class _ProfileScreenContent extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                _buildIconButton(
-                                  context: context,
-                                  icon: Icons.arrow_back_ios_new_rounded,
-                                  onTap: () => Navigator.pop(context),
-                                ).animate().fadeIn(delay: 100.ms),
-                                Text(
-                                  AppLocalizations.of(context)!.translate('profile'),
-                                  style: TextStyle(
-                                    fontSize: 18.sp,
-                                    fontWeight: FontWeight.w600,
-                                    color: Colors.white,
-                                    fontFamily: 'Tajawal',
-                                  ),
-                                ),
-                                SizedBox(width: 44.w),
-                              ],
-                            ),
-                            SizedBox(height: 20.h),
                             _buildProfileImage(user, context)
                                 .animate()
                                 .scale(duration: 500.ms)

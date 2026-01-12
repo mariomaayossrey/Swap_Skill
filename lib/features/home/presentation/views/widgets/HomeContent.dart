@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/features/home/domain/entities/UserEntity.dart';
 import '../../../../../core/constants/colors.dart';
 import 'HomeHeader.dart';
+import 'TechGroupsPageView.dart';
 import 'WelcomeSection.dart';
 import 'StatsOverview.dart';
 import 'QuickActions.dart';
@@ -113,6 +114,11 @@ class _HomeContentState extends State<HomeContent> {
                       isDarkMode: widget.isDarkMode,
                     ),
                     SizedBox(height: 25.h),
+                    TechGroupsPageView(
+                      isDarkMode: widget.isDarkMode,
+                    ),
+                    SizedBox(height: 25.h),
+
                     StatsOverview(
                       user: widget.user,
                       isDarkMode: widget.isDarkMode,

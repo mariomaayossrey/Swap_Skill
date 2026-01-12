@@ -21,18 +21,7 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  void _showSuccessDialog(String message) {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.success,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('success'),
-      desc: message,
-      btnOkText: AppLocalizations.of(context)!.translate('okay'),
-      btnOkColor: Colors.green,
-      btnOkOnPress: () {},
-    ).show();
-  }
+
 
   void _showLanguageDialog(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
@@ -111,7 +100,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildLanguageOption(
                   AppLocalizations.of(context)!.translate('arabic'),
                   'ar',
-                  'assets/images/egypt.png',
+                  'assets/images/saudia.png',
                 ),
               ],
             ),
@@ -200,14 +189,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: isDarkMode ? AppColors.darkText : Colors.black87,
           ),
         ),
-        // Removed trailing icon completely - no arrow or check
         trailing: const SizedBox.shrink(),
         onTap: () {
           localeProvider.setLocale(Locale(languageCode));
           Navigator.of(context, rootNavigator: true).pop();
-          _showSuccessDialog(
-            AppLocalizations.of(context)!.translate('language_changed'),
-          );
         },
         contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
       ),
@@ -732,7 +717,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             Image.asset(
                               _getCurrentLanguageName() == AppLocalizations.of(context)!.translate('english')
                                   ? 'assets/images/america.png'
-                                  : 'assets/images/egypt.png',
+                                  : 'assets/images/saudia.png',
                               width: 16.r,
                               height: 16.r,
                             ),
