@@ -1,7 +1,7 @@
 {
         "app_title": "Swap Skill",
         "slogan": "بدّل مهاراتك واتطور مع صحابك",
-        "tagline": "تواصل، تعلم، وتبادل المهارات",
+        "tagline": "أهلاً وسهلاً..\nتسجيل الدخول",
         "loading": "شويّة تحميل...",
         "welcome_to_app": "أهلاً بيك في Swap Skill!",
         "welcome_user": "أهلاً يا {{name}}!",
@@ -133,7 +133,7 @@
         "remember_me": "تذكرنى",
         "profile_updated": "تم تحديث الملف الشخصي",
         "profile_updated_success": "ملفك اتحدث بنجاح",
-        "welcome_back": "نورتنا،",
+        "welcome_back": "مرحباً",
 
         "preparing_experience": "بنجهّز تجربتك",
         "try_again": "حاول ثانية",
