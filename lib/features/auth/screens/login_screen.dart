@@ -42,13 +42,13 @@ class _LoginScreenState extends State<LoginScreen>
   late Animation<double> _backgroundFadeAnimation;
   late Animation<double> _signUpButtonAnimation;
   bool _keyboardVisible = false;
-  double _logoSize = 140.0.sp;
+  double _logoSize = 200.0.sp;
   bool _isPasswordFocused = false;
   bool _isEmailFocused = false;
   Color _emailIconColor = Colors.grey;
   Color _passwordIconColor = Colors.grey;
-  final double _maxLogoSize = 160.0.sp;
-  final double _minLogoSize = 100.0.sp;
+  final double _maxLogoSize = 200.0.sp;
+  final double _minLogoSize = 200.0.sp;
   final ValueNotifier<bool> _formValidNotifier = ValueNotifier<bool>(false);
   bool _showValidationErrors = false;
   bool _showForm = false;
@@ -1519,8 +1519,8 @@ class PremiumLogoContainer extends StatelessWidget {
         // Outer glowing ring
         AnimatedContainer(
           duration: const Duration(milliseconds: 500),
-          width: displayLogoSize * 1.4,
-          height: displayLogoSize * 1.4,
+          width: displayLogoSize * 1,
+          height: displayLogoSize * 1,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
@@ -1537,8 +1537,8 @@ class PremiumLogoContainer extends StatelessWidget {
         // Pulsating glow effect
         AnimatedContainer(
           duration: const Duration(milliseconds: 1500),
-          width: displayLogoSize * 1.2,
-          height: displayLogoSize * 1.2,
+          width: displayLogoSize * 0.98,
+          height: displayLogoSize * 0.98,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: RadialGradient(
@@ -1638,17 +1638,16 @@ class PremiumLogoContainer extends StatelessWidget {
               ),
               child: Center(
                 child: Container(
-                  width: displayLogoSize * 0.75,
-                  height: displayLogoSize * 0.75,
+                  width: displayLogoSize * 0.98,
+                  height: displayLogoSize * 0.98,
                   padding: EdgeInsets.all(displayLogoSize * 0.15),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.transparent,
                   ),
                   child: Image.asset(
-                    'assets/images/Logo_removeback.png',
-                    color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
-                    fit: BoxFit.contain,
+                    'assets/images/SwapSkill_Logo.png',
+                    fit: BoxFit.fitWidth,
                   ),
                 ),
               ),

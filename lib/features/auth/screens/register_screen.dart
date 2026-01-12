@@ -50,9 +50,9 @@ class _RegisterScreenState extends State<RegisterScreen>
   final ValueNotifier<bool> _formValidNotifier = ValueNotifier<bool>(false);
   bool _hasSubmitted = false;
 
-  // Responsive dimensions
-  double get _maxLogoSize => 0.12.sh; // 12% of screen height
-  double get _minLogoSize => 0.07.sh; // 7% of screen height
+  // Responsive dimensions using ScreenUtil
+  double get _maxLogoSize => 0.12.sh;
+  double get _minLogoSize => 0.07.sh;
   double get _headerHeight => _keyboardVisible ? 0.20.sh : 0.30.sh;
   double get _fieldSpacing => 14.h;
   double get _buttonHeight => 50.h;
@@ -62,45 +62,21 @@ class _RegisterScreenState extends State<RegisterScreen>
   double get _screenPadding => 20.w;
   double get _smallPadding => 8.w;
 
-  // Font sizes based on screen size
-  double get _titleFontSize {
-    final screenHeight = MediaQuery.of(context).size.height;
-    if (screenHeight < 600) return 16.sp;
-    if (screenHeight < 700) return 18.sp;
-    if (screenHeight < 800) return 20.sp;
-    return 22.sp;
-  }
-
-  double get _subtitleFontSize {
-    final screenHeight = MediaQuery.of(context).size.height;
-    if (screenHeight < 600) return 10.sp;
-    if (screenHeight < 700) return 11.sp;
-    if (screenHeight < 800) return 12.sp;
-    return 13.sp;
-  }
-
-  double get _buttonFontSize {
-    final screenHeight = MediaQuery.of(context).size.height;
-    if (screenHeight < 600) return 12.sp;
-    if (screenHeight < 700) return 13.sp;
-    if (screenHeight < 800) return 14.sp;
-    return 15.sp;
-  }
-
-  double get _smallTextFontSize {
-    final screenHeight = MediaQuery.of(context).size.height;
-    if (screenHeight < 600) return 9.sp;
-    if (screenHeight < 700) return 10.sp;
-    if (screenHeight < 800) return 11.sp;
-    return 12.sp;
-  }
+  // Responsive font sizes
+  double get _titleFontSize => 22.sp;
+  double get _subtitleFontSize => 13.sp;
+  double get _buttonFontSize => 15.sp;
+  double get _smallTextFontSize => 12.sp;
+  double get _dialogTitleFontSize => 18.sp;
+  double get _dialogDescFontSize => 14.sp;
+  double get _iconSize => 20.sp;
+  double get _smallIconSize => 16.sp;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // Initialize logo size based on initial context
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         setState(() {
@@ -109,16 +85,13 @@ class _RegisterScreenState extends State<RegisterScreen>
       }
     });
 
-    // Initialize animation controller
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 1800),
       vsync: this,
     );
 
-    // Initialize animations
     _initializeAnimations();
 
-    // Start animation after a small delay
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startEntryAnimation();
     });
@@ -128,7 +101,6 @@ class _RegisterScreenState extends State<RegisterScreen>
     _passwordFocusNode.addListener(() => _onFocusChange(_passwordFocusNode));
     _confirmPasswordFocusNode.addListener(() => _onFocusChange(_confirmPasswordFocusNode));
 
-    // Listen to text changes to update button state
     _nameController.addListener(_updateButtonState);
     _emailController.addListener(_updateButtonState);
     _passwordController.addListener(_updateButtonState);
@@ -150,7 +122,6 @@ class _RegisterScreenState extends State<RegisterScreen>
       ),
     );
 
-    // Logo glow animation
     _logoGlowAnimation = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(begin: 0.0, end: 1.0),
@@ -167,7 +138,6 @@ class _RegisterScreenState extends State<RegisterScreen>
       ),
     );
 
-    // Title animation
     _titleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _animationController,
@@ -175,7 +145,6 @@ class _RegisterScreenState extends State<RegisterScreen>
       ),
     );
 
-    // Subtitle animation
     _subtitleAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _animationController,
@@ -183,7 +152,6 @@ class _RegisterScreenState extends State<RegisterScreen>
       ),
     );
 
-    // Form slides up from bottom
     _formSlideAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _animationController,
@@ -198,7 +166,6 @@ class _RegisterScreenState extends State<RegisterScreen>
       ),
     );
 
-    // Sign-up button animation
     _signUpButtonAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _animationController,
@@ -210,14 +177,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Update logo size based on current screen
-    final screenHeight = MediaQuery.of(context).size.height;
     _logoSize = _keyboardVisible ? _minLogoSize : _maxLogoSize;
-
-    // Adjust for very small screens
-    if (screenHeight < 600) {
-      _logoSize = _keyboardVisible ? 0.06.sh : 0.10.sh;
-    }
   }
 
   @override
@@ -239,7 +199,6 @@ class _RegisterScreenState extends State<RegisterScreen>
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
-    // Track keyboard visibility
     final keyboardVisible = MediaQuery.of(context).viewInsets.bottom > 100;
     if (_keyboardVisible != keyboardVisible) {
       setState(() {
@@ -343,10 +302,8 @@ class _RegisterScreenState extends State<RegisterScreen>
                 child: Container(
                   height: _headerHeight,
                   padding: EdgeInsets.only(top: 10.h),
-                  child:
-                  Column(
+                  child: Column(
                     children: [
-                      // Floating controls at top
                       SlideInRow(
                         delay: 100,
                         child: Padding(
@@ -363,7 +320,6 @@ class _RegisterScreenState extends State<RegisterScreen>
 
                       SizedBox(height: 8.h),
 
-                      // Main logo
                       Transform.translate(
                         offset: Offset(0, -6.h * (1 - headerValue)),
                         child: Consumer<AppThemeProvider>(
@@ -384,7 +340,6 @@ class _RegisterScreenState extends State<RegisterScreen>
                         AnimatedOpacity(
                           duration: const Duration(milliseconds: 300),
                           opacity: _keyboardVisible ? 0 : 1,
-
                         ),
                     ],
                   ),
@@ -400,8 +355,8 @@ class _RegisterScreenState extends State<RegisterScreen>
   Widget _buildThemeToggle(BuildContext context) {
     return Consumer<AppThemeProvider>(
       builder: (context, themeProvider, child) {
-        final toggleSize = MediaQuery.of(context).size.height < 600 ? 35.w : 40.w;
-        final iconSize = MediaQuery.of(context).size.height < 600 ? 16.sp : 18.sp;
+        final toggleSize = 40.w;
+        final iconSize = 18.sp;
 
         return AnimatedContainer(
           duration: const Duration(milliseconds: 400),
@@ -461,8 +416,8 @@ class _RegisterScreenState extends State<RegisterScreen>
     return Consumer2<LocaleProvider, AppThemeProvider>(
       builder: (context, localeProvider, themeProvider, child) {
         final isArabic = localeProvider.locale.languageCode == 'ar';
-        final toggleSize = MediaQuery.of(context).size.height < 600 ? 35.w : 40.w;
-        final fontSize = MediaQuery.of(context).size.height < 600 ? 10.sp : 11.sp;
+        final toggleSize = 40.w;
+        final fontSize = 11.sp;
 
         return AnimatedContainer(
           duration: const Duration(milliseconds: 400),
@@ -569,9 +524,6 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   Widget _buildFormContent(BuildContext context, AppThemeProvider themeProvider) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final isSmallScreen = screenHeight < 600;
-
     return Form(
       key: _formKey,
       autovalidateMode: _hasSubmitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
@@ -579,14 +531,13 @@ class _RegisterScreenState extends State<RegisterScreen>
         padding: EdgeInsets.only(
           left: _screenPadding,
           right: _screenPadding,
-          top: isSmallScreen ? 15.h : 20.h,
-          bottom: (isSmallScreen ? 15.h : 20.h) + MediaQuery.of(context).viewInsets.bottom,
+          top: 20.h,
+          bottom: 20.h + MediaQuery.of(context).viewInsets.bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Name Field
             SlideIn(
               delay: 100,
               child: Focus(
@@ -606,9 +557,8 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
 
-            SizedBox(height: isSmallScreen ? _fieldSpacing * 0.8 : _fieldSpacing),
+            SizedBox(height: _fieldSpacing),
 
-            // Email Field
             SlideIn(
               delay: 150,
               child: Focus(
@@ -629,9 +579,8 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
 
-            SizedBox(height: isSmallScreen ? _fieldSpacing * 0.8 : _fieldSpacing),
+            SizedBox(height: _fieldSpacing),
 
-            // Password Field
             SlideIn(
               delay: 200,
               child: Focus(
@@ -655,7 +604,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                           color: themeProvider.isDarkMode
                               ? AppColors.darkText.withOpacity(0.6)
                               : AppColors.darkBlue.withOpacity(0.6),
-                          size: isSmallScreen ? 18.sp : 20.sp,
+                          size: 20.sp,
                         );
                       },
                     ),
@@ -670,9 +619,8 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
 
-            SizedBox(height: isSmallScreen ? _fieldSpacing * 0.8 : _fieldSpacing),
+            SizedBox(height: _fieldSpacing),
 
-            // Confirm Password Field
             SlideIn(
               delay: 250,
               child: Focus(
@@ -696,7 +644,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                           color: themeProvider.isDarkMode
                               ? AppColors.darkText.withOpacity(0.6)
                               : AppColors.darkBlue.withOpacity(0.6),
-                          size: isSmallScreen ? 18.sp : 20.sp,
+                          size: 20.sp,
                         );
                       },
                     ),
@@ -711,9 +659,8 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
 
-            SizedBox(height: isSmallScreen ? _sectionSpacing * 0.8 : _sectionSpacing),
+            SizedBox(height: _sectionSpacing),
 
-            // Sign Up Button
             SlideIn(
               delay: 300,
               child: BlocBuilder<AuthCubit, AuthState>(
@@ -723,7 +670,6 @@ class _RegisterScreenState extends State<RegisterScreen>
                     valueListenable: _formValidNotifier,
                     builder: (context, isFormValid, child) {
                       final bool canSubmit = isFormValid && !loading;
-                      final buttonHeight = isSmallScreen ? _buttonHeight * 0.9 : _buttonHeight;
 
                       return MouseRegion(
                         cursor: canSubmit ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -748,9 +694,9 @@ class _RegisterScreenState extends State<RegisterScreen>
                               : null,
                           child: AnimatedContainer(
                             duration: const Duration(milliseconds: 400),
-                            height: buttonHeight,
+                            height: _buttonHeight,
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(isSmallScreen ? 12.r : 14.r),
+                              borderRadius: BorderRadius.circular(14.r),
                               gradient: LinearGradient(
                                 colors: loading
                                     ? [
@@ -776,7 +722,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                   BoxShadow(
                                     color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
                                         .withOpacity(0.5),
-                                    blurRadius: isSmallScreen ? 8.r : 12.r,
+                                    blurRadius: 12.r,
                                     offset: const Offset(0, 5),
                                   ),
                               ],
@@ -791,8 +737,8 @@ class _RegisterScreenState extends State<RegisterScreen>
                                 Center(
                                   child: loading
                                       ? SizedBox(
-                                    width: isSmallScreen ? 20.w : 22.w,
-                                    height: isSmallScreen ? 20.h : 22.h,
+                                    width: 22.w,
+                                    height: 22.h,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
                                       valueColor:
@@ -820,10 +766,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                                               : [],
                                         ),
                                       ),
-                                      SizedBox(width: isSmallScreen ? 4.w : 6.w),
+                                      SizedBox(width: 6.w),
                                       Icon(
                                         Icons.arrow_forward_rounded,
-                                        size: isSmallScreen ? 14.sp : 16.sp,
+                                        size: 16.sp,
                                         color: canSubmit ? Colors.white : Colors.grey.shade700,
                                       ),
                                     ],
@@ -840,9 +786,8 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
 
-            SizedBox(height: isSmallScreen ? _sectionSpacing * 0.8 : _sectionSpacing),
+            SizedBox(height: _sectionSpacing),
 
-            // Divider with "or continue with"
             FadeIn(
               delay: 400,
               child: Consumer<AppThemeProvider>(
@@ -886,9 +831,8 @@ class _RegisterScreenState extends State<RegisterScreen>
               ),
             ),
 
-            SizedBox(height: isSmallScreen ? _smallSectionSpacing : 14.h),
+            SizedBox(height: 14.h),
 
-            // Google Sign-In Button
             SlideIn(
               delay: 500,
               child: BlocBuilder<AuthCubit, AuthState>(
@@ -896,16 +840,15 @@ class _RegisterScreenState extends State<RegisterScreen>
                   final loading = state is AuthLoading && state.type == 'google';
                   return Consumer<AppThemeProvider>(
                     builder: (context, themeProvider, child) {
-                      return _buildGoogleSignInButton(context, themeProvider, loading, isSmallScreen);
+                      return _buildGoogleSignInButton(context, themeProvider, loading);
                     },
                   );
                 },
               ),
             ),
 
-            SizedBox(height: isSmallScreen ? _sectionSpacing * 0.8 : _sectionSpacing),
+            SizedBox(height: _sectionSpacing),
 
-            // Already have account? Login
             AnimatedBuilder(
               animation: _animationController,
               builder: (context, child) {
@@ -953,10 +896,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                               duration: const Duration(milliseconds: 400),
                               padding: EdgeInsets.symmetric(
                                 horizontal: 10.w,
-                                vertical: isSmallScreen ? 4.h : 5.h,
+                                vertical: 5.h,
                               ),
                               decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(isSmallScreen ? 14.r : 16.r),
+                                borderRadius: BorderRadius.circular(16.r),
                                 gradient: LinearGradient(
                                   colors: [
                                     themeProvider.isDarkMode ? Color(0xFF0A1929) : AppColors.primaryColor,
@@ -990,7 +933,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                                   SizedBox(width: 3.w),
                                   Icon(
                                     Icons.arrow_forward_rounded,
-                                    size: isSmallScreen ? 9.sp : 10.sp,
+                                    size: 10.sp,
                                     color: Colors.white,
                                   ),
                                 ],
@@ -1010,9 +953,9 @@ class _RegisterScreenState extends State<RegisterScreen>
     );
   }
 
-  Widget _buildGoogleSignInButton(BuildContext context, AppThemeProvider themeProvider, bool loading, bool isSmallScreen) {
-    final buttonSize = isSmallScreen ? 40.w : 45.w;
-    final loadingSize = isSmallScreen ? 20.w : 22.w;
+  Widget _buildGoogleSignInButton(BuildContext context, AppThemeProvider themeProvider, bool loading) {
+    final buttonSize = 45.w;
+    final loadingSize = 22.w;
 
     return Center(
       child: MouseRegion(
@@ -1058,9 +1001,6 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   @override
   Widget build(BuildContext context) {
-    final screenHeight = MediaQuery.of(context).size.height;
-    final isVerySmallScreen = screenHeight < 600;
-
     return BlocListener<AuthCubit, AuthState>(
       listener: (context, state) async {
         if (state is AuthLoading) {
@@ -1158,17 +1098,12 @@ class _RegisterScreenState extends State<RegisterScreen>
                     },
                     child: Column(
                       children: [
-                        // Fixed header with dynamic height
                         _buildHeader(context),
-
-                        // Form container with conditional scrolling
                         Expanded(
-                          child: _keyboardVisible || isVerySmallScreen
-                              ? SingleChildScrollView(
+                          child: SingleChildScrollView(
                             physics: const BouncingScrollPhysics(),
                             child: _buildRegisterForm(context),
-                          )
-                              : _buildRegisterForm(context),
+                          ),
                         ),
                       ],
                     ),
@@ -1307,12 +1242,12 @@ class _RegisterScreenState extends State<RegisterScreen>
       titleTextStyle: TextStyle(
         color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: 20.sp,
+        fontSize: _dialogTitleFontSize,
         fontFamily: 'Tajawal',
       ),
       descTextStyle: TextStyle(
         color: textColor.withOpacity(0.8),
-        fontSize: 16.sp,
+        fontSize: _dialogDescFontSize,
         fontFamily: 'Tajawal',
       ),
     )..show();
@@ -1336,7 +1271,7 @@ class _RegisterScreenState extends State<RegisterScreen>
             AppLocalizations.of(context)!.translate('try_login_instead'),
             style: TextStyle(
               color: textColor.withOpacity(0.8),
-              fontSize: 14.sp,
+              fontSize: _dialogDescFontSize,
               fontFamily: 'Tajawal',
             ),
             textAlign: TextAlign.center,
@@ -1356,12 +1291,12 @@ class _RegisterScreenState extends State<RegisterScreen>
       titleTextStyle: TextStyle(
         color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: 18.sp,
+        fontSize: _dialogTitleFontSize,
         fontFamily: 'Tajawal',
       ),
       descTextStyle: TextStyle(
         color: textColor.withOpacity(0.8),
-        fontSize: 14.sp,
+        fontSize: _dialogDescFontSize,
         fontFamily: 'Tajawal',
       ),
     )..show();
@@ -1382,17 +1317,16 @@ class _RegisterScreenState extends State<RegisterScreen>
       titleTextStyle: TextStyle(
         color: textColor,
         fontWeight: FontWeight.bold,
-        fontSize: 18.sp,
+        fontSize: _dialogTitleFontSize,
       ),
       descTextStyle: TextStyle(
         color: textColor.withOpacity(0.8),
-        fontSize: 14.sp,
+        fontSize: _dialogDescFontSize,
       ),
     )..show();
   }
 }
 
-// Premium Logo Container
 class PremiumLogoContainer extends StatelessWidget {
   final bool isKeyboardVisible;
   final double logoSize;
@@ -1414,7 +1348,6 @@ class PremiumLogoContainer extends StatelessWidget {
     return Stack(
       alignment: Alignment.center,
       children: [
-        // Outer glowing ring
         AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           width: displayLogoSize * 1.4,
@@ -1432,7 +1365,6 @@ class PremiumLogoContainer extends StatelessWidget {
           ),
         ),
 
-        // Pulsating glow effect
         AnimatedContainer(
           duration: const Duration(milliseconds: 1500),
           width: displayLogoSize * 1.2,
@@ -1450,7 +1382,6 @@ class PremiumLogoContainer extends StatelessWidget {
           ),
         ),
 
-        // Main logo container
         AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           width: displayLogoSize,
@@ -1521,16 +1452,15 @@ class PremiumLogoContainer extends StatelessWidget {
               ),
               child: Center(
                 child: Container(
-                  width: displayLogoSize * 0.75,
-                  height: displayLogoSize * 0.75,
+                  width: displayLogoSize * 1,
+                  height: displayLogoSize * 1,
                   padding: EdgeInsets.all(displayLogoSize * 0.15),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.transparent,
                   ),
                   child: Image.asset(
-                    'assets/images/Logo_removeback.png',
-                    color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.primaryColor,
+                    'assets/images/SwapSkill_Logo.png',
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -1543,7 +1473,6 @@ class PremiumLogoContainer extends StatelessWidget {
   }
 }
 
-// Helper Animation Widgets
 class ShimmerOverlay extends StatefulWidget {
   const ShimmerOverlay({Key? key}) : super(key: key);
 
