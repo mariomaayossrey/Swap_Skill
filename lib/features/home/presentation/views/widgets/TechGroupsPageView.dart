@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/core/constants/colors.dart';
+import '../../../../../core/localization/app_localizations.dart';
 import '../../../data/mappers/TechGroup.dart';
 import '../../../data/repositories/TechGroupService.dart';
+import '../../screens/TechGroupDetailsPage.dart';
 
 class TechGroupsPageView extends StatefulWidget {
   final bool isDarkMode;
@@ -80,129 +83,156 @@ class _TechGroupsPageViewState extends State<TechGroupsPageView> {
            // Safety check, but _future logic handles main start.
         }
 
-        return Directionality(
-          textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-          child: Column(
-            children: [
-              SizedBox(
-                height: 170,
-                child: PageView.builder(
-                  controller: _pageController,
-                  itemCount: techGroups.length,
-                  onPageChanged: (index) {
-                    setState(() => _currentIndex = index);
-                  },
-                  itemBuilder: (context, index) {
-                    final group = techGroups[index];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppLocalizations.of(context)!.translate('about_the_technology_group'),
+              style: TextStyle(
+                color: widget.isDarkMode ? AppColors.darkText : Colors.white,
+                fontSize: 18.sp,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 15.h),
+            Directionality(
+              textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+              child: Column(
+                children: [
+                  SizedBox(
+                    height: 170.h,
+                    child: PageView.builder(
+                      controller: _pageController,
+                      itemCount: techGroups.length,
+                      onPageChanged: (index) {
+                        setState(() => _currentIndex = index);
+                      },
+                      itemBuilder: (context, index) {
+                        final group = techGroups[index];
 
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: widget.isDarkMode
-                              ? [
-                                  AppColors.darkPrimaryColor,
-                                  AppColors.darkSecondaryColor
-                                ]
-                              : [
-                                  AppColors.primaryColor,
-                                  AppColors.secondaryColor
-                                ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: (widget.isDarkMode
-                                    ? AppColors.darkPrimaryColor
-                                    : AppColors.primaryColor)
-                                .withOpacity(0.3),
-                            blurRadius: 15,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      child: Stack(
-                        children: [
-                          // Decorative shapes
-                          Positioned(
-                            right: -20,
-                            top: -20,
-                            child: CircleAvatar(
-                              radius: 50,
-                              backgroundColor: Colors.white.withOpacity(0.1),
-                            ),
-                          ),
-                          Positioned(
-                            left: -10,
-                            bottom: -10,
-                            child: CircleAvatar(
-                              radius: 30,
-                              backgroundColor: Colors.white.withOpacity(0.1),
-                            ),
-                          ),
-                          // Content
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  group.getHeader(langCode),
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => TechGroupDetailsPage(
+                                  techGroup: group,
+                                  isDarkMode: widget.isDarkMode,
                                 ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  group.getDescription(langCode),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    height: 1.5,
-                                    color: Colors.white.withOpacity(0.9),
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                              ),
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: widget.isDarkMode
+                                    ? [
+                                        AppColors.darkPrimaryColor,
+                                        AppColors.darkSecondaryColor
+                                      ]
+                                    : [
+                                        AppColors.primaryColor,
+                                        AppColors.secondaryColor
+                                      ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (widget.isDarkMode
+                                          ? AppColors.darkPrimaryColor
+                                          : AppColors.primaryColor)
+                                      .withOpacity(0.3),
+                                  blurRadius: 15,
+                                  offset: const Offset(0, 8),
                                 ),
                               ],
                             ),
-                          ),
-                        ],
-                      ),
-                    ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.1, end: 0);
-                  },
-                ),
-              ),
-
-              /// Indicator
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(
-                  techGroups.length,
-                  (index) => AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: _currentIndex == index ? 24 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: _currentIndex == index
-                          ? (widget.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
-                          : (widget.isDarkMode ? Colors.white24 : Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(4),
+                            child: Stack(
+                              children: [
+                                // Decorative shapes
+                                Positioned(
+                                  right: -20,
+                                  top: -20,
+                                  child: CircleAvatar(
+                                    radius: 50,
+                                    backgroundColor: Colors.white.withOpacity(0.1),
+                                  ),
+                                ),
+                                Positioned(
+                                  left: -10,
+                                  bottom: -10,
+                                  child: CircleAvatar(
+                                    radius: 30,
+                                    backgroundColor: Colors.white.withOpacity(0.1),
+                                  ),
+                                ),
+                                // Content
+                                Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        group.getHeader(langCode),
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                          color: Colors.white,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        group.getDescription(langCode),
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          height: 1.5,
+                                          color: Colors.white.withOpacity(0.9),
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.1, end: 0),
+                        );
+                      },
                     ),
                   ),
-                ),
+
+                  /// Indicator
+                  const SizedBox(height: 16),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      techGroups.length,
+                      (index) => AnimatedContainer(
+                        duration: const Duration(milliseconds: 300),
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        width: _currentIndex == index ? 24 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _currentIndex == index
+                              ? (widget.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                              : (widget.isDarkMode ? Colors.white24 : Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
