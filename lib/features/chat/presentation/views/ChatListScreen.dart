@@ -254,8 +254,8 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
       }
 
       // Only show empty state if we truly have no chats
-      return PopScope(
-        canPop: false,
+      return WillPopScope(
+        onWillPop: () async => false,
         child: CustomScrollView(
           slivers: [
             SliverAppBar(
@@ -284,8 +284,8 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     }
 
     // We have chats to show - build the normal UI
-    return PopScope(
-      canPop: false,
+    return WillPopScope(
+      onWillPop: () async => false,
       child: CustomScrollView(
         controller: _scrollController,
         slivers: [
