@@ -20,15 +20,14 @@ class BottomNavigation extends StatefulWidget {
 }
 
 class _BottomNavigationState extends State<BottomNavigation> {
-  int _currentIndex = 3;
+  int _currentIndex = 1;
   late PageController _pageController;
 
   final List<Widget> _pages = [
-    const SettingsScreen(),
-    const ProfileScreen(),
     const HomeScreen(),
     const ExploreScreen(),
     const ChatListScreen(),
+    const ProfileScreen(),
   ];
 
   @override
@@ -89,23 +88,9 @@ class _BottomNavigationState extends State<BottomNavigation> {
             selectedItemColor: AppColors.primaryColor,
             unselectedItemColor: Colors.grey.shade600,
             margin: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-            itemPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+            itemPadding: EdgeInsets.symmetric(horizontal: 17.w, vertical: 10.h),
             curve: Curves.easeInOut,
             items: [
-              SalomonBottomBarItem(
-                icon: Icon(Icons.settings, size: 24.sp),
-                title: Text(
-                  "Settings",
-                  style: TextStyle(fontSize: 12.sp),
-                ),
-              ),
-              SalomonBottomBarItem(
-                icon: Icon(Icons.person, size: 24.sp),
-                title: Text(
-                  "Profile",
-                  style: TextStyle(fontSize: 12.sp),
-                ),
-              ),
               SalomonBottomBarItem(
                 icon: Icon(Icons.home, size: 24.sp),
                 title: Text(
@@ -124,6 +109,13 @@ class _BottomNavigationState extends State<BottomNavigation> {
                 icon: Icon(Icons.chat, size: 24.sp),
                 title: Text(
                   "Chat",
+                  style: TextStyle(fontSize: 12.sp),
+                ),
+              ),
+              SalomonBottomBarItem(
+                icon: Icon(Icons.person, size: 24.sp),
+                title: Text(
+                  "Profile",
                   style: TextStyle(fontSize: 12.sp),
                 ),
               ),

@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:swapskill/core/constants/colors.dart';
 import '../../../data/mappers/TechGroup.dart';
 import '../../../data/repositories/TechGroupService.dart';
 
@@ -17,14 +20,39 @@ class TechGroupsPageView extends StatefulWidget {
 class _TechGroupsPageViewState extends State<TechGroupsPageView> {
   final PageController _pageController = PageController();
   int _currentIndex = 0;
+  Timer? _timer;
+  List<TechGroup>? _techGroups;
 
   late final Future<List<TechGroup>> _future =
-  TechGroupService.loadTechGroups();
+      TechGroupService.loadTechGroups().then((groups) {
+    if (mounted) {
+      _startAutoScroll(groups.length);
+      setState(() => _techGroups = groups); // Optionally store if needed for other logic
+    }
+    return groups;
+  });
 
   @override
   void dispose() {
+    _timer?.cancel();
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _startAutoScroll(int count) {
+    _timer?.cancel();
+    if (count <= 1) return;
+
+    _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (_pageController.hasClients) {
+        final nextPage = (_currentIndex + 1) % count;
+        _pageController.animateToPage(
+          nextPage,
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    });
   }
 
   @override
@@ -47,13 +75,17 @@ class _TechGroupsPageViewState extends State<TechGroupsPageView> {
         }
 
         final techGroups = snapshot.data!;
+        // Ensure timer is restarted if data length changes (though here it's a one-time load)
+        if (_timer == null || !_timer!.isActive) {
+           // Safety check, but _future logic handles main start.
+        }
 
         return Directionality(
           textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
           child: Column(
             children: [
               SizedBox(
-                height: 150,
+                height: 170,
                 child: PageView.builder(
                   controller: _pageController,
                   itemCount: techGroups.length,
@@ -63,56 +95,107 @@ class _TechGroupsPageViewState extends State<TechGroupsPageView> {
                   itemBuilder: (context, index) {
                     final group = techGroups[index];
 
-                    return Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    return Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: widget.isDarkMode
+                              ? [
+                                  AppColors.darkPrimaryColor,
+                                  AppColors.darkSecondaryColor
+                                ]
+                              : [
+                                  AppColors.primaryColor,
+                                  AppColors.secondaryColor
+                                ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: (widget.isDarkMode
+                                    ? AppColors.darkPrimaryColor
+                                    : AppColors.primaryColor)
+                                .withOpacity(0.3),
+                            blurRadius: 15,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: Stack(
                         children: [
-                          Text(
-                            group.getHeader(langCode),
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: widget.isDarkMode
-                                  ? Colors.white
-                                  : Colors.black,
+                          // Decorative shapes
+                          Positioned(
+                            right: -20,
+                            top: -20,
+                            child: CircleAvatar(
+                              radius: 50,
+                              backgroundColor: Colors.white.withOpacity(0.1),
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          Text(
-                            group.getDescription(langCode),
-                            style: TextStyle(
-                              fontSize: 14,
-                              height: 1.5,
-                              color: widget.isDarkMode
-                                  ? Colors.white70
-                                  : Colors.grey.shade700,
+                          Positioned(
+                            left: -10,
+                            bottom: -10,
+                            child: CircleAvatar(
+                              radius: 30,
+                              backgroundColor: Colors.white.withOpacity(0.1),
+                            ),
+                          ),
+                          // Content
+                          Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  group.getHeader(langCode),
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: Colors.white,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  group.getDescription(langCode),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.5,
+                                    color: Colors.white.withOpacity(0.9),
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                    );
+                    ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.1, end: 0);
                   },
                 ),
               ),
 
               /// Indicator
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
                   techGroups.length,
-                      (index) => AnimatedContainer(
+                  (index) => AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
                     margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: _currentIndex == index ? 18 : 8,
+                    width: _currentIndex == index ? 24 : 8,
                     height: 8,
                     decoration: BoxDecoration(
                       color: _currentIndex == index
-                          ? (widget.isDarkMode
-                          ? Colors.white
-                          : Colors.blue)
-                          : Colors.grey.shade400,
+                          ? (widget.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                          : (widget.isDarkMode ? Colors.white24 : Colors.grey.shade300),
                       borderRadius: BorderRadius.circular(4),
                     ),
                   ),

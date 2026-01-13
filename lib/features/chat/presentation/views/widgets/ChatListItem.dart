@@ -71,7 +71,7 @@ class ChatListItem extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           Text(
-                            _formatTime(context, chatRoom.updatedAt, appLocalizations),
+                            _formatTime(chatRoom.updatedAt),
                             style: TextStyle(
                               color: themeProvider.isDarkMode
                                   ? AppColors.darkText.withOpacity(0.6)
@@ -158,7 +158,7 @@ class ChatListItem extends StatelessWidget {
                           _buildChatItemMenu(context, appLocalizations),
                           SizedBox(width: 8.w),
                           Text(
-                            _formatTime(context, chatRoom.updatedAt, appLocalizations),
+                            _formatTime(chatRoom.updatedAt),
                             style: TextStyle(
                               color: themeProvider.isDarkMode
                                   ? AppColors.darkText.withOpacity(0.6)
@@ -377,18 +377,18 @@ class ChatListItem extends StatelessWidget {
     }
   }
 
-  String _formatTime(BuildContext context, DateTime dateTime, AppLocalizations appLocalizations) {
+  String _formatTime(DateTime dateTime) {
     final now = DateTime.now();
     final difference = now.difference(dateTime);
 
     if (difference.inDays > 0) {
-      return appLocalizations.translateWithParams('time_days', {'count': difference.inDays.toString()});
+      return '${difference.inDays}d';
     } else if (difference.inHours > 0) {
-      return appLocalizations.translateWithParams('time_hours', {'count': difference.inHours.toString()});
+      return '${difference.inHours}h';
     } else if (difference.inMinutes > 0) {
-      return appLocalizations.translateWithParams('time_minutes', {'count': difference.inMinutes.toString()});
+      return '${difference.inMinutes}m';
     } else {
-      return appLocalizations.translate('time_now');
+      return 'now';
     }
   }
 }

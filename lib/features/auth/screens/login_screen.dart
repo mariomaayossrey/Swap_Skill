@@ -320,7 +320,6 @@ class _LoginScreenState extends State<LoginScreen>
 
                     SizedBox(height: 5.h),
 
-                    // Main logo with enhanced effects
                     Transform.translate(
                       offset: Offset(0, -20.h * (1 - headerValue)),
                       child: Consumer<AppThemeProvider>(
@@ -1485,7 +1484,7 @@ class _LoginScreenState extends State<LoginScreen>
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (_) => const BottomNavigation(initialIndex: 2),
+          builder: (_) => const BottomNavigation(initialIndex: 0),
         ),
             (route) => false,
       );

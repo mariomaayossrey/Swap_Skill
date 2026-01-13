@@ -14,6 +14,7 @@ import 'package:swapskill/features/auth/screens/login_screen.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/features/profile/screens/edit_profile_screen.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
+import 'package:swapskill/features/profile/screens/settings_screen.dart';
 import '../../../../core/services/firebase_user_service.dart';
 import '../../auth/cubit/auth_state.dart';
 import '../../auth/models/user_model.dart';
@@ -28,16 +29,19 @@ class ProfileScreen extends StatelessWidget {
       builder: (context, authState) {
         if (authState is AuthAuthenticated) {
           return BlocProvider(
-            create: (context) => ProfileCubit(
+            create: (context) =>
+            ProfileCubit(
               userService: FirebaseUserService(),
               userId: authState.user.id,
-            )..loadProfile(),
+            )
+              ..loadProfile(),
             child: const _ProfileScreenContent(),
           );
         } else if (authState is AuthUnauthenticated) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             Navigator.pushReplacement(
-                context, MaterialPageRoute(builder: (context) => LoginScreen()));
+                context,
+                MaterialPageRoute(builder: (context) => LoginScreen()));
           });
         }
 
@@ -213,7 +217,8 @@ class _ProfileScreenContent extends StatelessWidget {
     return Flexible(
       child: Container(
         constraints: BoxConstraints(minWidth: 150.w),
-        height: 110.h, // Increased height to accommodate Arabic text
+        height: 110.h,
+        // Increased height to accommodate Arabic text
         margin: EdgeInsets.symmetric(horizontal: 4.w),
         decoration: BoxDecoration(
           color: isDarkMode ? AppColors.darkCard : Colors.white,
@@ -269,7 +274,8 @@ class _ProfileScreenContent extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis, // Added overflow handling
                 style: TextStyle(
-                  color: isDarkMode ? Colors.white.withOpacity(0.7) : Colors.grey[700]!,
+                  color: isDarkMode ? Colors.white.withOpacity(0.7) : Colors
+                      .grey[700]!,
                   fontWeight: FontWeight.w500,
                   fontSize: 11.sp,
                   fontFamily: 'Tajawal',
@@ -346,7 +352,8 @@ class _ProfileScreenContent extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      '${skills.length} ${AppLocalizations.of(context)!.translate('skills')}',
+                      '${skills.length} ${AppLocalizations.of(context)!
+                          .translate('skills')}',
                       style: TextStyle(
                         color: isDarkMode
                             ? Colors.white.withOpacity(0.6)
@@ -528,6 +535,78 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
+  Widget _buildIconSettingToggle(BuildContext context) {
+    return Consumer<AppThemeProvider>(
+      builder: (context, themeProvider, child) {
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 400),
+          width: 50.w,
+          height: 50.h,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(
+              colors: themeProvider.isDarkMode
+                  ? [
+                Colors.black.withOpacity(0.4),
+                Colors.black.withOpacity(0.6),
+              ]
+                  : [
+                Colors.white.withOpacity(0.2),
+                Colors.white.withOpacity(0.4),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.3),
+                blurRadius: 15.r,
+                offset: const Offset(0, 5),
+              ),
+              BoxShadow(
+                color: Colors.white.withOpacity(0.1),
+                blurRadius: 5.r,
+                offset: const Offset(-2, -2),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(30.r),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const SettingsScreen(),
+                ),
+              ),
+              splashColor: Colors.white.withOpacity(0.2),
+              highlightColor: Colors.white.withOpacity(0.1),
+              child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 500),
+                  transitionBuilder: (child, animation) {
+                    return ScaleTransition(
+                      scale: animation,
+                      child: FadeTransition(
+                        opacity: animation,
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Icon(Icons.settings,
+                      key: const ValueKey('settings'),
+                      size: 22.sp,
+                      color: Colors.white)
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+
   Widget _buildIconButton({
     required BuildContext context,
     required IconData icon,
@@ -583,7 +662,8 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
   // Fixed button builder with proper sizing for both languages
-  Widget _buildActionButtons(BuildContext context, UserModel user, ProfileCubit cubit) {
+  Widget _buildActionButtons(BuildContext context, UserModel user,
+      ProfileCubit cubit) {
     final locale = Localizations.localeOf(context);
     final isArabic = locale.languageCode == 'ar';
 
@@ -597,10 +677,11 @@ class _ProfileScreenContent extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => BlocProvider.value(
-                    value: cubit,
-                    child: EditProfileScreen(user: user),
-                  ),
+                  builder: (_) =>
+                      BlocProvider.value(
+                        value: cubit,
+                        child: EditProfileScreen(user: user),
+                      ),
                 ),
               ).then((_) => cubit.loadProfile());
             },
@@ -609,7 +690,8 @@ class _ProfileScreenContent extends StatelessWidget {
               foregroundColor: Colors.white,
               padding: EdgeInsets.symmetric(
                 vertical: 16.h,
-                horizontal: isArabic ? 12.w : 24.w, // Adjust padding based on language
+                horizontal: isArabic ? 12.w : 24
+                    .w, // Adjust padding based on language
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -617,7 +699,8 @@ class _ProfileScreenContent extends StatelessWidget {
               elevation: 4,
               shadowColor: AppColors.primaryColor.withOpacity(0.3),
               textStyle: TextStyle(
-                fontSize: isArabic ? 15.sp : 16.sp, // Slightly smaller font for Arabic
+                fontSize: isArabic ? 15.sp : 16.sp,
+                // Slightly smaller font for Arabic
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Tajawal',
               ),
@@ -652,7 +735,8 @@ class _ProfileScreenContent extends StatelessWidget {
               foregroundColor: Colors.white,
               padding: EdgeInsets.symmetric(
                 vertical: 16.h,
-                horizontal: isArabic ? 12.w : 24.w, // Adjust padding based on language
+                horizontal: isArabic ? 12.w : 24
+                    .w, // Adjust padding based on language
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -660,7 +744,8 @@ class _ProfileScreenContent extends StatelessWidget {
               elevation: 4,
               shadowColor: Colors.red.withOpacity(0.3),
               textStyle: TextStyle(
-                fontSize: isArabic ? 15.sp : 16.sp, // Slightly smaller font for Arabic
+                fontSize: isArabic ? 15.sp : 16.sp,
+                // Slightly smaller font for Arabic
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Tajawal',
               ),
@@ -756,6 +841,13 @@ class _ProfileScreenContent extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                            _buildIconSettingToggle(context)
+                              ],
+                            ),
+
                             _buildProfileImage(user, context)
                                 .animate()
                                 .scale(duration: 500.ms)
@@ -832,14 +924,17 @@ class _ProfileScreenContent extends StatelessWidget {
                               child: Column(
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.translate('profile_info') ?? 'Profile Information',
+                                    AppLocalizations.of(context)!.translate(
+                                        'profile_info') ??
+                                        'Profile Information',
                                     style: TextStyle(
                                       fontSize: 18.sp,
                                       fontWeight: FontWeight.w700,
                                       fontFamily: 'Tajawal',
                                       color: isDarkMode
                                           ? Colors.white
-                                          : Color(0xFF2D3748), // Elegant dark gray
+                                          : Color(0xFF2D3748),
+                                      // Elegant dark gray
                                       shadows: [
                                         Shadow(
                                           color: Colors.black.withOpacity(0.1),
@@ -954,7 +1049,8 @@ class _ProfileScreenContent extends StatelessWidget {
                   ),
                   SizedBox(height: 20.h),
                   Text(
-                    AppLocalizations.of(context)!.translate('loading_profile') ?? 'Loading Profile...',
+                    AppLocalizations.of(context)!.translate(
+                        'loading_profile') ?? 'Loading Profile...',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.8),
                       fontSize: 16.sp,
