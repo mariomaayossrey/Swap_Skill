@@ -1580,7 +1580,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           SizedBox(height: 20.h),
                           TextFormField(
                             controller: _bioController,
-                            maxLines: 3,
+                            maxLines: 1,
                             textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
                             decoration: InputDecoration(
                               labelText: AppLocalizations.of(context)!.translate('bio') ?? 'Bio',

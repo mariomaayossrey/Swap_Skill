@@ -64,46 +64,25 @@ class HomeHeader extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-
                 Row(
                   children: [
                     Container(
-                      width: 40.w,
-                      height: 40.w,
+                      width: 80.w,
+                      height: 80.w,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
-                            blurRadius: 6.r,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
+
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(12.r),
                         child: Image.asset(
-                          'assets/images/Logo_removeback.png',
+                          'assets/images/SwapSkill_Logo.png',
                           fit: BoxFit.cover,
                         ),
                       ),
                     ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      'SwapSkill',
-                      style: TextStyle(
-                        color: isDarkMode ? AppColors.darkText : Colors.white,
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
-                        shadows: [
-                          Shadow(
-                            color: Colors.black.withOpacity(0.1),
-                            blurRadius: 3.r,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
-                      ),
-                    ),
+
+
                   ],
                 ).animate().fadeIn(duration: 500.ms),
 

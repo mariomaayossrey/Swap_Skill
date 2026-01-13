@@ -46,8 +46,6 @@ class StatsOverview extends StatelessWidget {
           ),
         ),
 
-        SizedBox(height: 12.h),
-
 
         GridView.builder(
           shrinkWrap: true,
@@ -55,7 +53,7 @@ class StatsOverview extends StatelessWidget {
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             crossAxisSpacing: 12.w,
-            mainAxisSpacing: 12.h,
+            mainAxisSpacing: 5.h,
             childAspectRatio: 1.2,
           ),
           itemCount: stats.length,
@@ -111,7 +109,6 @@ class StatsOverview extends StatelessWidget {
               ),
             ),
 
-            SizedBox(height: 6.h),
 
 
             FittedBox(

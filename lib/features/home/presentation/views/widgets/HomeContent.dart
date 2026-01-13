@@ -6,7 +6,6 @@ import 'HomeHeader.dart';
 import 'TechGroupsPageView.dart';
 import 'WelcomeSection.dart';
 import 'StatsOverview.dart';
-import 'QuickActions.dart';
 import 'FeaturedSkills.dart';
 
 class HomeContent extends StatefulWidget {
@@ -118,20 +117,11 @@ class _HomeContentState extends State<HomeContent> {
                       isDarkMode: widget.isDarkMode,
                     ),
                     SizedBox(height: 25.h),
-
                     StatsOverview(
                       user: widget.user,
                       isDarkMode: widget.isDarkMode,
                     ),
-                    SizedBox(height: 25.h),
-                    QuickActions(
-                      isDarkMode: widget.isDarkMode,
-                    ),
-                    SizedBox(height: 25.h),
-                    FeaturedSkills(
-                      isDarkMode: widget.isDarkMode,
-                    ),
-                    SizedBox(height: 80.h),
+                    
                   ],
                 ),
               ),
