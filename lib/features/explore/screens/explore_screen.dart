@@ -362,7 +362,7 @@ class _ExploreScreenState extends State<ExploreScreen>
                     color: themeProvider.isDarkMode
                         ? AppColors.darkText
                         : Colors.white,
-                    fontSize: 24.sp,
+                    fontSize: 23.sp,
                     fontWeight: FontWeight.w800,
                     fontFamily: 'Tajawal',
                     letterSpacing: 0.5,

@@ -557,24 +557,24 @@ class _ProfileScreenContent extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 15.r,
-                offset: const Offset(0, 5),
-              ),
-              BoxShadow(
-                color: Colors.white.withOpacity(0.1),
-                blurRadius: 5.r,
-                offset: const Offset(-2, -2),
-              ),
-            ],
+            // boxShadow: [
+            //   BoxShadow(
+            //     color: Colors.black.withOpacity(0.3),
+            //     blurRadius: 15.r,
+            //     offset: const Offset(0, 5),
+            //   ),
+            //   BoxShadow(
+            //     color: Colors.white.withOpacity(0.1),
+            //     blurRadius: 5.r,
+            //     offset: const Offset(-2, -2),
+            //   ),
+            // ],
           ),
           child: Material(
             color: Colors.transparent,
             shape: const CircleBorder(),
             child: InkWell(
-              borderRadius: BorderRadius.circular(30.r),
+              // borderRadius: BorderRadius.circular(30.r),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
