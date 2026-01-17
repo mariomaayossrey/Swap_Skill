@@ -1,7 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/services/firebase_user_service.dart';
@@ -10,7 +10,6 @@ import 'auth_state.dart';
 class AuthCubit extends Cubit<AuthState> {
   final FirebaseAuthService _authService;
   final FirebaseUserService _userService;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   AuthCubit({
     required FirebaseAuthService authService,
@@ -18,6 +17,16 @@ class AuthCubit extends Cubit<AuthState> {
   })  : _authService = authService,
         _userService = userService,
         super(AuthInitial());
+
+  Future<void> _setLoggedInFlag(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('isLoggedIn', value);
+    } catch (e) {
+      // ignore prefs write errors for now
+      print('Failed to write isLoggedIn to prefs: $e');
+    }
+  }
 
   Future<void> signIn(String email, String password) async {
     try {
@@ -46,6 +55,7 @@ class AuthCubit extends Cubit<AuthState> {
 
         if (userModel != null) {
           emit(AuthAuthenticated(userModel));
+          await _setLoggedInFlag(true);
         } else {
           final newUserModel = UserModel(
             id: user.uid,
@@ -57,6 +67,7 @@ class AuthCubit extends Cubit<AuthState> {
 
           await _userService.createUser(newUserModel);
           emit(AuthAuthenticated(newUserModel));
+          await _setLoggedInFlag(true);
         }
       } else {
         emit(AuthError('Sign in failed - no user returned'));
@@ -151,6 +162,7 @@ class AuthCubit extends Cubit<AuthState> {
         }
 
         emit(AuthAuthenticated(userModel));
+        await _setLoggedInFlag(true);
       } else {
         emit(AuthError('Google sign in failed - no user returned'));
       }
@@ -164,6 +176,7 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       await _authService.signOut();
       emit(AuthUnauthenticated());
+      await _setLoggedInFlag(false);
     } catch (e) {
       emit(AuthError('Sign out failed'));
     }
@@ -177,11 +190,11 @@ class AuthCubit extends Cubit<AuthState> {
       await _authService.deleteAccount();
 
       emit(AuthUnauthenticated());
+      await _setLoggedInFlag(false);
     } catch (e) {
       emit(AuthError('Delete account failed, please re-login'));
     }
   }
-
 
 
 
@@ -192,20 +205,25 @@ class AuthCubit extends Cubit<AuthState> {
         if (!user.emailVerified) {
           await _authService.signOut();
           emit(AuthUnauthenticated());
+          await _setLoggedInFlag(false);
           return;
         }
 
         final UserModel? userModel = await _userService.getUser(user.uid);
         if (userModel != null) {
           emit(AuthAuthenticated(userModel));
+          await _setLoggedInFlag(true);
         } else {
           emit(AuthUnauthenticated());
+          await _setLoggedInFlag(false);
         }
       } else {
         emit(AuthUnauthenticated());
+        await _setLoggedInFlag(false);
       }
     } catch (e) {
       emit(AuthUnauthenticated());
+      await _setLoggedInFlag(false);
     }
   }
 

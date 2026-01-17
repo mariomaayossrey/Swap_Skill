@@ -7,7 +7,15 @@
     "description": {
       "en": "Technologies for building and structuring modern web applications.",
       "ar": "تقنيات لبناء وهيكلة تطبيقات الويب الحديثة وتحسين الأداء."
-    }
+    },
+    "skills": [
+      "TypeScript",
+      "JavaScript",
+      "Webpack",
+      "Vite",
+      "ESLint",
+      "Prettier"
+    ]
   },
   {
     "header": {
@@ -17,7 +25,14 @@
     "description": {
       "en": "Tools for creating desktop applications using web technologies.",
       "ar": "أدوات لإنشاء تطبيقات سطح المكتب باستخدام تقنيات الويب."
-    }
+    },
+    "skills": [
+      "Electron",
+      "Tauri",
+      "Flutter",
+      "Qt",
+      "C#"
+    ]
   },
   {
     "header": {
@@ -27,7 +42,14 @@
     "description": {
       "en": "Libraries and design systems for building professional user interfaces.",
       "ar": "مكتبات وأنظمة تصميم لتنسيق الواجهات وبناء UI احترافي."
-    }
+    },
+    "skills": [
+      "CSS",
+      "Sass",
+      "Tailwind CSS",
+      "Bootstrap",
+      "Material UI"
+    ]
   },
   {
     "header": {
@@ -37,7 +59,14 @@
     "description": {
       "en": "Animation techniques, 3D graphics, and advanced interactive experiences.",
       "ar": "تقنيات التحريك، الرسوميات ثلاثية الأبعاد، وتجارب تفاعلية متقدمة."
-    }
+    },
+    "skills": [
+      "GSAP",
+      "Three.js",
+      "WebGL",
+      "Framer Motion",
+      "Lottie"
+    ]
   },
   {
     "header": {
@@ -47,7 +76,14 @@
     "description": {
       "en": "Platforms for building applications with little or no coding.",
       "ar": "منصات لبناء التطبيقات بدون أو بقليل من البرمجة."
-    }
+    },
+    "skills": [
+      "Bubble",
+      "Webflow",
+      "FlutterFlow",
+      "OutSystems",
+      "Power Apps"
+    ]
   },
   {
     "header": {
@@ -57,7 +93,14 @@
     "description": {
       "en": "Content management systems and e-commerce solutions.",
       "ar": "أنظمة إدارة المحتوى ومنصات التجارة الإلكترونية."
-    }
+    },
+    "skills": [
+      "WordPress",
+      "Shopify",
+      "Magento",
+      "Strapi",
+      "Contentful"
+    ]
   },
   {
     "header": {
@@ -67,7 +110,14 @@
     "description": {
       "en": "Standards and protocols for identity management and API security.",
       "ar": "بروتوكولات ومعايير تأمين الـ APIs والهوية."
-    }
+    },
+    "skills": [
+      "OAuth 2.0",
+      "JWT",
+      "OpenID Connect",
+      "Auth0",
+      "Firebase Auth"
+    ]
   },
   {
     "header": {
@@ -77,7 +127,14 @@
     "description": {
       "en": "Cloud infrastructure and serverless application architectures.",
       "ar": "بنية تحتية سحابية وتشغيل الخدمات بدون سيرفرات."
-    }
+    },
+    "skills": [
+      "AWS",
+      "Azure",
+      "Google Cloud",
+      "Firebase",
+      "Cloudflare Workers"
+    ]
   },
   {
     "header": {
@@ -87,7 +144,14 @@
     "description": {
       "en": "Automation tools for deployment and infrastructure management.",
       "ar": "أدوات أتمتة النشر وإدارة البنية التحتية."
-    }
+    },
+    "skills": [
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "Ansible",
+      "Helm"
+    ]
   },
   {
     "header": {
@@ -97,7 +161,14 @@
     "description": {
       "en": "Performance monitoring, tracing, and error detection.",
       "ar": "مراقبة الأداء، التتبع، واكتشاف الأخطاء."
-    }
+    },
+    "skills": [
+      "Prometheus",
+      "Grafana",
+      "Datadog",
+      "New Relic",
+      "OpenTelemetry"
+    ]
   },
   {
     "header": {
@@ -107,7 +178,14 @@
     "description": {
       "en": "Collecting, managing, and analyzing system logs.",
       "ar": "إدارة وتحليل سجلات الأنظمة."
-    }
+    },
+    "skills": [
+      "ELK Stack",
+      "Logstash",
+      "Fluentd",
+      "Graylog",
+      "Splunk"
+    ]
   },
   {
     "header": {
@@ -117,7 +195,14 @@
     "description": {
       "en": "Continuous integration and continuous deployment systems.",
       "ar": "أنظمة التكامل المستمر والنشر المستمر."
-    }
+    },
+    "skills": [
+      "GitHub Actions",
+      "GitLab CI",
+      "Jenkins",
+      "CircleCI",
+      "Bitbucket Pipelines"
+    ]
   },
   {
     "header": {
@@ -127,7 +212,13 @@
     "description": {
       "en": "Scripting languages and automation tools for system management.",
       "ar": "لغات وأدوات أتمتة وإدارة الأنظمة."
-    }
+    },
+    "skills": [
+      "Bash",
+      "Shell Script",
+      "Python",
+      "PowerShell"
+    ]
   },
   {
     "header": {
@@ -137,7 +228,14 @@
     "description": {
       "en": "Designing scalable systems and optimizing performance.",
       "ar": "تصميم الأنظمة الكبيرة وتحسين الأداء والتوسع."
-    }
+    },
+    "skills": [
+      "Microservices",
+      "Load Balancing",
+      "Caching",
+      "Distributed Systems",
+      "CAP Theorem"
+    ]
   },
   {
     "header": {
@@ -147,7 +245,14 @@
     "description": {
       "en": "Managing, processing, and analyzing large-scale data.",
       "ar": "إدارة وتحليل البيانات الضخمة."
-    }
+    },
+    "skills": [
+      "Apache Spark",
+      "Hadoop",
+      "Airflow",
+      "BigQuery",
+      "Snowflake"
+    ]
   },
   {
     "header": {
@@ -157,7 +262,14 @@
     "description": {
       "en": "Realtime communication and event-driven systems.",
       "ar": "أنظمة التواصل الفوري ومعالجة الأحداث."
-    }
+    },
+    "skills": [
+      "WebSockets",
+      "Socket.IO",
+      "Kafka",
+      "RabbitMQ",
+      "Redis Pub/Sub"
+    ]
   },
   {
     "header": {
@@ -167,7 +279,14 @@
     "description": {
       "en": "Artificial intelligence and machine learning technologies.",
       "ar": "الذكاء الاصطناعي، التعلم الآلي، وبناء الأنظمة الذكية."
-    }
+    },
+    "skills": [
+      "Python",
+      "TensorFlow",
+      "PyTorch",
+      "Scikit-learn",
+      "OpenAI APIs"
+    ]
   },
   {
     "header": {
@@ -177,7 +296,16 @@
     "description": {
       "en": "Programming languages for different use cases.",
       "ar": "لغات البرمجة بمختلف استخداماتها."
-    }
+    },
+    "skills": [
+      "JavaScript",
+      "TypeScript",
+      "Python",
+      "Java",
+      "C++",
+      "Go",
+      "Dart"
+    ]
   },
   {
     "header": {
@@ -187,6 +315,14 @@
     "description": {
       "en": "Frameworks for building web and mobile applications.",
       "ar": "إطارات عمل لبناء تطبيقات الويب والموبايل."
-    }
+    },
+    "skills": [
+      "React",
+      "Angular",
+      "Vue.js",
+      "Flutter",
+      "Next.js",
+      "NestJS"
+    ]
   }
 ]

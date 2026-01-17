@@ -937,7 +937,7 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
-        builder: (context) => const BottomNavigation(initialIndex: 2),
+        builder: (context) => const BottomNavigation(initialIndex: 1),
       ),
           (route) => false,
     );

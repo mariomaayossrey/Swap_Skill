@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -21,25 +22,28 @@ class TechGroupsPageView extends StatefulWidget {
 }
 
 class _TechGroupsPageViewState extends State<TechGroupsPageView> {
-  final PageController _pageController = PageController();
+  final PageController _pageController = PageController(viewportFraction: 0.85);
   int _currentIndex = 0;
   Timer? _timer;
+  late double _pageOffset = 0;
   List<TechGroup>? _techGroups;
-
   late final Future<List<TechGroup>> _future =
-      TechGroupService.loadTechGroups().then((groups) {
+  TechGroupService.loadTechGroups().then((groups) {
     if (mounted) {
       _startAutoScroll(groups.length);
-      setState(() => _techGroups = groups); // Optionally store if needed for other logic
+      setState(() => _techGroups = groups);
     }
     return groups;
   });
 
   @override
-  void dispose() {
-    _timer?.cancel();
-    _pageController.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _pageController.addListener(() {
+      setState(() {
+        _pageOffset = _pageController.page ?? 0;
+      });
+    });
   }
 
   void _startAutoScroll(int count) {
@@ -58,183 +62,324 @@ class _TechGroupsPageViewState extends State<TechGroupsPageView> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) {
+
+
+  void _navigateToDetails(BuildContext context, TechGroup group) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TechGroupDetailsPage(
+          techGroup: group,
+          isDarkMode: widget.isDarkMode,
+        ),
+      ),
+    );
+  }
+
+
+  Widget _buildTechGroupCard(TechGroup group, int index) {
     final langCode = Localizations.localeOf(context).languageCode;
     final isArabic = langCode == 'ar';
 
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: widget.isDarkMode
+              ? [
+            AppColors.darkPrimaryColor,
+            AppColors.darkSecondaryColor,
+          ]
+              : [
+            AppColors.primaryColor,
+            AppColors.secondaryColor,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(24.r),
+        boxShadow: [
+          BoxShadow(
+            color: (widget.isDarkMode
+                ? AppColors.darkPrimaryColor
+                : AppColors.primaryColor)
+                .withOpacity(0.3),
+            blurRadius: 15.r,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // Decorative shapes
+          Positioned(
+            right: -20.w,
+            top: -20.w,
+            child: Container(
+              width: 100.w,
+              height: 100.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.1),
+              ),
+            ),
+          ),
+          Positioned(
+            left: -10.w,
+            bottom: -10.w,
+            child: Container(
+              width: 60.w,
+              height: 60.w,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withOpacity(0.1),
+              ),
+            ),
+          ),
+          // Content
+          Padding(
+            padding: EdgeInsets.all(24.w),
+            child: Column(
+              crossAxisAlignment: isArabic ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  group.getHeader(langCode),
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                SizedBox(height: 8.h),
+                Text(
+                  group.getDescription(langCode),
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    height: 1.5,
+                    color: Colors.white.withOpacity(0.9),
+                    fontWeight: FontWeight.w500,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 400.ms).slideX(
+      begin: isArabic ? -0.1 : 0.1,
+      end: 0,
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return FutureBuilder<List<TechGroup>>(
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(
-            height: 180,
-            child: Center(child: CircularProgressIndicator()),
+          return SizedBox(
+            height: 200.h,
+            child: Center(
+              child: CircularProgressIndicator(
+                color: widget.isDarkMode ? Colors.white : AppColors.primaryColor,
+              ),
+            ),
           );
         }
 
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return const SizedBox();
+          return SizedBox(
+            height: 100.h,
+            child: Center(
+              child: Text(
+                AppLocalizations.of(context)!.translate('no_groups_available'),
+                style: TextStyle(
+                  color: widget.isDarkMode ? AppColors.darkText : Colors.white,
+                ),
+              ),
+            ),
+          );
         }
 
         final techGroups = snapshot.data!;
-        // Ensure timer is restarted if data length changes (though here it's a one-time load)
-        if (_timer == null || !_timer!.isActive) {
-           // Safety check, but _future logic handles main start.
-        }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              AppLocalizations.of(context)!.translate('about_the_technology_group'),
-              style: TextStyle(
-                color: widget.isDarkMode ? AppColors.darkText : Colors.white,
-                fontSize: 18.sp,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            SizedBox(height: 15.h),
-            Directionality(
-              textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-              child: Column(
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4.w),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  SizedBox(
-                    height: 170.h,
-                    child: PageView.builder(
-                      controller: _pageController,
-                      itemCount: techGroups.length,
-                      onPageChanged: (index) {
-                        setState(() => _currentIndex = index);
-                      },
-                      itemBuilder: (context, index) {
-                        final group = techGroups[index];
-
-                        return GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => TechGroupDetailsPage(
-                                  techGroup: group,
-                                  isDarkMode: widget.isDarkMode,
-                                ),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                colors: widget.isDarkMode
-                                    ? [
-                                        AppColors.darkPrimaryColor,
-                                        AppColors.darkSecondaryColor
-                                      ]
-                                    : [
-                                        AppColors.primaryColor,
-                                        AppColors.secondaryColor
-                                      ],
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                              ),
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: (widget.isDarkMode
-                                          ? AppColors.darkPrimaryColor
-                                          : AppColors.primaryColor)
-                                      .withOpacity(0.3),
-                                  blurRadius: 15,
-                                  offset: const Offset(0, 8),
-                                ),
-                              ],
-                            ),
-                            child: Stack(
-                              children: [
-                                // Decorative shapes
-                                Positioned(
-                                  right: -20,
-                                  top: -20,
-                                  child: CircleAvatar(
-                                    radius: 50,
-                                    backgroundColor: Colors.white.withOpacity(0.1),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: -10,
-                                  bottom: -10,
-                                  child: CircleAvatar(
-                                    radius: 30,
-                                    backgroundColor: Colors.white.withOpacity(0.1),
-                                  ),
-                                ),
-                                // Content
-                                Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text(
-                                        group.getHeader(langCode),
-                                        style: const TextStyle(
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.bold,
-                                          color: Colors.white,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        group.getDescription(langCode),
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          height: 1.5,
-                                          color: Colors.white.withOpacity(0.9),
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ).animate().fadeIn(duration: 400.ms).slideX(begin: 0.1, end: 0),
-                        );
-                      },
+                  Text(
+                    AppLocalizations.of(context)!.translate('about_the_technology_group'),
+                    style: TextStyle(
+                      color: widget.isDarkMode ? AppColors.darkText : Colors.white,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.3,
                     ),
                   ),
-
-                  /// Indicator
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(
-                      techGroups.length,
-                      (index) => AnimatedContainer(
-                        duration: const Duration(milliseconds: 300),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: _currentIndex == index ? 24 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: _currentIndex == index
-                              ? (widget.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
-                              : (widget.isDarkMode ? Colors.white24 : Colors.grey.shade300),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
+                  Container(
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+                    decoration: BoxDecoration(
+                      color: widget.isDarkMode
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12.r),
+                    ),
+                    child: Text(
+                      '${_currentIndex + 1}/${techGroups.length}',
+                      style: TextStyle(
+                        color: widget.isDarkMode ? Colors.white : Colors.white,
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                 ],
               ),
             ),
+
+            SizedBox(height: 20.h),
+
+            // PageView with interactive cards
+            SizedBox(
+              height: 200.h,
+              child: PageView.builder(
+                controller: _pageController,
+                itemCount: techGroups.length,
+                onPageChanged: (index) {
+                  setState(() => _currentIndex = index);
+                },
+                padEnds: false,
+                itemBuilder: (context, index) {
+                  final group = techGroups[index];
+                  final pageDiff = index - _pageOffset;
+                  final scale = 1 - (pageDiff.abs() * 0.15);
+                  final opacity = 1 - (pageDiff.abs() * 0.5);
+
+                  return GestureDetector(
+                    onTap: () {
+                      _navigateToDetails(context, group);
+                    },
+                    child: Transform.scale(
+                      scale: scale,
+                      child: Opacity(
+                        opacity: opacity.clamp(0.5, 1.0),
+                        child: _buildTechGroupCard(group, index),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+            SizedBox(height: 16.h),
+
+            // Enhanced indicators
+            Center(
+              child: Wrap(
+                spacing: 8.w,
+                runSpacing: 4.h,
+                alignment: WrapAlignment.center,
+                children: List.generate(techGroups.length, (index) {
+                  return GestureDetector(
+                    onTap: () {
+                      _pageController.animateToPage(
+                        index,
+                        duration: 300.ms,
+                        curve: Curves.easeInOut,
+                      );
+                    },
+                    child: AnimatedContainer(
+                      duration: 300.ms,
+                      width: _currentIndex == index ? 32.w : 8.w,
+                      height: 8.h,
+                      decoration: BoxDecoration(
+                        gradient: _currentIndex == index
+                            ? LinearGradient(
+                          colors: [
+                            AppColors.primaryColor,
+                            AppColors.secondaryColor,
+                          ],
+                        )
+                            : null,
+                        color: _currentIndex == index
+                            ? null
+                            : widget.isDarkMode
+                            ? Colors.white.withOpacity(0.2)
+                            : Colors.white.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(4.r),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildActionButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(12.r),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12.r),
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            color: widget.isDarkMode
+                ? Colors.white.withOpacity(0.1)
+                : Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(12.r),
+            border: Border.all(
+              color: widget.isDarkMode
+                  ? Colors.white.withOpacity(0.2)
+                  : Colors.white.withOpacity(0.3),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 16.w,
+                color: widget.isDarkMode ? Colors.white : Colors.white,
+              ),
+              SizedBox(width: 6.w),
+              Text(
+                label,
+                style: TextStyle(
+                  color: widget.isDarkMode ? Colors.white : Colors.white,
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

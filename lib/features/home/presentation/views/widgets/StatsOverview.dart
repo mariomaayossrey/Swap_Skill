@@ -38,7 +38,7 @@ class StatsOverview extends StatelessWidget {
       children: [
 
         Text(
-          AppLocalizations.of(context)!.translate('your_progress'),
+          AppLocalizations.of(context)!.translate('your_information'),
           style: TextStyle(
             color: isDarkMode ? AppColors.darkText : Colors.white,
             fontSize: 18.sp,

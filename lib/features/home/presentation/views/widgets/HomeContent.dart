@@ -6,7 +6,6 @@ import 'HomeHeader.dart';
 import 'TechGroupsPageView.dart';
 import 'WelcomeSection.dart';
 import 'StatsOverview.dart';
-import 'FeaturedSkills.dart';
 
 class HomeContent extends StatefulWidget {
   final UserEntity user;
@@ -87,7 +86,6 @@ class _HomeContentState extends State<HomeContent> {
               flexibleSpace: FlexibleSpaceBar(
                 collapseMode: CollapseMode.pin,
                 background: HomeHeader(
-                  scrollOffset: _currentScrollOffset,
                   user: widget.user,
                   isDarkMode: widget.isDarkMode,
                 ),
