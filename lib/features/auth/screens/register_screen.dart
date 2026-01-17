@@ -6,7 +6,6 @@ import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
-import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/features/auth/screens/login_screen.dart';
 import 'package:flutter/animation.dart';
@@ -42,17 +41,14 @@ class _RegisterScreenState extends State<RegisterScreen>
   late Animation<double> _formOpacityAnimation;
   late Animation<double> _backgroundFadeAnimation;
   late Animation<double> _signUpButtonAnimation;
-  late Animation<double> _logoGlowAnimation;
   bool _keyboardVisible = false;
-  double _logoSize = 120.0.sp;
-  final double _maxLogoSize = 140.0.sp;
-  final double _minLogoSize = 100.0.sp;
   final ValueNotifier<bool> _formValidNotifier = ValueNotifier<bool>(false);
   bool _hasSubmitted = false;
   final ScrollController _scrollController = ScrollController();
   double _keyboardPadding = 0.0;
-  double _scrollOffset = 0.0;
   bool _isScrollingToField = false;
+  late double _screenHeight;
+  late double _screenWidth;
 
   @override
   void initState() {
@@ -81,6 +77,13 @@ class _RegisterScreenState extends State<RegisterScreen>
     _confirmPasswordController.addListener(_updateButtonState);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _screenHeight = 1.sh;
+    _screenWidth = 1.sw;
+  }
+
   void _initializeAnimations() {
     _backgroundFadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
@@ -93,22 +96,6 @@ class _RegisterScreenState extends State<RegisterScreen>
       CurvedAnimation(
         parent: _animationController,
         curve: const Interval(0.1, 0.5, curve: Curves.elasticOut),
-      ),
-    );
-
-    _logoGlowAnimation = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 0.0, end: 1.0),
-        weight: 1,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 1.0, end: 0.7),
-        weight: 1,
-      ),
-    ]).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: const Interval(0.3, 0.8, curve: Curves.easeInOut),
       ),
     );
 
@@ -135,22 +122,6 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final viewInsets = MediaQuery.of(context).viewInsets;
-      final keyboardVisible = viewInsets.bottom > 100;
-      if (_keyboardVisible != keyboardVisible) {
-        setState(() {
-          _keyboardVisible = keyboardVisible;
-          _logoSize = _keyboardVisible ? _minLogoSize : _maxLogoSize;
-          _keyboardPadding = _keyboardVisible ? viewInsets.bottom : 0.0;
-        });
-      }
-    });
-  }
-
-  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _animationController.dispose();
@@ -174,61 +145,21 @@ class _RegisterScreenState extends State<RegisterScreen>
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
-    final viewInsets = MediaQuery.of(context).viewInsets;
-    final keyboardVisible = viewInsets.bottom > 100;
+    final bottomInset = WidgetsBinding.instance.window.viewInsets.bottom;
+    final keyboardVisible = bottomInset > 100;
 
     if (_keyboardVisible != keyboardVisible) {
       setState(() {
         _keyboardVisible = keyboardVisible;
-        _logoSize = _keyboardVisible ? _minLogoSize : _maxLogoSize;
-        _keyboardPadding = _keyboardVisible ? viewInsets.bottom : 0.0;
+        _keyboardPadding = _keyboardVisible ? bottomInset : 0.0;
       });
-
-      if (_keyboardVisible) {
-        _calculateAndScrollToPosition();
-      } else {
-        _scrollToTop();
-      }
     }
   }
 
-  void _calculateAndScrollToPosition() {
-    if (_isScrollingToField) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_keyboardVisible) return;
-
-      final screenHeight = MediaQuery.of(context).size.height;
-      final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
-      final availableHeight = screenHeight - keyboardHeight;
-
-      final formTopPosition = screenHeight * 0.35;
-      final requiredScroll = formTopPosition - (availableHeight * 0.6);
-
-      if (requiredScroll > 0) {
-        _isScrollingToField = true;
-        _scrollController.animateTo(
-          requiredScroll,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        ).then((_) {
-          _isScrollingToField = false;
-        });
-      }
-    });
-  }
-
-  void _scrollToTop() {
-    if (_isScrollingToField) return;
-
-    _isScrollingToField = true;
-    _scrollController.animateTo(
-      0,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    ).then((_) {
-      _isScrollingToField = false;
-    });
+  void _onFocusChange(FocusNode focusNode) {
+    if (focusNode.hasFocus) {
+      _scrollToField(focusNode);
+    }
   }
 
   void _scrollToField(FocusNode focusNode) {
@@ -237,20 +168,16 @@ class _RegisterScreenState extends State<RegisterScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !focusNode.hasFocus) return;
 
-      final screenHeight = MediaQuery.of(context).size.height;
-      final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
-      final availableHeight = screenHeight - keyboardHeight;
-
       double requiredScroll = 0;
 
       if (focusNode == _nameFocusNode) {
-        requiredScroll = screenHeight * 0.15;
+        requiredScroll = _screenHeight * 0.15;
       } else if (focusNode == _emailFocusNode) {
-        requiredScroll = screenHeight * 0.18;
+        requiredScroll = _screenHeight * 0.18;
       } else if (focusNode == _passwordFocusNode) {
-        requiredScroll = screenHeight * 0.22;
+        requiredScroll = _screenHeight * 0.22;
       } else if (focusNode == _confirmPasswordFocusNode) {
-        requiredScroll = screenHeight * 0.25;
+        requiredScroll = _screenHeight * 0.25;
       }
 
       if (requiredScroll > 0 && requiredScroll > _scrollController.offset) {
@@ -264,12 +191,6 @@ class _RegisterScreenState extends State<RegisterScreen>
         });
       }
     });
-  }
-
-  void _onFocusChange(FocusNode focusNode) {
-    if (focusNode.hasFocus) {
-      _scrollToField(focusNode);
-    }
   }
 
   void _updateButtonState() {
@@ -341,11 +262,9 @@ class _RegisterScreenState extends State<RegisterScreen>
       builder: (context, child) {
         final headerValue = _headerAnimation.value;
         final fadeValue = _backgroundFadeAnimation.value;
-        final glowValue = _logoGlowAnimation.value;
 
         final safeFadeOpacity = fadeValue.clamp(0.0, 1.0);
         final safeHeaderOpacity = headerValue.clamp(0.0, 1.0);
-        final safeGlowValue = glowValue.clamp(0.0, 1.0);
 
         return Transform.translate(
           offset: Offset(0, 30.h * (1 - headerValue)),
@@ -357,29 +276,9 @@ class _RegisterScreenState extends State<RegisterScreen>
                 opacity: safeHeaderOpacity,
                 child: Column(
                   children: [
-                    if (!_keyboardVisible)
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            SlideInRow(
-                              delay: 100,
-                              child: _buildThemeToggle(context),
-                            ),
-                            SlideInRow(
-                              delay: 150,
-                              child: _buildLanguageToggle(context),
-                            ),
-                          ],
-                        ),
-                      ),
+                    SizedBox(height: 70.h),
 
-                    Transform.translate(
-                      offset: Offset(0, -10.h * (1 - headerValue)),
-                      child: _buildLogoWithGlow(safeGlowValue),
-                    ),
-
+                    // Welcome text with premium styling
                     FadeIn(
                       delay: 600,
                       child: Padding(
@@ -388,23 +287,39 @@ class _RegisterScreenState extends State<RegisterScreen>
                           children: [
                             Consumer<AppThemeProvider>(
                               builder: (context, themeProvider, child) {
-                                return Text(
-                                  AppLocalizations.of(context)!.translate('create_account') ?? 'Create Account',
-                                  style: TextStyle(
-                                    fontSize: 28.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                    fontFamily: 'Tajawal',
-                                    letterSpacing: 0.5,
-                                    shadows: [
-                                      Shadow(
-                                        color: Colors.black.withOpacity(0.2),
-                                        blurRadius: 10.r,
-                                        offset: const Offset(0, 2),
+                                return Column(
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)!.translate('create_account') ?? 'Create Account',
+                                      style: TextStyle(
+                                        fontSize: 28.sp,
+                                        fontWeight: FontWeight.w800,
+                                        color: Colors.white,
+                                        fontFamily: 'Tajawal',
+                                        letterSpacing: 0.5,
+                                        shadows: [
+                                          Shadow(
+                                            color: Colors.black.withOpacity(0.3),
+                                            blurRadius: 15.r,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ],
                                       ),
-                                    ],
-                                  ),
-                                  textAlign: TextAlign.center,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    SizedBox(height: 8.h),
+                                    Text(
+                                      AppLocalizations.of(context)!.translate('join_our_community') ?? 'Join our community of skilled professionals',
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        color: Colors.white.withOpacity(0.85),
+                                        fontWeight: FontWeight.w500,
+                                        fontFamily: 'Tajawal',
+                                        letterSpacing: 0.3,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ],
                                 );
                               },
                             ),
@@ -413,234 +328,6 @@ class _RegisterScreenState extends State<RegisterScreen>
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildLogoWithGlow(double glowIntensity) {
-    return Consumer<AppThemeProvider>(
-      builder: (context, themeProvider, child) {
-        return Container(
-          width: _logoSize,
-          height: _logoSize,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: themeProvider.isDarkMode
-                  ? [
-                Color(0xFF1A237E),
-                Color(0xFF0D47A1),
-                Color(0xFF1565C0),
-              ]
-                  : [
-                AppColors.primaryColor,
-                Color(0xFF4A8FB9),
-                AppColors.secondaryColor,
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: (themeProvider.isDarkMode ? Colors.blue.shade900 : AppColors.primaryColor)
-                    .withOpacity(0.3 + (glowIntensity * 0.4)),
-                blurRadius: 20.r * glowIntensity,
-                offset: const Offset(0, 5),
-                spreadRadius: 2.r * glowIntensity,
-              ),
-              BoxShadow(
-                color: (themeProvider.isDarkMode ? Colors.blue.shade700 : AppColors.secondaryColor)
-                    .withOpacity(0.2 + (glowIntensity * 0.3)),
-                blurRadius: 30.r * glowIntensity,
-                spreadRadius: 5.r * glowIntensity,
-              ),
-            ],
-          ),
-          child: Center(
-            child: ClipOval(
-              child: Container(
-                width: _logoSize * 0.85,
-                height: _logoSize * 0.85,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.white.withOpacity(0.5),
-                      blurRadius: 15.r,
-                      spreadRadius: 2.r,
-                    ),
-                  ],
-                ),
-                child: Center(
-                  child: Image.asset(
-                    'assets/images/SwapSkill_Logo.png',
-                    width: _logoSize * 0.7,
-                    height: _logoSize * 0.7,
-                    fit: BoxFit.contain,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildThemeToggle(BuildContext context) {
-    return Consumer<AppThemeProvider>(
-      builder: (context, themeProvider, child) {
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 400),
-          width: 45.w,
-          height: 45.h,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: themeProvider.isDarkMode
-                  ? [
-                Colors.black.withOpacity(0.4),
-                Colors.black.withOpacity(0.6),
-              ]
-                  : [
-                Colors.white.withOpacity(0.2),
-                Colors.white.withOpacity(0.4),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 10.r,
-                offset: const Offset(0, 3),
-              ),
-              BoxShadow(
-                color: Colors.white.withOpacity(0.1),
-                blurRadius: 3.r,
-                offset: const Offset(-1, -1),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(30.r),
-              onTap: () => themeProvider.toggleTheme(),
-              splashColor: Colors.white.withOpacity(0.2),
-              highlightColor: Colors.white.withOpacity(0.1),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                transitionBuilder: (child, animation) {
-                  return ScaleTransition(
-                    scale: animation,
-                    child: FadeTransition(
-                      opacity: animation,
-                      child: child,
-                    ),
-                  );
-                },
-                child: themeProvider.isDarkMode
-                    ? Icon(Icons.light_mode_outlined,
-                    key: const ValueKey('light'),
-                    size: 20.sp,
-                    color: Colors.yellow.shade300)
-                    : Icon(Icons.dark_mode_outlined,
-                    key: const ValueKey('dark'),
-                    size: 20.sp,
-                    color: Colors.white),
-              ),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildLanguageToggle(BuildContext context) {
-    return Consumer2<LocaleProvider, AppThemeProvider>(
-      builder: (context, localeProvider, themeProvider, child) {
-        final isArabic = localeProvider.locale.languageCode == 'ar';
-
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 400),
-          width: 45.w,
-          height: 45.h,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: themeProvider.isDarkMode
-                  ? [
-                Colors.black.withOpacity(0.4),
-                Colors.black.withOpacity(0.6),
-              ]
-                  : [
-                Colors.white.withOpacity(0.2),
-                Colors.white.withOpacity(0.4),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.3),
-                blurRadius: 10.r,
-                offset: const Offset(0, 3),
-              ),
-              BoxShadow(
-                color: Colors.white.withOpacity(0.1),
-                blurRadius: 3.r,
-                offset: const Offset(-1, -1),
-              ),
-            ],
-          ),
-          child: Material(
-            color: Colors.transparent,
-            shape: const CircleBorder(),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(30.r),
-              onTap: () => localeProvider.toggleLanguage(),
-              splashColor: Colors.white.withOpacity(0.2),
-              highlightColor: Colors.white.withOpacity(0.1),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 300),
-                transitionBuilder: (child, animation) {
-                  return RotationTransition(
-                    turns: Tween<double>(begin: 0.5, end: 1.0).animate(
-                      CurvedAnimation(
-                        parent: animation,
-                        curve: Curves.easeOutBack,
-                      ),
-                    ),
-                    child: ScaleTransition(
-                      scale: animation,
-                      child: child,
-                    ),
-                  );
-                },
-                child: Text(
-                  isArabic ? 'EN' : 'AR',
-                  key: ValueKey(isArabic ? 'en' : 'ar'),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Tajawal',
-                    letterSpacing: 1.2,
-                    shadows: [
-                      Shadow(
-                        color: Colors.black.withOpacity(0.3),
-                        blurRadius: 3.r,
-                        offset: const Offset(0, 1),
-                      ),
-                    ],
-                  ),
                 ),
               ),
             ),
@@ -660,7 +347,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         final safeSlideValue = slideValue.clamp(0.0, 1.0);
         final safeOpacityValue = opacityValue.clamp(0.0, 1.0);
 
-        final translateY = 1.sh * safeSlideValue;
+        final translateY = _screenHeight * safeSlideValue;
 
         return Transform.translate(
           offset: Offset(0, translateY),
@@ -701,7 +388,7 @@ class _RegisterScreenState extends State<RegisterScreen>
               left: 24.w,
               right: 24.w,
               top: 28.h,
-              bottom: 28.h,
+              bottom: 28.h + (_keyboardVisible ? 20.h : 0),
             ),
             child: _buildFormContent(context, themeProvider),
           );
@@ -714,437 +401,422 @@ class _RegisterScreenState extends State<RegisterScreen>
     return Form(
       key: _formKey,
       autovalidateMode: _hasSubmitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
-      child: SingleChildScrollView(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: MediaQuery.of(context).size.height * 0.4,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SlideIn(
-                delay: 100,
-                child: Focus(
-                  focusNode: _nameFocusNode,
-                  child: CustomTextField(
-                    label: AppLocalizations.of(context)!.translate('full_name') ?? 'Full Name',
-                    prefixIcon: Icons.person_outline,
-                    controller: _nameController,
-                    validator: _nameValidator,
-                    onChanged: (value) {
-                      if (_hasSubmitted) {
-                        _formKey.currentState?.validate();
-                      }
-                    },
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-              ),
-
-              SizedBox(height: 10.h),
-
-              SlideIn(
-                delay: 150,
-                child: Focus(
-                  focusNode: _emailFocusNode,
-                  child: CustomTextField(
-                    label: AppLocalizations.of(context)!.translate('email') ?? 'Email',
-                    prefixIcon: Icons.email_outlined,
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    validator: _emailValidator,
-                    onChanged: (value) {
-                      if (_hasSubmitted) {
-                        _formKey.currentState?.validate();
-                      }
-                    },
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-              ),
-
-              SizedBox(height: 10.h),
-
-              SlideIn(
-                delay: 200,
-                child: Focus(
-                  focusNode: _passwordFocusNode,
-                  child: CustomTextField(
-                    label: AppLocalizations.of(context)!.translate('password') ?? 'Password',
-                    prefixIcon: Icons.lock_outline,
-                    obscureText: _obscurePassword,
-                    controller: _passwordController,
-                    validator: _passwordValidator,
-                    onChanged: (value) {
-                      if (_hasSubmitted) {
-                        _formKey.currentState?.validate();
-                      }
-                    },
-                    suffixIcon: IconButton(
-                      icon: Consumer<AppThemeProvider>(
-                        builder: (context, themeProvider, child) {
-                          return Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.6)
-                                : AppColors.darkBlue.withOpacity(0.6),
-                            size: 22.sp,
-                          );
-                        },
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _obscurePassword = !_obscurePassword;
-                        });
-                      },
-                    ),
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-              ),
-
-              SizedBox(height: 10.h),
-
-              SlideIn(
-                delay: 250,
-                child: Focus(
-                  focusNode: _confirmPasswordFocusNode,
-                  child: CustomTextField(
-                    label: AppLocalizations.of(context)!.translate('confirm_password') ?? 'Confirm Password',
-                    prefixIcon: Icons.lock_outline,
-                    obscureText: _obscureConfirmPassword,
-                    controller: _confirmPasswordController,
-                    validator: _confirmPasswordValidator,
-                    onChanged: (value) {
-                      if (_hasSubmitted) {
-                        _formKey.currentState?.validate();
-                      }
-                    },
-                    suffixIcon: IconButton(
-                      icon: Consumer<AppThemeProvider>(
-                        builder: (context, themeProvider, child) {
-                          return Icon(
-                            _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.6)
-                                : AppColors.darkBlue.withOpacity(0.6),
-                            size: 22.sp,
-                          );
-                        },
-                      ),
-                      onPressed: () {
-                        setState(() {
-                          _obscureConfirmPassword = !_obscureConfirmPassword;
-                        });
-                      },
-                    ),
-                    textInputAction: TextInputAction.done,
-                  ),
-                ),
-              ),
-
-              SizedBox(height: 30.h),
-
-              SlideIn(
-                delay: 300,
-                child: BlocBuilder<AuthCubit, AuthState>(
-                  builder: (context, state) {
-                    final loading = state is AuthLoading && state.type == 'register';
-                    return ValueListenableBuilder<bool>(
-                      valueListenable: _formValidNotifier,
-                      builder: (context, isFormValid, child) {
-                        final bool canSubmit = isFormValid && !loading;
-
-                        return MouseRegion(
-                          cursor: canSubmit ? SystemMouseCursors.click : SystemMouseCursors.basic,
-                          child: GestureDetector(
-                            onTap: canSubmit
-                                ? () {
-                              setState(() {
-                                _hasSubmitted = true;
-                              });
-
-                              _formKey.currentState?.validate();
-
-                              if (_formKey.currentState?.validate() ?? false) {
-                                HapticFeedback.lightImpact();
-                                context.read<AuthCubit>().signUp(
-                                  _emailController.text.trim(),
-                                  _passwordController.text.trim(),
-                                  _nameController.text.trim(),
-                                );
-                              }
-                            }
-                                : null,
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 400),
-                              height: 56.h,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(18.r),
-                                gradient: LinearGradient(
-                                  colors: loading
-                                      ? [
-                                    Colors.grey.shade400,
-                                    Colors.grey.shade500,
-                                  ]
-                                      : canSubmit
-                                      ? [
-                                    themeProvider.isDarkMode ? Color(0xFF0A1929) : AppColors.primaryColor,
-                                    themeProvider.isDarkMode ? AppColors.darkBackground : Color(0xFF5A9BC6),
-                                    themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.secondaryColor,
-                                  ]
-                                      : [
-                                    Colors.grey.shade300,
-                                    Colors.grey.shade400,
-                                  ],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                  stops: canSubmit ? [0.0, 0.5, 1.0] : null,
-                                ),
-                                boxShadow: [
-                                  if (canSubmit && !loading)
-                                    BoxShadow(
-                                      color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
-                                          .withOpacity(0.5),
-                                      blurRadius: 20.r,
-                                      offset: const Offset(0, 10),
-                                      spreadRadius: 2.r,
-                                    ),
-                                ],
-                              ),
-                              child: Stack(
-                                children: [
-                                  if (canSubmit && !loading)
-                                    Positioned.fill(
-                                      child: ShimmerOverlay(),
-                                    ),
-
-                                  Center(
-                                    child: loading
-                                        ? SizedBox(
-                                      width: 26.w,
-                                      height: 26.h,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 3.0,
-                                        valueColor:
-                                        AlwaysStoppedAnimation<Color>(Colors.white),
-                                      ),
-                                    )
-                                        : Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          AppLocalizations.of(context)!.translate('sign_up') ?? 'Sign Up',
-                                          style: TextStyle(
-                                            fontSize: 16.sp,
-                                            fontWeight: FontWeight.w800,
-                                            color: canSubmit ? Colors.white : Colors.grey.shade700,
-                                            letterSpacing: 0.8,
-                                            shadows: canSubmit
-                                                ? [
-                                              Shadow(
-                                                color: Colors.black.withOpacity(0.2),
-                                                blurRadius: 4.r,
-                                                offset: const Offset(0, 1),
-                                              ),
-                                            ]
-                                                : [],
-                                          ),
-                                        ),
-                                        SizedBox(width: 10.w),
-                                        Icon(
-                                          Icons.arrow_forward_rounded,
-                                          size: 20.sp,
-                                          color: canSubmit ? Colors.white : Colors.grey.shade700,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-
-              SizedBox(height: 25.h),
-
-              FadeIn(
-                delay: 400,
-                child: Consumer<AppThemeProvider>(
-                  builder: (context, themeProvider, child) {
-                    return Row(
-                      children: [
-                        Expanded(
-                          child: Divider(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.25)
-                                : AppColors.darkBlue.withOpacity(0.25),
-                            thickness: 1.5,
-                            endIndent: 10.w,
-                          ),
-                        ),
-                        Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 12.w),
-                          child: Text(
-                            AppLocalizations.of(context)!.translate('or_continue_with') ?? 'Or continue with',
-                            style: TextStyle(
-                              fontSize: 12.sp,
-                              color: themeProvider.isDarkMode
-                                  ? AppColors.darkText.withOpacity(0.6)
-                                  : AppColors.darkBlue.withOpacity(0.6),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: Divider(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText.withOpacity(0.25)
-                                : AppColors.darkBlue.withOpacity(0.25),
-                            thickness: 1.5,
-                            indent: 10.w,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-              ),
-
-              SizedBox(height: 10.h),
-
-              SlideIn(
-                delay: 500,
-                child: BlocBuilder<AuthCubit, AuthState>(
-                  builder: (context, state) {
-                    final loading = state is AuthLoading && state.type == 'google';
-                    return Consumer<AppThemeProvider>(
-                      builder: (context, themeProvider, child) {
-                        return _buildGoogleSignInButton(context, themeProvider, loading);
-                      },
-                    );
-                  },
-                ),
-              ),
-
-              SizedBox(height: 25.h),
-
-              AnimatedBuilder(
-                animation: _animationController,
-                builder: (context, child) {
-                  final signUpValue = _signUpButtonAnimation.value;
-                  final safeSignUpValue = signUpValue.clamp(0.0, 1.0);
-
-                  return Transform.translate(
-                    offset: Offset(0, 40.h * (1 - safeSignUpValue)),
-                    child: Opacity(
-                      opacity: safeSignUpValue,
-                      child: child,
-                    ),
-                  );
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SlideIn(
+            delay: 100,
+            child: Focus(
+              focusNode: _nameFocusNode,
+              child: CustomTextField(
+                label: AppLocalizations.of(context)!.translate('full_name') ?? 'Full Name',
+                prefixIcon: Icons.person_outline,
+                controller: _nameController,
+                validator: _nameValidator,
+                onChanged: (value) {
+                  if (_hasSubmitted) {
+                    _formKey.currentState?.validate();
+                  }
                 },
-                child: Consumer<AppThemeProvider>(
-                  builder: (context, themeProvider, child) {
-                    return Center(
-                      child: Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8.w,
-                        children: [
-                          Text(
-                            AppLocalizations.of(context)!.translate('already_have_account') ?? "Already have an account?",
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: themeProvider.isDarkMode
-                                  ? AppColors.darkText.withOpacity(0.8)
-                                  : AppColors.darkBlue,
-                              fontWeight: FontWeight.w500,
+                textInputAction: TextInputAction.next,
+              ),
+            ),
+          ),
+
+          SizedBox(height: 10.h),
+
+          SlideIn(
+            delay: 150,
+            child: Focus(
+              focusNode: _emailFocusNode,
+              child: CustomTextField(
+                label: AppLocalizations.of(context)!.translate('email') ?? 'Email',
+                prefixIcon: Icons.email_outlined,
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                validator: _emailValidator,
+                onChanged: (value) {
+                  if (_hasSubmitted) {
+                    _formKey.currentState?.validate();
+                  }
+                },
+                textInputAction: TextInputAction.next,
+              ),
+            ),
+          ),
+
+          SizedBox(height: 10.h),
+
+          SlideIn(
+            delay: 200,
+            child: Focus(
+              focusNode: _passwordFocusNode,
+              child: CustomTextField(
+                label: AppLocalizations.of(context)!.translate('password') ?? 'Password',
+                prefixIcon: Icons.lock_outline,
+                obscureText: _obscurePassword,
+                controller: _passwordController,
+                validator: _passwordValidator,
+                onChanged: (value) {
+                  if (_hasSubmitted) {
+                    _formKey.currentState?.validate();
+                  }
+                },
+                suffixIcon: IconButton(
+                  icon: Consumer<AppThemeProvider>(
+                    builder: (context, themeProvider, child) {
+                      return Icon(
+                        _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.6)
+                            : AppColors.darkBlue.withOpacity(0.6),
+                        size: 22.sp,
+                      );
+                    },
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscurePassword = !_obscurePassword;
+                    });
+                  },
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+            ),
+          ),
+
+          SizedBox(height: 10.h),
+
+          SlideIn(
+            delay: 250,
+            child: Focus(
+              focusNode: _confirmPasswordFocusNode,
+              child: CustomTextField(
+                label: AppLocalizations.of(context)!.translate('confirm_password') ?? 'Confirm Password',
+                prefixIcon: Icons.lock_outline,
+                obscureText: _obscureConfirmPassword,
+                controller: _confirmPasswordController,
+                validator: _confirmPasswordValidator,
+                onChanged: (value) {
+                  if (_hasSubmitted) {
+                    _formKey.currentState?.validate();
+                  }
+                },
+                suffixIcon: IconButton(
+                  icon: Consumer<AppThemeProvider>(
+                    builder: (context, themeProvider, child) {
+                      return Icon(
+                        _obscureConfirmPassword ? Icons.visibility_off : Icons.visibility,
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.6)
+                            : AppColors.darkBlue.withOpacity(0.6),
+                        size: 22.sp,
+                      );
+                    },
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _obscureConfirmPassword = !_obscureConfirmPassword;
+                    });
+                  },
+                ),
+                textInputAction: TextInputAction.done,
+              ),
+            ),
+          ),
+
+          SizedBox(height: 30.h),
+
+          // FIXED SIGN UP BUTTON
+          SlideIn(
+            delay: 300,
+            child: BlocBuilder<AuthCubit, AuthState>(
+              builder: (context, state) {
+                final loading = state is AuthLoading && state.type == 'register';
+                return ValueListenableBuilder<bool>(
+                  valueListenable: _formValidNotifier,
+                  builder: (context, isFormValid, child) {
+                    final bool canSubmit = isFormValid && !loading;
+
+                    return MouseRegion(
+                      cursor: canSubmit ? SystemMouseCursors.click : SystemMouseCursors.basic,
+                      child: GestureDetector(
+                        onTap: canSubmit
+                            ? () {
+                          setState(() {
+                            _hasSubmitted = true;
+                          });
+
+                          _formKey.currentState?.validate();
+
+                          if (_formKey.currentState?.validate() ?? false) {
+                            HapticFeedback.lightImpact();
+                            context.read<AuthCubit>().signUp(
+                              _emailController.text.trim(),
+                              _passwordController.text.trim(),
+                              _nameController.text.trim(),
+                            );
+                          }
+                        }
+                            : null,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 400),
+                          height: 56.h,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(18.r),
+                            gradient: LinearGradient(
+                              colors: loading
+                                  ? [
+                                Colors.grey.shade400,
+                                Colors.grey.shade500,
+                              ]
+                                  : canSubmit
+                                  ? [
+                                themeProvider.isDarkMode ? Color(0xFF0A1929) : AppColors.primaryColor,
+                                themeProvider.isDarkMode ? Color(0xFF1E2F3C) : Color(0xFF5A9BC6),
+                                themeProvider.isDarkMode ? Color(0xFF2A3F54) : AppColors.secondaryColor,
+                              ]
+                                  : [
+                                Colors.grey.shade300,
+                                Colors.grey.shade400,
+                              ],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
                             ),
+                            boxShadow: [
+                              if (canSubmit && !loading)
+                                BoxShadow(
+                                  color: (themeProvider.isDarkMode
+                                      ? AppColors.darkPrimaryColor.withOpacity(0.5)
+                                      : AppColors.primaryColor.withOpacity(0.5)),
+                                  blurRadius: 15.r,
+                                  offset: const Offset(0, 8),
+                                  spreadRadius: 1.r,
+                                ),
+                            ],
                           ),
-                          MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              onTap: () {
-                                HapticFeedback.lightImpact();
-                                Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const LoginScreen(),
-                                  ),
-                                );
-                              },
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 400),
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 16.w,
-                                  vertical: 8.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20.r),
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      themeProvider.isDarkMode ? Color(0xFF0A1929) : AppColors.primaryColor,
-                                      themeProvider.isDarkMode ? AppColors.darkBackground : Color(0xFF5A9BC6),
-                                      themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.secondaryColor,
-                                    ],
-                                    begin: Alignment.centerLeft,
-                                    end: Alignment.centerRight,
-                                  ),
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
-                                          .withOpacity(0.4),
-                                      blurRadius: 12.r,
-                                      offset: const Offset(0, 6),
-                                    ),
-                                  ],
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      AppLocalizations.of(context)!.translate('login') ?? 'Login',
-                                      style: TextStyle(
-                                        fontSize: 13.sp,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                        letterSpacing: 0.4,
-                                        shadows: [
-                                          Shadow(
-                                            color: Colors.black.withOpacity(0.2),
-                                            blurRadius: 4.r,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    SizedBox(width: 6.w),
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 14.sp,
-                                      color: Colors.white,
-                                    ),
-                                  ],
-                                ),
+                          child: Center(
+                            child: loading
+                                ? SizedBox(
+                              width: 26.w,
+                              height: 26.h,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3.0,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
+                            )
+                                : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  AppLocalizations.of(context)!.translate('sign_up') ?? 'Sign Up',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: canSubmit ? Colors.white : Colors.grey.shade700,
+                                    letterSpacing: 0.8,
+                                    shadows: canSubmit
+                                        ? [
+                                      Shadow(
+                                        color: Colors.black.withOpacity(0.2),
+                                        blurRadius: 4.r,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ]
+                                        : [],
+                                  ),
+                                ),
+                                SizedBox(width: 10.w),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 20.sp,
+                                  color: canSubmit ? Colors.white : Colors.grey.shade700,
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     );
                   },
-                ),
-              ),
-
-              SizedBox(height: _keyboardVisible ? 20.h : 40.h),
-            ],
+                );
+              },
+            ),
           ),
-        ),
+
+          SizedBox(height: 25.h),
+
+          FadeIn(
+            delay: 400,
+            child: Consumer<AppThemeProvider>(
+              builder: (context, themeProvider, child) {
+                return Row(
+                  children: [
+                    Expanded(
+                      child: Divider(
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.25)
+                            : AppColors.darkBlue.withOpacity(0.25),
+                        thickness: 1.5,
+                        endIndent: 10.w,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12.w),
+                      child: Text(
+                        AppLocalizations.of(context)!.translate('or_continue_with') ?? 'Or continue with',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          color: themeProvider.isDarkMode
+                              ? AppColors.darkText.withOpacity(0.6)
+                              : AppColors.darkBlue.withOpacity(0.6),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Divider(
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withOpacity(0.25)
+                            : AppColors.darkBlue.withOpacity(0.25),
+                        thickness: 1.5,
+                        indent: 10.w,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+
+          SizedBox(height: 10.h),
+
+          SlideIn(
+            delay: 500,
+            child: BlocBuilder<AuthCubit, AuthState>(
+              builder: (context, state) {
+                final loading = state is AuthLoading && state.type == 'google';
+                return Consumer<AppThemeProvider>(
+                  builder: (context, themeProvider, child) {
+                    return _buildGoogleSignInButton(context, themeProvider, loading);
+                  },
+                );
+              },
+            ),
+          ),
+
+          SizedBox(height: 25.h),
+
+          AnimatedBuilder(
+            animation: _animationController,
+            builder: (context, child) {
+              final signUpValue = _signUpButtonAnimation.value;
+              final safeSignUpValue = signUpValue.clamp(0.0, 1.0);
+
+              return Transform.translate(
+                offset: Offset(0, 40.h * (1 - safeSignUpValue)),
+                child: Opacity(
+                  opacity: safeSignUpValue,
+                  child: child,
+                ),
+              );
+            },
+            child: Consumer<AppThemeProvider>(
+              builder: (context, themeProvider, child) {
+                return Center(
+                  child: Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8.w,
+                    children: [
+                      Text(
+                        AppLocalizations.of(context)!.translate('already_have_account') ?? "Already have an account?",
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          color: themeProvider.isDarkMode
+                              ? AppColors.darkText.withOpacity(0.8)
+                              : AppColors.darkBlue,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: GestureDetector(
+                          onTap: () {
+                            HapticFeedback.lightImpact();
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const LoginScreen(),
+                              ),
+                            );
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 400),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 16.w,
+                              vertical: 8.h,
+                            ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20.r),
+                              gradient: LinearGradient(
+                                colors: [
+                                  themeProvider.isDarkMode ? Color(0xFF0A1929) : AppColors.primaryColor,
+                                  themeProvider.isDarkMode ? Color(0xFF1E2F3C) : Color(0xFF5A9BC6),
+                                  themeProvider.isDarkMode ? Color(0xFF2A3F54) : AppColors.secondaryColor,
+                                ],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: (themeProvider.isDarkMode
+                                      ? AppColors.darkPrimaryColor.withOpacity(0.4)
+                                      : AppColors.primaryColor.withOpacity(0.4)),
+                                  blurRadius: 12.r,
+                                  offset: const Offset(0, 6),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  AppLocalizations.of(context)!.translate('login') ?? 'Login',
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    letterSpacing: 0.4,
+                                    shadows: [
+                                      Shadow(
+                                        color: Colors.black.withOpacity(0.2),
+                                        blurRadius: 4.r,
+                                        offset: const Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                SizedBox(width: 6.w),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 14.sp,
+                                  color: Colors.white,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+
+          SizedBox(height: _keyboardVisible ? 20.h : 25.h),
+        ],
       ),
     );
   }
@@ -1291,50 +963,37 @@ class _RegisterScreenState extends State<RegisterScreen>
                         }
                       }
                     },
-                    child: SingleChildScrollView(
-                      controller: _scrollController,
-                      physics: const ClampingScrollPhysics(),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: 1.sh,
-                        ),
-                        child: IntrinsicHeight(
-                          child: Stack(
-                            children: [
-                              if (!_keyboardVisible)
-                                Positioned.fill(
-                                  child: AnimatedBuilder(
-                                    animation: _animationController,
-                                    builder: (context, child) {
-                                      return Opacity(
-                                        opacity: _backgroundFadeAnimation.value,
-                                        child: CustomPaint(
-                                          painter: ParticlePainter(
-                                            animationValue: _animationController.value,
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                ),
-
-                              Column(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return SingleChildScrollView(
+                          controller: _scrollController,
+                          physics: _keyboardVisible
+                              ? const ClampingScrollPhysics()
+                              : const NeverScrollableScrollPhysics(),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: IntrinsicHeight(
+                              child: Column(
                                 children: [
                                   SizedBox(height: 20.h),
                                   _buildHeader(context),
 
+                                  // Spacer to push form to bottom when no keyboard
                                   if (!_keyboardVisible)
                                     Expanded(
                                       child: SizedBox(),
                                     ),
 
+                                  // Form at the bottom
                                   _buildRegisterForm(context),
                                 ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),

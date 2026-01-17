@@ -42,40 +42,38 @@ class _LoginScreenState extends State<LoginScreen>
   late Animation<double> _backgroundFadeAnimation;
   late Animation<double> _signUpButtonAnimation;
   bool _keyboardVisible = false;
-  double _logoSize = 120.0.sp; // Reduced logo size
+  double _logoSize = 120.0.sp;
   bool _isPasswordFocused = false;
   bool _isEmailFocused = false;
   Color _emailIconColor = Colors.grey;
   Color _passwordIconColor = Colors.grey;
-  final double _maxLogoSize = 140.0.sp; // Reduced max size
-  final double _minLogoSize = 100.0.sp; // Reduced min size
+  final double _maxLogoSize = 140.0.sp;
+  final double _minLogoSize = 100.0.sp;
   final ValueNotifier<bool> _formValidNotifier = ValueNotifier<bool>(false);
   bool _showValidationErrors = false;
   bool _showForm = false;
   bool _hasSubmitted = false;
   final ScrollController _scrollController = ScrollController();
-  final GlobalKey _formKey = GlobalKey();
+  final GlobalKey _formContentKey = GlobalKey();
   double _keyboardPadding = 0.0;
   late Animation<double> _logoGlowAnimation;
   double _scrollOffset = 0.0;
-  bool _isScrollingToField = false;
+  late double _screenHeight;
+  late double _screenWidth;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
 
-    // Initialize animation controller
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
 
-    // Initialize animations
-    _initializeAnimations(); // Moved this up before _loadSavedEmail
-
+    _initializeAnimations();
     _loadSavedEmail();
-    // Start animation after a small delay
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _startEntryAnimation();
     });
@@ -83,9 +81,15 @@ class _LoginScreenState extends State<LoginScreen>
     _emailFocusNode.addListener(_onEmailFocusChange);
     _passwordFocusNode.addListener(_onPasswordFocusChange);
 
-    // Listen to text changes to update button state
     emailController.addListener(_updateButtonState);
     passwordController.addListener(_updateButtonState);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _screenHeight = 1.sh;
+    _screenWidth = 1.sw;
   }
 
   void _initializeAnimations() {
@@ -103,7 +107,6 @@ class _LoginScreenState extends State<LoginScreen>
       ),
     );
 
-    // Logo glow animation
     _logoGlowAnimation = TweenSequence<double>([
       TweenSequenceItem(
         tween: Tween<double>(begin: 0.0, end: 1.0),
@@ -120,7 +123,6 @@ class _LoginScreenState extends State<LoginScreen>
       ),
     );
 
-    // Form slides up from bottom of screen (100% height to 0%)
     _formSlideAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _animationController,
@@ -135,32 +137,12 @@ class _LoginScreenState extends State<LoginScreen>
       ),
     );
 
-    // Sign-up button animation starts slightly after form begins
     _signUpButtonAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _animationController,
         curve: const Interval(0.4, 1.0, curve: Curves.easeIn),
       ),
     );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Check initial keyboard state using ScreenUtil
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Calculate keyboard visibility using viewInsets
-      final viewInsets = MediaQuery.of(context).viewInsets;
-      final keyboardVisible = viewInsets.bottom > 100;
-      if (_keyboardVisible != keyboardVisible) {
-        setState(() {
-          _keyboardVisible = keyboardVisible;
-          // Adjust logo size when keyboard appears
-          _logoSize = _keyboardVisible ? _minLogoSize : _maxLogoSize;
-          _keyboardPadding = _keyboardVisible ? viewInsets.bottom : 0.0;
-        });
-      }
-    });
   }
 
   @override
@@ -181,101 +163,16 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void didChangeMetrics() {
     super.didChangeMetrics();
-    // Track keyboard visibility
-    final viewInsets = MediaQuery.of(context).viewInsets;
-    final keyboardVisible = viewInsets.bottom > 100;
+    final bottomInset = WidgetsBinding.instance.window.viewInsets.bottom;
+    final keyboardVisible = bottomInset > 100;
 
     if (_keyboardVisible != keyboardVisible) {
       setState(() {
         _keyboardVisible = keyboardVisible;
-        // Adjust logo size when keyboard appears/disappears
         _logoSize = _keyboardVisible ? _minLogoSize : _maxLogoSize;
-        _keyboardPadding = _keyboardVisible ? viewInsets.bottom : 0.0;
+        _keyboardPadding = _keyboardVisible ? bottomInset : 0.0;
       });
-
-      // When keyboard appears, calculate scroll offset
-      if (_keyboardVisible) {
-        _calculateAndScrollToPosition();
-      } else {
-        // When keyboard disappears, scroll back to top
-        _scrollToTop();
-      }
     }
-  }
-
-  void _calculateAndScrollToPosition() {
-    if (_isScrollingToField) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_keyboardVisible) return;
-
-      final screenHeight = MediaQuery.of(context).size.height;
-      final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
-      final availableHeight = screenHeight - keyboardHeight;
-
-      // Calculate how much we need to scroll
-      // We want to make sure the form is fully visible
-      final formTopPosition = screenHeight * 0.35; // Approximate form position
-      final requiredScroll = formTopPosition - (availableHeight * 0.6);
-
-      if (requiredScroll > 0) {
-        _isScrollingToField = true;
-        _scrollController.animateTo(
-          requiredScroll,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        ).then((_) {
-          _isScrollingToField = false;
-        });
-      }
-    });
-  }
-
-  void _scrollToTop() {
-    if (_isScrollingToField) return;
-
-    _isScrollingToField = true;
-    _scrollController.animateTo(
-      0,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    ).then((_) {
-      _isScrollingToField = false;
-    });
-  }
-
-  void _scrollToField(FocusNode focusNode) {
-    if (_isScrollingToField) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !focusNode.hasFocus) return;
-
-      final screenHeight = MediaQuery.of(context).size.height;
-      final keyboardHeight = MediaQuery.of(context).viewInsets.bottom;
-      final availableHeight = screenHeight - keyboardHeight;
-
-      // Calculate scroll position based on which field is focused
-      double requiredScroll = 0;
-
-      if (focusNode == _emailFocusNode) {
-        // For email field, scroll less
-        requiredScroll = screenHeight * 0.15;
-      } else if (focusNode == _passwordFocusNode) {
-        // For password field, scroll a bit more
-        requiredScroll = screenHeight * 0.2;
-      }
-
-      if (requiredScroll > 0 && requiredScroll > _scrollController.offset) {
-        _isScrollingToField = true;
-        _scrollController.animateTo(
-          requiredScroll,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        ).then((_) {
-          _isScrollingToField = false;
-        });
-      }
-    });
   }
 
   void _onEmailFocusChange() {
@@ -283,10 +180,6 @@ class _LoginScreenState extends State<LoginScreen>
       _isEmailFocused = _emailFocusNode.hasFocus;
       _emailIconColor = _isEmailFocused ? AppColors.primaryColor : Colors.grey;
     });
-
-    if (_emailFocusNode.hasFocus) {
-      _scrollToField(_emailFocusNode);
-    }
   }
 
   void _onPasswordFocusChange() {
@@ -294,10 +187,6 @@ class _LoginScreenState extends State<LoginScreen>
       _isPasswordFocused = _passwordFocusNode.hasFocus;
       _passwordIconColor = _isPasswordFocused ? AppColors.primaryColor : Colors.grey;
     });
-
-    if (_passwordFocusNode.hasFocus) {
-      _scrollToField(_passwordFocusNode);
-    }
   }
 
   void _updateButtonState() {
@@ -365,7 +254,6 @@ class _LoginScreenState extends State<LoginScreen>
                 opacity: safeHeaderOpacity,
                 child: Column(
                   children: [
-                    // Floating controls at top
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 10.h),
                       child: Row(
@@ -383,7 +271,6 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
 
-                    // Logo with reduced size
                     Transform.translate(
                       offset: Offset(0, -10.h * (1 - headerValue)),
                       child: Consumer<AppThemeProvider>(
@@ -398,7 +285,6 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
 
-                    // Welcome text
                     FadeIn(
                       delay: 600,
                       child: Padding(
@@ -408,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen>
                             Consumer<AppThemeProvider>(
                               builder: (context, themeProvider, child) {
                                 return Text(
-                                  AppLocalizations.of(context)!.translate('welcome_back') ,
+                                  AppLocalizations.of(context)!.translate('welcome_back'),
                                   style: TextStyle(
                                     fontSize: 28.sp,
                                     fontWeight: FontWeight.w800,
@@ -446,8 +332,8 @@ class _LoginScreenState extends State<LoginScreen>
       builder: (context, themeProvider, child) {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 400),
-          width: 45.w, // Slightly smaller
-          height: 45.h, // Slightly smaller
+          width: 45.w,
+          height: 45.h,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(
@@ -519,8 +405,8 @@ class _LoginScreenState extends State<LoginScreen>
 
         return AnimatedContainer(
           duration: const Duration(milliseconds: 400),
-          width: 45.w, // Slightly smaller
-          height: 45.h, // Slightly smaller
+          width: 45.w,
+          height: 45.h,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             gradient: LinearGradient(
@@ -609,8 +495,7 @@ class _LoginScreenState extends State<LoginScreen>
         final safeSlideValue = slideValue.clamp(0.0, 1.0);
         final safeOpacityValue = opacityValue.clamp(0.0, 1.0);
 
-        // Calculate position: 1.0 means 100% height below (hidden), 0.0 means normal position
-        final translateY = 1.sh * safeSlideValue;
+        final translateY = _screenHeight * safeSlideValue;
 
         return Transform.translate(
           offset: Offset(0, translateY),
@@ -623,6 +508,7 @@ class _LoginScreenState extends State<LoginScreen>
       child: Consumer<AppThemeProvider>(
         builder: (context, themeProvider, child) {
           return Container(
+            key: _formContentKey,
             decoration: BoxDecoration(
               color: themeProvider.isDarkMode
                   ? AppColors.darkSurface
@@ -640,22 +526,20 @@ class _LoginScreenState extends State<LoginScreen>
                   spreadRadius: -15,
                 ),
                 BoxShadow(
-                  color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                  color: (themeProvider.isDarkMode
+                      ? AppColors.darkPrimaryColor
+                      : AppColors.primaryColor)
                       .withOpacity(themeProvider.isDarkMode ? 0.1 : 0.08),
                   blurRadius: 30.r,
                   spreadRadius: 2.r,
                 ),
               ],
             ),
-            constraints: BoxConstraints(
-              maxHeight: 0.65.sh,
-              minHeight: 0.58.sh,
-            ),
             padding: EdgeInsets.only(
               left: 24.w,
               right: 24.w,
               top: 28.h,
-              bottom: 28.h + _keyboardPadding,
+              bottom: 28.h + (_keyboardVisible ? 20.h : 0),
             ),
             child: _buildFormContent(context, themeProvider),
           );
@@ -667,9 +551,10 @@ class _LoginScreenState extends State<LoginScreen>
   Widget _buildFormContent(BuildContext context, AppThemeProvider themeProvider) {
     return Form(
       key: formKey,
-      autovalidateMode: _hasSubmitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
+      autovalidateMode: _hasSubmitted
+          ? AutovalidateMode.onUserInteraction
+          : AutovalidateMode.disabled,
       child: Column(
-        key: _formKey,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -685,10 +570,12 @@ class _LoginScreenState extends State<LoginScreen>
                 validator: (value) {
                   if (!_hasSubmitted) return null;
                   if (value == null || value.isEmpty) {
-                    return AppLocalizations.of(context)!.translate('email_required') ?? 'Email is required';
+                    return AppLocalizations.of(context)!.translate('email_required') ??
+                        'Email is required';
                   }
                   if (!RegExp(r'^[^@]+@[^@]+\.[^@]+').hasMatch(value)) {
-                    return AppLocalizations.of(context)!.translate('invalid_email_format') ?? 'Invalid email format';
+                    return AppLocalizations.of(context)!.translate('invalid_email_format') ??
+                        'Invalid email format';
                   }
                   return null;
                 },
@@ -708,17 +595,17 @@ class _LoginScreenState extends State<LoginScreen>
             child: Focus(
               focusNode: _passwordFocusNode,
               child: CustomTextField(
-                label: AppLocalizations.of(context)!.translate('password') ,
+                label: AppLocalizations.of(context)!.translate('password')!,
                 prefixIcon: Icons.lock_outline,
                 obscureText: _obscurePassword,
                 controller: passwordController,
                 validator: (value) {
                   if (!_hasSubmitted) return null;
                   if (value == null || value.isEmpty) {
-                    return AppLocalizations.of(context)!.translate('password_required') ;
+                    return AppLocalizations.of(context)!.translate('password_required')!;
                   }
                   if (value.length < 6) {
-                    return AppLocalizations.of(context)!.translate('password_min_length') ;
+                    return AppLocalizations.of(context)!.translate('password_min_length')!;
                   }
                   return null;
                 },
@@ -731,7 +618,9 @@ class _LoginScreenState extends State<LoginScreen>
                   icon: Consumer<AppThemeProvider>(
                     builder: (context, themeProvider, child) {
                       return Icon(
-                        _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                        _obscurePassword
+                            ? Icons.visibility_off
+                            : Icons.visibility,
                         color: themeProvider.isDarkMode
                             ? AppColors.darkText.withOpacity(0.6)
                             : AppColors.darkBlue.withOpacity(0.6),
@@ -749,7 +638,7 @@ class _LoginScreenState extends State<LoginScreen>
             ),
           ),
 
-          SizedBox(height:30.h),
+          SizedBox(height: 30.h),
 
           SlideIn(
             delay: 250,
@@ -766,41 +655,39 @@ class _LoginScreenState extends State<LoginScreen>
                       },
                       child: MouseRegion(
                         cursor: SystemMouseCursors.click,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          padding: EdgeInsets.all(6.r),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12.r),
-                            color: rememberMe
-                                ? (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
-                                .withOpacity(0.15)
-                                : Colors.transparent,
-                            border: Border.all(
-                              color: rememberMe
-                                  ? (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
-                                  : (themeProvider.isDarkMode
-                                  ? AppColors.darkText.withOpacity(0.3)
-                                  : AppColors.darkBlue.withOpacity(0.3)),
-                              width: 1.5.r,
-                            ),
-                          ),
+                        child: Container(
+                          padding: EdgeInsets.all(8.r),
                           child: Row(
                             children: [
                               AnimatedContainer(
-                                duration: const Duration(milliseconds: 300),
+                                duration: const Duration(milliseconds: 200),
                                 width: 20.w,
                                 height: 20.h,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(6.r),
+                                  borderRadius: BorderRadius.circular(4.r),
                                   color: rememberMe
-                                      ? (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                                      ? (themeProvider.isDarkMode
+                                      ? AppColors.darkPrimaryColor
+                                      : AppColors.primaryColor)
                                       : Colors.transparent,
+                                  border: Border.all(
+                                    color: rememberMe
+                                        ? (themeProvider.isDarkMode
+                                        ? AppColors.darkPrimaryColor
+                                        : AppColors.primaryColor)
+                                        : (themeProvider.isDarkMode
+                                        ? Colors.grey.shade500
+                                        : Colors.grey.shade400),
+                                    width: 2.r,
+                                  ),
                                   boxShadow: rememberMe
                                       ? [
                                     BoxShadow(
-                                      color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
-                                          .withOpacity(0.4),
-                                      blurRadius: 8.r,
+                                      color: (themeProvider.isDarkMode
+                                          ? AppColors.darkPrimaryColor
+                                          : AppColors.primaryColor)
+                                          .withOpacity(0.3),
+                                      blurRadius: 4.r,
                                       offset: const Offset(0, 2),
                                     ),
                                   ]
@@ -808,13 +695,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 ),
                                 child: Center(
                                   child: AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 300),
-                                    transitionBuilder: (child, animation) {
-                                      return ScaleTransition(
-                                        scale: animation,
-                                        child: child,
-                                      );
-                                    },
+                                    duration: const Duration(milliseconds: 200),
                                     child: rememberMe
                                         ? Icon(
                                       Icons.check,
@@ -828,11 +709,17 @@ class _LoginScreenState extends State<LoginScreen>
                               ),
                               SizedBox(width: 8.w),
                               Text(
-                                AppLocalizations.of(context)!.translate('remember_me'),
+                                AppLocalizations.of(context)!.translate('remember_me')!,
                                 style: TextStyle(
                                   fontSize: 13.sp,
                                   color: themeProvider.isDarkMode
-                                      ? AppColors.darkText.withOpacity(0.9)
+                                      ? rememberMe
+                                      ? (themeProvider.isDarkMode
+                                      ? AppColors.darkPrimaryColor
+                                      : AppColors.primaryColor)
+                                      : AppColors.darkText.withOpacity(0.9)
+                                      : rememberMe
+                                      ? AppColors.primaryColor
                                       : AppColors.darkBlue.withOpacity(0.9),
                                   fontWeight: rememberMe ? FontWeight.w700 : FontWeight.w500,
                                 ),
@@ -857,28 +744,38 @@ class _LoginScreenState extends State<LoginScreen>
                       );
                     },
                     child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                      padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12.r),
                         gradient: LinearGradient(
                           colors: [
-                            (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                            (themeProvider.isDarkMode
+                                ? AppColors.darkPrimaryColor
+                                : AppColors.primaryColor)
                                 .withOpacity(0.1),
-                            (themeProvider.isDarkMode ? AppColors.darkSecondaryColor : AppColors.secondaryColor)
+                            (themeProvider.isDarkMode
+                                ? AppColors.darkSecondaryColor
+                                : AppColors.secondaryColor)
                                 .withOpacity(0.1),
                           ],
                         ),
                         border: Border.all(
-                          color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                          color: (themeProvider.isDarkMode
+                              ? AppColors.darkPrimaryColor
+                              : AppColors.primaryColor)
                               .withOpacity(0.2),
                           width: 1.r,
                         ),
                       ),
                       child: Text(
-                        AppLocalizations.of(context)!.translate('forget_password') ?? 'Forgot Password?',
+                        AppLocalizations.of(context)!.translate('forget_password') ??
+                            'Forgot Password?',
                         style: TextStyle(
                           fontSize: 13.sp,
-                          color: themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor,
+                          color: themeProvider.isDarkMode
+                              ? AppColors.darkPrimaryColor
+                              : AppColors.primaryColor,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.3,
                         ),
@@ -903,7 +800,9 @@ class _LoginScreenState extends State<LoginScreen>
                     final bool canSubmit = isFormValid && !loading;
 
                     return MouseRegion(
-                      cursor: canSubmit ? SystemMouseCursors.click : SystemMouseCursors.basic,
+                      cursor: canSubmit
+                          ? SystemMouseCursors.click
+                          : SystemMouseCursors.basic,
                       child: GestureDetector(
                         onTap: canSubmit
                             ? () {
@@ -935,9 +834,15 @@ class _LoginScreenState extends State<LoginScreen>
                               ]
                                   : canSubmit
                                   ? [
-                                themeProvider.isDarkMode ? Color(0xFF0A1929) : AppColors.primaryColor,
-                                themeProvider.isDarkMode ? AppColors.darkBackground : Color(0xFF5A9BC6),
-                                themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.secondaryColor,
+                                themeProvider.isDarkMode
+                                    ? Color(0xFF0A1929)
+                                    : AppColors.primaryColor,
+                                themeProvider.isDarkMode
+                                    ? Color(0xFF1E2F3C)
+                                    : Color(0xFF5A9BC6),
+                                themeProvider.isDarkMode
+                                    ? Color(0xFF2A3F54)
+                                    : AppColors.secondaryColor,
                               ]
                                   : [
                                 Colors.grey.shade300,
@@ -945,68 +850,68 @@ class _LoginScreenState extends State<LoginScreen>
                               ],
                               begin: Alignment.centerLeft,
                               end: Alignment.centerRight,
-                              stops: canSubmit ? [0.0, 0.5, 1.0] : null,
                             ),
                             boxShadow: [
                               if (canSubmit && !loading)
                                 BoxShadow(
-                                  color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                                  color: (themeProvider.isDarkMode
+                                      ? AppColors.darkPrimaryColor
+                                      : AppColors.primaryColor)
                                       .withOpacity(0.5),
-                                  blurRadius: 20.r,
-                                  offset: const Offset(0, 10),
-                                  spreadRadius: 2.r,
+                                  blurRadius: 15.r,
+                                  offset: const Offset(0, 8),
+                                  spreadRadius: 1.r,
                                 ),
                             ],
                           ),
-                          child: Stack(
-                            children: [
-                              if (canSubmit && !loading)
-                                Positioned.fill(
-                                  child: ShimmerOverlay(),
-                                ),
-
-                              Center(
-                                child: loading
-                                    ? SizedBox(
-                                  width: 26.w,
-                                  height: 26.h,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 3.0,
-                                    valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
-                                  ),
-                                )
-                                    : Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      AppLocalizations.of(context)!.translate('login') ?? 'Login',
-                                      style: TextStyle(
-                                        fontSize: 16.sp,
-                                        fontWeight: FontWeight.w800,
-                                        color: canSubmit ? Colors.white : Colors.grey.shade700,
-                                        letterSpacing: 0.8,
-                                        shadows: canSubmit
-                                            ? [
-                                          Shadow(
-                                            color: Colors.black.withOpacity(0.2),
-                                            blurRadius: 4.r,
-                                            offset: const Offset(0, 1),
-                                          ),
-                                        ]
-                                            : [],
-                                      ),
-                                    ),
-                                    SizedBox(width: 10.w),
-                                    Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 20.sp,
-                                      color: canSubmit ? Colors.white : Colors.grey.shade700,
-                                    ),
-                                  ],
-                                ),
+                          child: Center(
+                            child: loading
+                                ? SizedBox(
+                              width: 26.w,
+                              height: 26.h,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 3.0,
+                                valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
-                            ],
+                            )
+                                : Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  AppLocalizations.of(context)!
+                                      .translate('login') ??
+                                      'Login',
+                                  style: TextStyle(
+                                    fontSize: 16.sp,
+                                    fontWeight: FontWeight.w800,
+                                    color: canSubmit
+                                        ? Colors.white
+                                        : Colors.grey.shade700,
+                                    letterSpacing: 0.8,
+                                    shadows: canSubmit
+                                        ? [
+                                      Shadow(
+                                        color: Colors.black
+                                            .withOpacity(0.2),
+                                        blurRadius: 4.r,
+                                        offset:
+                                        const Offset(0, 1),
+                                      ),
+                                    ]
+                                        : [],
+                                  ),
+                                ),
+                                SizedBox(width: 10.w),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 20.sp,
+                                  color: canSubmit
+                                      ? Colors.white
+                                      : Colors.grey.shade700,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -1037,7 +942,8 @@ class _LoginScreenState extends State<LoginScreen>
                     Padding(
                       padding: EdgeInsets.symmetric(horizontal: 12.w),
                       child: Text(
-                        AppLocalizations.of(context)!.translate('or_continue_with') ?? 'Or continue with',
+                        AppLocalizations.of(context)!.translate('or_continue_with') ??
+                            'Or continue with',
                         style: TextStyle(
                           fontSize: 12.sp,
                           color: themeProvider.isDarkMode
@@ -1064,7 +970,6 @@ class _LoginScreenState extends State<LoginScreen>
 
           SizedBox(height: 10.h),
 
-          // Clean Google Sign-In Button
           SlideIn(
             delay: 500,
             child: BlocBuilder<AuthCubit, AuthState>(
@@ -1072,7 +977,8 @@ class _LoginScreenState extends State<LoginScreen>
                 final loading = state is AuthLoading && state.type == 'google';
                 return Consumer<AppThemeProvider>(
                   builder: (context, themeProvider, child) {
-                    return _buildGoogleSignInButton(context, themeProvider, loading);
+                    return _buildGoogleSignInButton(
+                        context, themeProvider, loading);
                   },
                 );
               },
@@ -1103,7 +1009,8 @@ class _LoginScreenState extends State<LoginScreen>
                     spacing: 8.w,
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.translate('dont_have_account') ?? "Don't have an account?",
+                        AppLocalizations.of(context)!.translate('dont_have_account') ??
+                            "Don't have an account?",
                         style: TextStyle(
                           fontSize: 13.sp,
                           color: themeProvider.isDarkMode
@@ -1134,16 +1041,24 @@ class _LoginScreenState extends State<LoginScreen>
                               borderRadius: BorderRadius.circular(20.r),
                               gradient: LinearGradient(
                                 colors: [
-                                  themeProvider.isDarkMode ? Color(0xFF0A1929) : AppColors.primaryColor,
-                                  themeProvider.isDarkMode ? AppColors.darkBackground : Color(0xFF5A9BC6),
-                                  themeProvider.isDarkMode ? AppColors.darkSurface : AppColors.secondaryColor,
+                                  themeProvider.isDarkMode
+                                      ? Color(0xFF0A1929)
+                                      : AppColors.primaryColor,
+                                  themeProvider.isDarkMode
+                                      ? Color(0xFF1E2F3C)
+                                      : Color(0xFF5A9BC6),
+                                  themeProvider.isDarkMode
+                                      ? Color(0xFF2A3F54)
+                                      : AppColors.secondaryColor,
                                 ],
                                 begin: Alignment.centerLeft,
                                 end: Alignment.centerRight,
                               ),
                               boxShadow: [
                                 BoxShadow(
-                                  color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                                  color: (themeProvider.isDarkMode
+                                      ? AppColors.darkPrimaryColor
+                                      : AppColors.primaryColor)
                                       .withOpacity(0.4),
                                   blurRadius: 12.r,
                                   offset: const Offset(0, 6),
@@ -1154,7 +1069,8 @@ class _LoginScreenState extends State<LoginScreen>
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  AppLocalizations.of(context)!.translate('sign_up') ?? 'Sign Up',
+                                  AppLocalizations.of(context)!.translate('sign_up') ??
+                                      'Sign Up',
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w800,
@@ -1187,13 +1103,14 @@ class _LoginScreenState extends State<LoginScreen>
             ),
           ),
 
-          SizedBox(height: 25.h + _keyboardPadding),
+          SizedBox(height: _keyboardVisible ? 20.h : 25.h),
         ],
       ),
     );
   }
 
-  Widget _buildGoogleSignInButton(BuildContext context, AppThemeProvider themeProvider, bool loading) {
+  Widget _buildGoogleSignInButton(
+      BuildContext context, AppThemeProvider themeProvider, bool loading) {
     return Center(
       child: MouseRegion(
         cursor: loading ? SystemMouseCursors.wait : SystemMouseCursors.click,
@@ -1219,7 +1136,9 @@ class _LoginScreenState extends State<LoginScreen>
                 child: CircularProgressIndicator(
                   strokeWidth: 3.0,
                   valueColor: AlwaysStoppedAnimation<Color>(
-                    themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor,
+                    themeProvider.isDarkMode
+                        ? AppColors.darkPrimaryColor
+                        : AppColors.primaryColor,
                   ),
                 ),
               ),
@@ -1265,7 +1184,8 @@ class _LoginScreenState extends State<LoginScreen>
           await _saveEmail();
           _showSuccessDialog(
             context,
-            AppLocalizations.of(context)!.translate('login_success') ?? 'Login successful!',
+            AppLocalizations.of(context)!.translate('login_success') ??
+                'Login successful!',
           );
         } else if (state is AuthUnauthenticated) {
           _isLoadingDialogShowing = false;
@@ -1275,7 +1195,7 @@ class _LoginScreenState extends State<LoginScreen>
       child: PopScope(
         canPop: false,
         child: Scaffold(
-          resizeToAvoidBottomInset: true, // Changed back to true for proper keyboard handling
+          resizeToAvoidBottomInset: true,
           body: Consumer<AppThemeProvider>(
             builder: (context, themeProvider, child) {
               return Container(
@@ -1311,7 +1231,8 @@ class _LoginScreenState extends State<LoginScreen>
                     onKeyEvent: (KeyEvent event) {
                       if (event is KeyDownEvent) {
                         if (event.logicalKey == LogicalKeyboardKey.enter ||
-                            event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+                            event.logicalKey ==
+                                LogicalKeyboardKey.numpadEnter) {
                           if (_emailFocusNode.hasFocus) {
                             _passwordFocusNode.requestFocus();
                           } else if (_passwordFocusNode.hasFocus) {
@@ -1337,49 +1258,24 @@ class _LoginScreenState extends State<LoginScreen>
                         return SingleChildScrollView(
                           controller: _scrollController,
                           physics: _keyboardVisible
-                              ? const ClampingScrollPhysics() // Limit scrolling when keyboard is visible
-                              : const NeverScrollableScrollPhysics(), // Disable scrolling when no keyboard
+                              ? const ClampingScrollPhysics()
+                              : const NeverScrollableScrollPhysics(),
                           child: ConstrainedBox(
                             constraints: BoxConstraints(
                               minHeight: constraints.maxHeight,
                             ),
                             child: IntrinsicHeight(
-                              child: Stack(
+                              child: Column(
                                 children: [
-                                  // Floating particles background
+                                  SizedBox(height: 20.h),
+                                  _buildHeader(context),
+
                                   if (!_keyboardVisible)
-                                    Positioned.fill(
-                                      child: AnimatedBuilder(
-                                        animation: _animationController,
-                                        builder: (context, child) {
-                                          return Opacity(
-                                            opacity: _backgroundFadeAnimation.value,
-                                            child: CustomPaint(
-                                              painter: ParticlePainter(
-                                                animationValue: _animationController.value,
-                                              ),
-                                            ),
-                                          );
-                                        },
-                                      ),
+                                    Expanded(
+                                      child: SizedBox(),
                                     ),
 
-                                  // Main content column
-                                  Column(
-                                    children: [
-                                      SizedBox(height: 20.h), // Add some space at the top
-                                      _buildHeader(context),
-
-                                      // Spacer to push form to bottom when no keyboard
-                                      if (!_keyboardVisible)
-                                        Expanded(
-                                          child: SizedBox(),
-                                        ),
-
-                                      // Form at the bottom
-                                      _buildLoginForm(context),
-                                    ],
-                                  ),
+                                  _buildLoginForm(context),
                                 ],
                               ),
                             ),
@@ -1416,35 +1312,43 @@ class _LoginScreenState extends State<LoginScreen>
         errorLower.contains('user-not-found') ||
         errorLower.contains('the password is invalid') ||
         errorLower.contains('there is no user record')) {
-      return appLocalizations.translate('invalid_credentials') ?? 'Invalid email or password';
+      return appLocalizations.translate('invalid_credentials') ??
+          'Invalid email or password';
     } else if (errorLower.contains('network') ||
         errorLower.contains('socket') ||
         errorLower.contains('timeout') ||
         errorLower.contains('connection') ||
         errorLower.contains('network request failed')) {
-      return appLocalizations.translate('network_error') ?? 'Network error. Please check your connection';
+      return appLocalizations.translate('network_error') ??
+          'Network error. Please check your connection';
     } else if (errorLower.contains('too-many-requests') ||
         errorLower.contains('too many requests') ||
         errorLower.contains('we have blocked all requests')) {
-      return appLocalizations.translate('too_many_attempts') ?? 'Too many attempts. Please try again later';
+      return appLocalizations.translate('too_many_attempts') ??
+          'Too many attempts. Please try again later';
     } else if (errorLower.contains('email-already-in-use') ||
         errorLower.contains('the email address is already in use')) {
-      return appLocalizations.translate('email_already_used') ?? 'Email already in use';
+      return appLocalizations.translate('email_already_used') ??
+          'Email already in use';
     } else if (errorLower.contains('weak-password') ||
         errorLower.contains('password should be at least')) {
-      return appLocalizations.translate('weak_password') ?? 'Password is too weak';
+      return appLocalizations.translate('weak_password') ??
+          'Password is too weak';
     } else if (errorLower.contains('user-disabled') ||
         errorLower.contains('the user account has been disabled')) {
-      return appLocalizations.translate('account_disabled') ?? 'Account has been disabled';
+      return appLocalizations.translate('account_disabled') ??
+          'Account has been disabled';
     } else if (errorLower.contains('verify your email') ||
         errorLower.contains('email not verified') ||
         errorLower.contains('requires verification') ||
         errorLower.contains('email-not-verified')) {
-      return appLocalizations.translate('email_not_verified') ?? 'Please verify your email first';
+      return appLocalizations.translate('email_not_verified') ??
+          'Please verify your email first';
     } else if (errorLower.contains('invalid-email') ||
         errorLower.contains('the email address is badly formatted') ||
         errorLower.contains('malformed email address')) {
-      return appLocalizations.translate('invalid_email_format') ?? 'Invalid email format';
+      return appLocalizations.translate('invalid_email_format') ??
+          'Invalid email format';
     } else if (errorLower.contains('operation-not-allowed') ||
         errorLower.contains('this operation is not allowed')) {
       return appLocalizations.translate('login_error_generic') ?? 'Login failed';
@@ -1452,9 +1356,11 @@ class _LoginScreenState extends State<LoginScreen>
         errorLower.contains('this operation is sensitive')) {
       return appLocalizations.translate('login_error_generic') ?? 'Login failed';
     } else if (errorLower.contains('provider-already-linked')) {
-      return appLocalizations.translate('email_already_used') ?? 'Email already in use';
+      return appLocalizations.translate('email_already_used') ??
+          'Email already in use';
     } else if (errorLower.contains('credential-already-in-use')) {
-      return appLocalizations.translate('email_already_used') ?? 'Email already in use';
+      return appLocalizations.translate('email_already_used') ??
+          'Email already in use';
     } else {
       return appLocalizations.translate('login_error_generic') ?? 'Login failed';
     }
@@ -1469,7 +1375,8 @@ class _LoginScreenState extends State<LoginScreen>
       context: context,
       dialogType: DialogType.info,
       animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('email_verification') ?? 'Email Verification',
+      title: AppLocalizations.of(context)!.translate('email_verification') ??
+          'Email Verification',
       desc: userFriendlyMessage,
       btnOkText: AppLocalizations.of(context)!.translate('ok') ?? 'OK',
       btnOkOnPress: () {},
@@ -1482,8 +1389,10 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _showErrorDialog(BuildContext context, String message) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final themeProvider =
+    Provider.of<AppThemeProvider>(context, listen: false);
+    final textColor =
+    themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
 
     _currentDialog = AwesomeDialog(
       context: context,
@@ -1506,8 +1415,10 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   void _showSuccessDialog(BuildContext context, String message) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final textColor = themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
+    final themeProvider =
+    Provider.of<AppThemeProvider>(context, listen: false);
+    final textColor =
+    themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue;
 
     _currentDialog = AwesomeDialog(
       context: context,
@@ -1540,7 +1451,6 @@ class _LoginScreenState extends State<LoginScreen>
   }
 }
 
-// Premium Logo Container with Enhanced Effects
 class PremiumLogoContainer extends StatelessWidget {
   final bool isKeyboardVisible;
   final double logoSize;
@@ -1557,13 +1467,11 @@ class PremiumLogoContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Adjust size based on keyboard visibility
     final displayLogoSize = isKeyboardVisible ? logoSize * 0.9 : logoSize;
 
     return Stack(
       alignment: Alignment.center,
       children: [
-        // Outer glowing ring
         AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           width: displayLogoSize * 1.1,
@@ -1572,7 +1480,9 @@ class PremiumLogoContainer extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: RadialGradient(
               colors: [
-                (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                (themeProvider.isDarkMode
+                    ? AppColors.darkPrimaryColor
+                    : AppColors.primaryColor)
                     .withOpacity(0.2 * glowIntensity),
                 Colors.transparent,
               ],
@@ -1581,7 +1491,6 @@ class PremiumLogoContainer extends StatelessWidget {
           ),
         ),
 
-        // Main logo container
         AnimatedContainer(
           duration: const Duration(milliseconds: 500),
           width: displayLogoSize,
@@ -1590,30 +1499,33 @@ class PremiumLogoContainer extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: LinearGradient(
               colors: [
-                (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                (themeProvider.isDarkMode
+                    ? AppColors.darkPrimaryColor
+                    : AppColors.primaryColor)
                     .withOpacity(0.6),
-                (themeProvider.isDarkMode ? AppColors.darkSecondaryColor : AppColors.secondaryColor)
+                (themeProvider.isDarkMode
+                    ? AppColors.darkSecondaryColor
+                    : AppColors.secondaryColor)
                     .withOpacity(0.6),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             boxShadow: [
-              // Outer shadow with glow
               BoxShadow(
-                color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                color: (themeProvider.isDarkMode
+                    ? AppColors.darkPrimaryColor
+                    : AppColors.primaryColor)
                     .withOpacity(0.3),
                 blurRadius: 30.r,
                 spreadRadius: 3.r,
               ),
-              // Inner shadow for depth
               BoxShadow(
                 color: Colors.black.withOpacity(0.3),
                 blurRadius: 15.r,
                 spreadRadius: -8.r,
                 offset: const Offset(3, 3),
               ),
-              // Top light reflection
               BoxShadow(
                 color: Colors.white.withOpacity(0.1),
                 blurRadius: 10.r,
@@ -1628,7 +1540,8 @@ class PremiumLogoContainer extends StatelessWidget {
               height: displayLogoSize * 0.9,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
+                color:
+                themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
                 gradient: themeProvider.isDarkMode
                     ? LinearGradient(
                   colors: [
@@ -1660,7 +1573,9 @@ class PremiumLogoContainer extends StatelessWidget {
                   ),
                 ],
                 border: Border.all(
-                  color: (themeProvider.isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                  color: (themeProvider.isDarkMode
+                      ? AppColors.darkPrimaryColor
+                      : AppColors.primaryColor)
                       .withOpacity(0.2),
                   width: 2.r,
                 ),
@@ -1688,7 +1603,6 @@ class PremiumLogoContainer extends StatelessWidget {
   }
 }
 
-// Particle Background Painter
 class ParticlePainter extends CustomPainter {
   final double animationValue;
 
@@ -1700,11 +1614,10 @@ class ParticlePainter extends CustomPainter {
       ..color = Colors.white.withOpacity(0.05)
       ..style = PaintingStyle.fill;
 
-    // Draw particles
-    for (int i = 0; i < 15; i++) { // Reduced number of particles
+    for (int i = 0; i < 15; i++) {
       final x = (size.width * 0.3 + i * 50 + animationValue * 100) % size.width;
       final y = (size.height * 0.2 + i * 40 + animationValue * 80) % size.height;
-      final radius = 0.8 + (i % 2).toDouble(); // Smaller radius
+      final radius = 0.8 + (i % 2).toDouble();
 
       canvas.drawCircle(Offset(x, y), radius, paint);
     }
@@ -1714,7 +1627,6 @@ class ParticlePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
 
-// Helper Animation Widgets
 class GradientText extends StatelessWidget {
   final String text;
   final double fontSize;
@@ -1816,7 +1728,8 @@ class SlideIn extends StatelessWidget {
   final Widget child;
   final int delay;
 
-  const SlideIn({Key? key, required this.child, this.delay = 0}) : super(key: key);
+  const SlideIn({Key? key, required this.child, this.delay = 0})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -1827,7 +1740,7 @@ class SlideIn extends StatelessWidget {
       builder: (context, value, child) {
         final safeValue = value.clamp(0.0, 1.0);
         return Transform.translate(
-          offset: Offset(0, 20.h * (1 - value)), // Reduced offset
+          offset: Offset(0, 20.h * (1 - value)),
           child: Opacity(
             opacity: safeValue,
             child: child,
@@ -1843,7 +1756,8 @@ class SlideInRow extends StatelessWidget {
   final Widget child;
   final int delay;
 
-  const SlideInRow({Key? key, required this.child, this.delay = 0}) : super(key: key);
+  const SlideInRow({Key? key, required this.child, this.delay = 0})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -1854,7 +1768,7 @@ class SlideInRow extends StatelessWidget {
       builder: (context, value, child) {
         final safeValue = value.clamp(0.0, 1.0);
         return Transform.translate(
-          offset: Offset(30.w * (1 - value), 0), // Reduced offset
+          offset: Offset(30.w * (1 - value), 0),
           child: Opacity(
             opacity: safeValue,
             child: child,
@@ -1870,7 +1784,8 @@ class FadeIn extends StatelessWidget {
   final Widget child;
   final int delay;
 
-  const FadeIn({Key? key, required this.child, this.delay = 0}) : super(key: key);
+  const FadeIn({Key? key, required this.child, this.delay = 0})
+      : super(key: key);
 
   @override
   Widget build(BuildContext context) {

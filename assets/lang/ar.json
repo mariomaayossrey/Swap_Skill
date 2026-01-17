@@ -6,7 +6,7 @@
         "welcome_to_app": "أهلاً بيك في Swap Skill!",
         "welcome_user": "أهلاً يا {{name}}!",
         "test_button": "جرّب الترجمة",
-
+        "signUp": "أنشئ حسابًا للتواصل معنا",
         "settings": "الإعدادات",
         "edit_profile": "تحديث الملف الشخصى",
         "save_changes": "حفظ ",
@@ -135,12 +135,15 @@
         "profile_updated_success": "ملفك اتحدث بنجاح",
         "welcome_back": "مرحباً",
 
+        "am": "ص",
+        "pm": "م",
+
         "preparing_experience": "بنجهّز تجربتك",
         "try_again": "حاول ثانية",
         "get_help": "مساعدة",
         "error_title": "فيه مشكلة!",
         "discover_message": "رحلتك مستمرة… اكتشف مهارات جديدة واتعرف على ناس!",
-        "your_progress": "تقدمك",
+        "your_information": "معلوماتك",
         "skills_learned": "المهارات اللي اتعلمتها",
         "connections": "اتصالاتك",
         "skills_want_to_learn": "المهارات اللي نفسك تتعلمها",
@@ -473,7 +476,15 @@
         "bio_hint": "أخبرنا عن نفسك...",
         "invalid_skill": "مهارة غير صالحة",
         "please_select_from_suggestions": "الرجاء الاختيار من بين الاقتراحات",
-        "skill_already_added": "تمت إضافة المهارة بالفعل"
+        "skill_already_added": "تمت إضافة المهارة بالفعل",
+
+                        "good_morning": "صباح الخير",
+                        "good_afternoon": "مساء الخير",
+                        "good_evening": "مساء الخير",
+
+                        "motivation_1": "ابدأ يومك بابتسامة وطاقة عالية!",
+                        "motivation_2": "كل يوم جديد هو فرصة جديدة للتألق!",
+                        "motivation_3": "اجعل اليوم رائعًا لدرجة أن الأمس يشعر بالغيرة!"
 
 
 

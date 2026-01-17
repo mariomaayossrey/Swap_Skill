@@ -469,7 +469,7 @@ class FriendRequestsScreen extends StatelessWidget {
                             _buildEnhancedProfileImage(
                               context: context,
                               user: user,
-                              size: 65.w,
+                              size: 50.w,
                               hasGlow: isCardHovered,
                             ),
                             SizedBox(width: 22.w),
@@ -576,16 +576,6 @@ class FriendRequestsScreen extends StatelessWidget {
                           ],
                         ),
                         SizedBox(height: 28.h),
-
-                        // Skills Preview
-                        _buildEnhancedSkillsPreview(
-                          context,
-                          _getSkillsList(user.skillsList),
-                          isDarkMode,
-                        ),
-
-                        SizedBox(height: 28.h),
-
                         // Action Buttons
                         Column(
                           children: [
@@ -617,9 +607,8 @@ class FriendRequestsScreen extends StatelessWidget {
                                     context: context,
                                     textKey: 'decline',
                                     icon: Icons.close_rounded,
-                                    backgroundColor: Colors.transparent,
-                                    textColor: Colors.red,
-                                    isOutlined: true,
+                                    backgroundColor: Colors.red,
+                                    textColor: Colors.white,
                                     onPressed: () async {
                                       await _declineFriendRequest(
                                           context, requestId);
@@ -629,47 +618,6 @@ class FriendRequestsScreen extends StatelessWidget {
                                   ),
                                 ),
                               ],
-                            ),
-                            SizedBox(height: 16.h),
-                            // View Profile Button
-                            _buildPremiumActionButton(
-                              context: context,
-                              textKey: 'view_profile',
-                              icon: Icons.person_outline_rounded,
-                              backgroundColor: isDarkMode
-                                  ? AppColors.darkSurface
-                                  : Colors.grey.shade100,
-                              textColor: isDarkMode
-                                  ? AppColors.darkText
-                                  : AppColors.darkBlue,
-                              isOutlined: false,
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  PageRouteBuilder(
-                                    pageBuilder: (_, __, ___) =>
-                                        UserDetailScreen(user: user),
-                                    transitionsBuilder: (context, animation,
-                                        secondaryAnimation, child) {
-                                      return SlideTransition(
-                                        position: Tween<Offset>(
-                                          begin: const Offset(0, 0.15),
-                                          end: Offset.zero,
-                                        ).animate(CurvedAnimation(
-                                          parent: animation,
-                                          curve: Curves.easeInOutCubic,
-                                        )),
-                                        child: FadeTransition(
-                                          opacity: animation,
-                                          child: child,
-                                        ),
-                                      );
-                                    },
-                                  ),
-                                );
-                              },
-                              isDarkMode: isDarkMode,
-                              isHovered: isCardHovered,
                             ),
                           ],
                         ),

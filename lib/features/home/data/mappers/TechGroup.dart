@@ -1,9 +1,10 @@
 class TechGroup {
+
   final Map<String, String> header;
   final Map<String, String> description;
-  final Map<String, String> skills;
+  final List<String> skills; // Keep as List
 
-  TechGroup( {
+  TechGroup({
     required this.header,
     required this.description,
     required this.skills,
@@ -11,9 +12,9 @@ class TechGroup {
 
   factory TechGroup.fromJson(Map<String, dynamic> json) {
     return TechGroup(
-      header: Map<String, String>.from(json['header']),
-      description: Map<String, String>.from(json['description']),
-      skills: Map<String, String>.from(json['skills']),
+      header: Map<String, String>.from(json['header'] ?? {}),
+      description: Map<String, String>.from(json['description'] ?? {}),
+      skills: List<String>.from(json['skills'] ?? []), // Ensure it's a List
     );
   }
 
@@ -24,7 +25,8 @@ class TechGroup {
   String getDescription(String langCode) {
     return description[langCode] ?? description['en'] ?? '';
   }
-  String getSkills(String langCode) {
-    return skills[langCode] ?? skills['en'] ?? '';
+
+  String getSkillsAsString() {
+    return skills.join(', ');
   }
 }
