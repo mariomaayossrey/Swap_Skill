@@ -4,8 +4,11 @@ import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/screens/login_screen.dart';
-
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:swapskill/BottomNavigation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/providers/theme_provider.dart';
+import '../../auth/cubit/auth_cubit.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -15,19 +18,70 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+  bool _navigated = false;
+
   @override
   void initState() {
     super.initState();
-    _navigateToLogin();
+    _handleStartup();
   }
 
-  void _navigateToLogin() {
-    Future.delayed(const Duration(seconds: 3), () {
+  Future<void> _handleStartup() async {
+    try {
+      // Keep the splash visible for the same duration as before while checking persisted login flag.
+      final results = await Future.wait([
+        Future.delayed(const Duration(seconds: 3)),
+        _readLoggedInFlag(),
+      ]);
+
+      final bool isLoggedIn = results[1] as bool? ?? false;
+
+      if (!mounted || _navigated) return;
+
+      // If the stored flag says logged in, ask the AuthCubit to refresh current user state
+      if (isLoggedIn) {
+        try {
+          // Call getCurrentUser but don't block indefinitely
+          await context.read<AuthCubit>().getCurrentUser().timeout(const Duration(seconds: 5));
+        } catch (_) {
+          // ignore timeout or errors — fallback handled below
+        }
+      }
+
+      _navigated = true;
+
+      if (isLoggedIn) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const BottomNavigation(initialIndex: 0)),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+        );
+      }
+    } catch (e) {
+      // On error, fallback to the Login screen.
+      if (!mounted || _navigated) return;
+      _navigated = true;
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const LoginScreen()),
       );
-    });
+    }
+  }
+
+  Future<bool?> _readLoggedInFlag() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      // return null if key not present to allow fallback behavior
+      if (!prefs.containsKey('isLoggedIn')) return false;
+      return prefs.getBool('isLoggedIn');
+    } catch (e) {
+      print('Failed to read isLoggedIn from prefs: $e');
+      return false;
+    }
   }
 
   @override
@@ -41,15 +95,15 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-            colors: [AppColors.darkSurface, AppColors.darkBackground],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          )
+                  colors: [AppColors.darkSurface, AppColors.darkBackground],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
               : const LinearGradient(
-            colors: [AppColors.primaryColor, AppColors.secondaryColor],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
         ),
         child: SafeArea(
           child: Center(
@@ -90,7 +144,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   AppLocalizations.of(context)!.translate('tagline'),
                   style: TextStyle(
                     fontSize: 14,
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withOpacity(0.8) : AppColors.white,
+                    color: themeProvider.isDarkMode ? AppColors.darkText.withAlpha((0.8 * 255).round()) : AppColors.white,
                     fontWeight: FontWeight.w500,
                     fontFamily: 'Cursive',
                   ),

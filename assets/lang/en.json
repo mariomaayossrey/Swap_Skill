@@ -132,7 +132,12 @@
     "get_help": "Get Help",
     "error_title": "Oops! Something Went Wrong",
     "discover_message": "Your learning journey continues. Discover new skills and connect with amazing people today!",
-    "your_progress": "Your Progress",
+    "your_information": "Your Information",
+
+
+    "am": "AM",
+    "pm": "PM",
+
     "skills_learned": "Skills Learned",
     "connections": "Connections",
     "skills_want_to_learn": "Skills Want to Learn",
@@ -448,7 +453,22 @@
     "add_first_skill": "Add your first skill to get started",
     "invalid_skill": "Invalid Skill",
     "please_select_from_suggestions": "Please select a skill from the suggestions list",
-    "skill_already_added":"Skill already added"
+    "skill_already_added":"Skill already added",
+
+
+
+
+            "good_morning": "Good morning",
+            "good_afternoon": "Good afternoon",
+            "good_evening": "Good evening",
+
+
+            "motivation_1": "Start your day with a smile and great energy!",
+            "motivation_2": "Every new day is a new opportunity to shine!",
+            "motivation_3": "Make today so awesome that yesterday gets jealous!"
+
+
+
 
 
 }
