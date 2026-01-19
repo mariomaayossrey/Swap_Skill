@@ -153,7 +153,7 @@ class _HomeHeaderState extends State<HomeHeader> with SingleTickerProviderStateM
                               maxHeight: 80.w,
                             ),
                             child: Image.asset(
-                              'assets/images/SwapSkill_Logo.png',
+                              'assets/images/SwapSkill_Logo-removebg-preview.png',
                               fit: BoxFit.contain,
                             ),
                           ),
