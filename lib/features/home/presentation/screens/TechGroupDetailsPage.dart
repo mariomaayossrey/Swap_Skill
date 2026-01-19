@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../../../core/constants/colors.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../data/mappers/TechGroup.dart';
 
@@ -30,11 +31,10 @@ class TechGroupDetailsPage extends StatelessWidget {
           backgroundColor: Colors.transparent,
           flexibleSpace: Container(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: isDarkMode
-                    ? [Colors.blueGrey.shade900, Colors.black]
-                    : [Colors.blue, Colors.indigo],
-              ),
+                color: isDarkMode
+                    ? AppColors.darkText.withOpacity(0.15)
+                    : AppColors.primaryColor,
+
             ),
           ),
           title: Text(
@@ -69,9 +69,9 @@ class TechGroupDetailsPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
-                      blurRadius: 12,
-                      offset: const Offset(0, 6),
+                      color: Colors.black,
+                      blurRadius: 10,
+                      offset: const Offset(0, 1),
                     ),
                   ],
                 ),
@@ -88,7 +88,6 @@ class TechGroupDetailsPage extends StatelessWidget {
 
               SizedBox(height: 28.h),
 
-              /// Skills Section
               if (techGroup.skills.isNotEmpty) ...[
                 Text(
                   isArabic ? "المهارات والتقنيات" : "Skills & Technologies",
@@ -113,10 +112,10 @@ class TechGroupDetailsPage extends StatelessWidget {
                         gradient: LinearGradient(
                           colors: isDarkMode
                               ? [
-                            Colors.blueGrey.shade700,
-                            Colors.blueGrey.shade900
+                            AppColors.primaryColor,
+                            AppColors.secondaryColor
                           ]
-                              : [Colors.blue, Colors.indigo],
+                              : [AppColors.primaryColor, AppColors.secondaryColor],
                         ),
                         borderRadius: BorderRadius.circular(22),
                         boxShadow: [
