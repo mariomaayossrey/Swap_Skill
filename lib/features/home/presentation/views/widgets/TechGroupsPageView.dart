@@ -83,92 +83,94 @@ class _TechGroupsPageViewState extends State<TechGroupsPageView> {
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: widget.isDarkMode
-              ? [
-            AppColors.darkPrimaryColor,
-            AppColors.darkSecondaryColor,
-          ]
-              : [
-            AppColors.primaryColor,
-            AppColors.secondaryColor,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+      child: PhysicalModel(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(24.r),
-        boxShadow: [
-          BoxShadow(
-            color: (widget.isDarkMode
-                ? AppColors.darkPrimaryColor
-                : AppColors.primaryColor)
-                .withOpacity(0.3),
-            blurRadius: 15.r,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          // Decorative shapes
-          Positioned(
-            right: -20.w,
-            top: -20.w,
-            child: Container(
-              width: 100.w,
-              height: 100.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.1),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -10.w,
-            bottom: -10.w,
-            child: Container(
-              width: 60.w,
-              height: 60.w,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.1),
-              ),
-            ),
-          ),
-          // Content
-          Padding(
-            padding: EdgeInsets.all(24.w),
-            child: Column(
-              crossAxisAlignment: isArabic ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  group.getHeader(langCode),
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                SizedBox(height: 8.h),
-                Text(
-                  group.getDescription(langCode),
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    height: 1.5,
-                    color: Colors.white.withOpacity(0.9),
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
+        clipBehavior: Clip.antiAlias,
+        elevation: 0,
+        shadowColor: (widget.isDarkMode
+            ? AppColors.darkPrimaryColor
+            : AppColors.primaryColor)
+            .withOpacity(0.3),
+        child: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: widget.isDarkMode
+                  ? [
+                AppColors.darkPrimaryColor,
+                AppColors.darkSecondaryColor,
+              ]
+                  : [
+                AppColors.primaryColor,
+                AppColors.secondaryColor,
               ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
           ),
-        ],
+          child: Stack(
+            children: [
+              // Decorative shapes
+              Positioned(
+                right: -20.w,
+                top: -20.w,
+                child: Container(
+                  width: 100.w,
+                  height: 100.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withOpacity(0.1),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: -10.w,
+                bottom: -10.w,
+                child: Container(
+                  width: 60.w,
+                  height: 60.w,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withOpacity(0.1),
+                  ),
+                ),
+              ),
+              // Content
+              Padding(
+                padding: EdgeInsets.all(24.w),
+                child: Column(
+                  crossAxisAlignment:
+                  isArabic ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      group.getHeader(langCode),
+                      style: TextStyle(
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    SizedBox(height: 8.h),
+                    Text(
+                      group.getDescription(langCode),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        height: 1.5,
+                        color: Colors.white.withOpacity(0.9),
+                        fontWeight: FontWeight.w500,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     ).animate().fadeIn(duration: 400.ms).slideX(
       begin: isArabic ? -0.1 : 0.1,

@@ -5,6 +5,7 @@ import 'package:salomon_bottom_bar/salomon_bottom_bar.dart';
 import 'package:swapskill/features/chat/presentation/views/ChatListScreen.dart';
 import 'package:swapskill/features/profile/screens/profile_screen.dart';
 import 'core/constants/colors.dart';
+import 'core/localization/app_localizations.dart';
 import 'core/providers/theme_provider.dart';
 import 'features/explore/screens/explore_screen.dart';
 
@@ -97,28 +98,28 @@ class _BottomNavigationState extends State<BottomNavigation> {
               SalomonBottomBarItem(
                 icon: Icon(Icons.home, size: 24.sp),
                 title: Text(
-                  "Home",
+                  AppLocalizations.of(context)!.translate('home'),
                   style: TextStyle(fontSize: 12.sp),
                 ),
               ),
               SalomonBottomBarItem(
                 icon: Icon(Icons.explore, size: 24.sp),
                 title: Text(
-                  "Explore",
+                  AppLocalizations.of(context)!.translate('explore'),
                   style: TextStyle(fontSize: 12.sp),
                 ),
               ),
               SalomonBottomBarItem(
                 icon: Icon(Icons.chat, size: 24.sp),
                 title: Text(
-                  "Chat",
+                  AppLocalizations.of(context)!.translate('chat'),
                   style: TextStyle(fontSize: 12.sp),
                 ),
               ),
               SalomonBottomBarItem(
                 icon: Icon(Icons.person, size: 24.sp),
                 title: Text(
-                  "Profile",
+                  AppLocalizations.of(context)!.translate('profile'),
                   style: TextStyle(fontSize: 12.sp),
                 ),
               ),
