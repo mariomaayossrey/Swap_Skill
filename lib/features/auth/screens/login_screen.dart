@@ -1590,7 +1590,7 @@ class PremiumLogoContainer extends StatelessWidget {
                     color: Colors.transparent,
                   ),
                   child: Image.asset(
-                    'assets/images/SwapSkill_Logo.png',
+                    'assets/images/SwapSkill_Logo-removebg-preview.png',
                     fit: BoxFit.fitWidth,
                   ),
                 ),
