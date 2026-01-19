@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,7 +7,6 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:swapskill/features/chat/presentation/cubit/chat_state.dart';
-
 import '../../../../../core/providers/theme_provider.dart';
 
 class MessageInputWidget extends StatefulWidget {
@@ -269,19 +267,19 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
                 _buildAttachmentOption(
                   context,
                   icon: Icons.photo_library_rounded,
-                  label: appLocalizations!.translate('gallery'),
+                  label: appLocalizations.translate('gallery'),
                   color: Colors.blue,
                 ),
                 _buildAttachmentOption(
                   context,
                   icon: Icons.camera_alt_rounded,
-                  label: appLocalizations!.translate('camera'),
+                  label: appLocalizations.translate('camera'),
                   color: Colors.green,
                 ),
                 _buildAttachmentOption(
                   context,
                   icon: Icons.attach_file_rounded,
-                  label: appLocalizations!.translate('document'),
+                  label: appLocalizations.translate('document'),
                   color: Colors.orange,
                 ),
               ],
@@ -300,7 +298,7 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
                   side: BorderSide(color: Colors.grey.shade300.withOpacity(0.3)),
                 ),
                 child: Text(
-                  appLocalizations!.translate('cancel'),
+                  appLocalizations.translate('cancel'),
                   style: const TextStyle(fontSize: 16),
                 ),
               ),

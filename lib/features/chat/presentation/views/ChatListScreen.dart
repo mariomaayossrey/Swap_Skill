@@ -124,11 +124,7 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   bool _isLoadingChat = false;
   String? _loadingPersonId;
 
-  // Robustness helpers
-  Timer? _emptyRetryTimer;
-  bool _emptyRetryAttempted = false;
-  List<ChatRoom> _lastNonEmptyRooms = []; // cache to prevent transient empty UI
-  // Track rooms currently being deleted so we can show inline feedback per room
+  // Track rooms currently being deleted
   final Set<String> _deletingRooms = {};
 
   @override
@@ -141,7 +137,6 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   @override
   void didUpdateWidget(covariant ChatListScreenContent oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // If the userId changed, reload chat rooms
     if (oldWidget.userId != widget.userId) {
       try {
         context.read<ChatCubit>().loadChatRooms();
@@ -207,56 +202,58 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
   }
 
   Widget _buildChatListUI(ChatState state) {
-    // Determine what rooms to show
-    List<ChatRoom> roomsToShow = _getRoomsToShow(state);
-
-    // Build the UI based on what we have
-    return _buildMainUI(roomsToShow, state);
-  }
-
-  List<ChatRoom> _getRoomsToShow(ChatState state) {
-    if (state is ChatRoomsLoaded) {
-      if (state.chatRooms.isNotEmpty) {
-        _lastNonEmptyRooms = state.chatRooms;
-        _emptyRetryTimer?.cancel();
-        _emptyRetryAttempted = false;
-        return state.chatRooms;
-      } else {
-        // If server returns empty but we have cached rooms, use them
-        // This prevents flashing empty UI during deletions
-        return _lastNonEmptyRooms.isNotEmpty
-            ? _lastNonEmptyRooms
-            : state.chatRooms;
-      }
-    } else if (state is ChatLoading || state is ChatInitial) {
-      // While loading, show cached rooms if available
-      return _lastNonEmptyRooms;
-    } else if (state is ChatError) {
-      // On error, still show cached rooms if available
-      return _lastNonEmptyRooms;
+    // Handle different states
+    if (state is ChatLoading) {
+      return const ChatListLoadingState();
     }
 
-    return [];
-  }
+    if (state is ChatError) {
+      return ChatErrorState(
+        message: state.message,
+        onRetry: () => context.read<ChatCubit>().loadChatRooms(),
+      );
+    }
 
-  Widget _buildMainUI(List<ChatRoom> roomsToShow, ChatState state) {
-    // Only show loading/error states if we have NO cached rooms
-    if (roomsToShow.isEmpty) {
-      if (state is ChatLoading) {
-        return const ChatListLoadingState();
-      }
+    if (state is ChatRoomsLoaded) {
+      final visibleChats = state.chatRooms.where((chatRoom) {
+        return chatRoom.deletedFor == null ||
+            chatRoom.deletedFor![widget.userId] != true;
+      }).toList();
 
-      if (state is ChatError) {
-        return ChatErrorState(
-          message: state.message,
-          onRetry: () => context.read<ChatCubit>().loadChatRooms(),
+      if (visibleChats.isEmpty) {
+        return WillPopScope(
+          onWillPop: () async => false,
+          child: CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                expandedHeight: 100.h,
+                automaticallyImplyLeading: false,
+                floating: false,
+                pinned: true,
+                flexibleSpace: FlexibleSpaceBar(
+                  collapseMode: CollapseMode.pin,
+                  background: ChatListHeader(
+                    scrollOffset: _scrollOffset,
+                    onShowConnectedPeople: _showAllConnectedPeople,
+                  ),
+                ),
+                backgroundColor: Colors.transparent,
+                elevation: 0,
+              ),
+              SliverFillRemaining(
+                child: ChatListEmptyState(
+                  onExplorePeople: _findMatches,
+                ),
+              ),
+            ],
+          ),
         );
       }
 
-      // Only show empty state if we truly have no chats
       return WillPopScope(
         onWillPop: () async => false,
         child: CustomScrollView(
+          controller: _scrollController,
           slivers: [
             SliverAppBar(
               expandedHeight: 100.h,
@@ -273,129 +270,97 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
               backgroundColor: Colors.transparent,
               elevation: 0,
             ),
-            SliverFillRemaining(
-              child: ChatListEmptyState(
-                onExplorePeople: _findMatches,
-              ),
-            ),
+            _buildChatList(visibleChats),
           ],
         ),
       );
     }
 
-    // We have chats to show - build the normal UI
-    return WillPopScope(
-      onWillPop: () async => false,
-      child: CustomScrollView(
-        controller: _scrollController,
-        slivers: [
-          SliverAppBar(
-            expandedHeight: 100.h,
-            automaticallyImplyLeading: false,
-            floating: false,
-            pinned: true,
-            flexibleSpace: FlexibleSpaceBar(
-              collapseMode: CollapseMode.pin,
-              background: ChatListHeader(
-                scrollOffset: _scrollOffset,
-                onShowConnectedPeople: _showAllConnectedPeople,
-              ),
-            ),
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-          ),
-          _buildEnhancedChatList(roomsToShow),
-        ],
-      ),
-    );
+    // Initial state or other states
+    return const ChatListLoadingState();
   }
 
-  Widget _buildEnhancedChatList(List<ChatRoom> chatRooms) {
-    // Filter out deleted chats for current user
-    final visibleChats = chatRooms.where((chatRoom) {
-      return chatRoom.deletedFor == null ||
-          chatRoom.deletedFor![widget.userId] != true;
-    }).toList();
-
-    if (visibleChats.isEmpty) {
-      return SliverFillRemaining(
-        child: ChatListEmptyState(
-          onExplorePeople: _findMatches,
-        ),
-      );
-    }
-
+  Widget _buildChatList(List<ChatRoom> chatRooms) {
     return SliverPadding(
       padding: EdgeInsets.fromLTRB(20.w, 20.h, 20.w, 100.h),
       sliver: SliverList(
         delegate: SliverChildBuilderDelegate(
               (context, index) {
-            final chatRoom = visibleChats[index];
+            final chatRoom = chatRooms[index];
             final isDeleting = _deletingRooms.contains(chatRoom.id);
 
-            // If chat is marked as deletedFor current user, skip it
-            if (chatRoom.deletedFor != null &&
-                chatRoom.deletedFor![widget.userId] == true) {
-              return const SizedBox.shrink();
-            }
+            // Use BlocSelector to pick the single chat room by id so only that
+            // item rebuilds when its data changes. This avoids a full-list UI
+            // refresh when other rooms update.
+            return BlocSelector<ChatCubit, ChatState, ChatRoom?>(
+              selector: (state) {
+                if (state is ChatRoomsLoaded) {
+                  try {
+                    return state.chatRooms.firstWhere((r) => r.id == chatRoom.id);
+                  } catch (_) {
+                    return chatRoom;
+                  }
+                }
+                return chatRoom;
+              },
+              builder: (context, selectedRoom) {
+                final roomToShow = selectedRoom ?? chatRoom;
+                final isDeletingLocal = _deletingRooms.contains(roomToShow.id);
 
-            return Padding(
-              padding: EdgeInsets.only(bottom: 16.h),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Chat list item with reduced opacity when deleting
-                  Opacity(
-                    opacity: isDeleting ? 0.6 : 1.0,
-                    child: ChatListItem(
-                      chatRoom: chatRoom,
-                      currentUserId: widget.userId,
-                      onTap: () => _navigateToChatScreen(context, chatRoom),
-                      onDelete: () => _deleteChat(chatRoom),
-                      onProfileTap: (user) =>
-                          _showEnhancedUserProfile(context, user, chatRoom),
-                    ),
-                  ),
-
-                  // Inline deleting indicator
-                  if (isDeleting)
-                    Positioned.fill(
-                      child: Container(
-                        color: const Color.fromRGBO(0, 0, 0, 0.03),
-                        child: Center(
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: 22.r,
-                                height: 22.r,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.r,
-                                  color: AppColors.primaryColor,
-                                ),
-                              ),
-                              SizedBox(width: 10.w),
-                              Text(
-                                _getLocalizedString('deleting'),
-                                style: TextStyle(
-                                  color: AppColors.darkBlue,
-                                  fontSize: 14.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+                return Padding(
+                  key: ValueKey(roomToShow.id),
+                  padding: EdgeInsets.only(bottom: 16.h),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Opacity(
+                        opacity: isDeletingLocal ? 0.6 : 1.0,
+                        child: ChatListItem(
+                          chatRoom: roomToShow,
+                          currentUserId: widget.userId,
+                          onTap: () => _navigateToChatScreen(context, roomToShow),
+                          onDelete: () => _deleteChat(roomToShow),
+                          onProfileTap: (user) => _showEnhancedUserProfile(context, user, roomToShow),
                         ),
                       ),
-                    ),
-                ],
-              ).animate().scale(
-                delay: (index * 100).ms,
-                duration: 500.ms,
-              ),
+
+                      if (isDeletingLocal)
+                        Positioned.fill(
+                          child: Container(
+                            color: const Color.fromRGBO(0, 0, 0, 0.03),
+                            child: Center(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  SizedBox(
+                                    width: 22.r,
+                                    height: 22.r,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.r,
+                                      color: AppColors.primaryColor,
+                                    ),
+                                  ),
+                                  SizedBox(width: 10.w),
+                                  Text(
+                                    _getLocalizedString('deleting'),
+                                    style: TextStyle(
+                                      color: AppColors.darkBlue,
+                                      fontSize: 14.sp,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
             );
           },
-          childCount: visibleChats.length,
+          childCount: chatRooms.length,
         ),
       ),
     );
@@ -658,18 +623,22 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
       });
 
       final chatCubit = context.read<ChatCubit>();
-      final chatRoom = await chatCubit.getOrCreateChatRoom(person.id);
 
-      if (chatRoom == null) {
-        throw Exception('Failed to get or create chat room');
-      }
+      // FIXED: Call the correct method name - it's "startChat" not "getOrCreateChatRoom"
+      final chatRoomId = await chatCubit.startChat(person.id);
 
       setState(() {
         _isLoadingChat = false;
         _loadingPersonId = null;
       });
 
-      chatCubit.loadChatRooms();
+      // Navigate to chat screen
+      final chatRoom = await chatCubit.getChatRoom(chatRoomId);
+      if (chatRoom != null) {
+        _navigateToChatScreen(context, chatRoom);
+      } else {
+        _showErrorSnackBar(context, _getLocalizedString('failed_start_chat'));
+      }
     } catch (e, stackTrace) {
       print('❌ Error getting/creating chat room: $e');
       print('Stack trace: $stackTrace');
@@ -757,45 +726,16 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     // Short-circuit if already deleting this room
     if (_deletingRooms.contains(chatRoom.id)) return;
 
-    _emptyRetryTimer?.cancel();
-    _emptyRetryAttempted = false;
-
-    // Store current rooms before deletion for immediate UI update
-    final currentState = context.read<ChatCubit>().state;
-    List<ChatRoom> currentRooms = _getRoomsToShow(currentState);
-
-    if (currentRooms.isEmpty) {
-      // If we have no rooms to show, just proceed with deletion
-      _executeDelete(chatRoom);
-      return;
-    }
-
-    // Create filtered list WITHOUT the deleted chat
-    final filteredRooms =
-    currentRooms.where((r) => r.id != chatRoom.id).toList();
-
-    // Update local cache immediately
+    // Add to deleting set for UI feedback
     setState(() {
-      _isLoadingChat = true;
-      _loadingPersonId = chatRoom.getOtherUserId(widget.userId);
       _deletingRooms.add(chatRoom.id);
-
-      // Update cached list to show immediate UI change
-      _lastNonEmptyRooms = filteredRooms;
     });
 
-    // Execute the actual deletion
-    _executeDelete(chatRoom);
-  }
-
-  void _executeDelete(ChatRoom chatRoom) {
+    // Execute deletion
     final chatCubit = context.read<ChatCubit>();
-
     chatCubit.deleteChatForMe(chatRoom.id).then((success) {
-      // Clean up UI state
+      // Remove from deleting set
       setState(() {
-        _isLoadingChat = false;
-        _loadingPersonId = null;
         _deletingRooms.remove(chatRoom.id);
       });
 
@@ -822,9 +762,7 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
           ),
         );
       } else {
-        // If deletion failed, we need to reload to get correct state
-        chatCubit.loadChatRooms();
-
+        // If deletion failed, show error
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -848,16 +786,12 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
         );
       }
     }).catchError((e) {
-      // Restore on error
+      // Remove from deleting set on error
       setState(() {
-        _isLoadingChat = false;
-        _loadingPersonId = null;
         _deletingRooms.remove(chatRoom.id);
       });
 
-      // Reload to restore proper state
-      chatCubit.loadChatRooms();
-
+      // Show error
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -989,9 +923,11 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
 
   @override
   void dispose() {
-    _emptyRetryTimer?.cancel();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 }
+
+
+
