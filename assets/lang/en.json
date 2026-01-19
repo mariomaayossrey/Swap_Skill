@@ -97,6 +97,7 @@
     "google_sign_in": "Google Sign In",
     "google_sign_in_desc": "You are about to sign in using your Google account. Continue?",
     "signing_in": "Signing you in...",
+    "signUp": "Create U Acc To Connect with us..",
     "connecting_google": "Connecting with Google...",
     "login_success": "Welcome! Login successful.",
     "google_signin_success": "Google sign-in successful!",
