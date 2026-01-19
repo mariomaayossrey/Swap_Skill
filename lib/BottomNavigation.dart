@@ -65,7 +65,10 @@ class _BottomNavigationState extends State<BottomNavigation> {
       extendBody: true,
       body: PageView(
         controller: _pageController,
-        onPageChanged: _onPageChanged,
+        onPageChanged: (index) {
+          FocusScope.of(context).unfocus();
+          _onPageChanged(index);
+        },
         children: _pages,
       ),
       bottomNavigationBar: SafeArea(

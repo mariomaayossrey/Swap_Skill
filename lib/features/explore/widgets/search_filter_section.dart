@@ -41,14 +41,23 @@ class _SearchFilterSectionState extends State<SearchFilterSection> {
           ),
           child: TextField(
             controller: widget.searchController,
-            onChanged: (value) {
-              widget.onSearchChanged(value);
-            },
+            onChanged: widget.onSearchChanged,
             decoration: InputDecoration(
-              hintText: AppLocalizations.of(context)!.translate('search_by_name'),
-              hintStyle: AppStyles.bodyMedium.copyWith(color: AppColors.grey),
+              hintText: AppLocalizations.of(context)!
+                  .translate('search_by_name'),
+              hintStyle: AppStyles.bodyMedium.copyWith(
+                color: AppColors.grey,
+              ),
+
               border: InputBorder.none,
-              prefixIcon: Icon(Icons.search, color: AppColors.primaryColor),
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              disabledBorder: InputBorder.none,
+
+              prefixIcon: Icon(
+                Icons.search,
+                color: AppColors.primaryColor,
+              ),
               suffixIcon: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

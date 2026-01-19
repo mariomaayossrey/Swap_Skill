@@ -981,6 +981,7 @@ class _ExploreScreenState extends State<ExploreScreen>
           )
               .toList(),
           _buildPaginationControls(context, allUsers.length),
+          SizedBox(height: 100.h,),
         ]),
       );
     } catch (e) {

@@ -174,6 +174,9 @@
     "when_someone_sends": "When someone sends you a friend request,\nit will appear here",
     "go_back": "Go Back",
     "wants_to_connect": "Wants to connect with you",
+    "accepting_request": "Accepting Request...",
+    "decline_request": "Decline Request?",
+    "confirm_decline": "Are you sure you want to decline this friend request?",
     "tap_to_view_profile": "Tap to view profile",
     "skills": "Skills:",
     "more_skills": "+{count} more skills",
@@ -456,19 +459,14 @@
     "please_select_from_suggestions": "Please select a skill from the suggestions list",
     "skill_already_added":"Skill already added",
 
+    "good_morning": "Good morning",
+    "good_afternoon": "Good afternoon",
+    "good_evening": "Good evening",
 
 
-
-            "good_morning": "Good morning",
-            "good_afternoon": "Good afternoon",
-            "good_evening": "Good evening",
-
-
-            "motivation_1": "Start your day with a smile and great energy!",
-            "motivation_2": "Every new day is a new opportunity to shine!",
-            "motivation_3": "Make today so awesome that yesterday gets jealous!"
-
-
+    "motivation_1": "Start your day with a smile and great energy!",
+    "motivation_2": "Every new day is a new opportunity to shine!",
+    "motivation_3": "Make today so awesome that yesterday gets jealous!"
 
 
 
