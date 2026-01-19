@@ -59,6 +59,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
   bool _userScrolled = false;
   double _lastScrollPosition = 0;
   List<Message> _messagesCache = [];
+  ImageProvider? _cachedProfileImage;
+  String? _cachedProfileImageBase64;
 
   @override
   void initState() {
@@ -67,7 +69,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     context.read<ChatCubit>().loadMessages(widget.chatRoom.id);
 
     _scrollController.addListener(() {
-      if (!mounted) return; // avoid setState after dispose
+      if (!mounted) return;
 
       final maxScroll = _scrollController.position.maxScrollExtent;
       final currentScroll = _scrollController.position.pixels;
@@ -83,7 +85,6 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         _userScrolled = true;
       }
       _lastScrollPosition = currentScroll;
-      // Removed marking messages as read from scroll listener.
     });
 
     _messageController.addListener(() {
@@ -111,7 +112,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return; // ensure widget still mounted
+      if (!mounted) return;
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           _scrollController.position.maxScrollExtent,
@@ -149,14 +150,27 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     return ChatUser.fromFirestore(userData, otherUserId);
   }
 
-  ImageProvider? _getProfileImage(dynamic user) {
+  ImageProvider? _getProfileImage(ChatUser user) {
     if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
-      try {
-        final bytes = base64Decode(user.profileImageBase64!);
-        return MemoryImage(bytes);
-      } catch (e) {
-        print('❌ [ChatScreen] Error decoding base64 image: $e');
+      // Cache the image to avoid re-decoding on every build
+      if (_cachedProfileImage == null || _cachedProfileImageBase64 != user.profileImageBase64) {
+        try {
+          final bytes = base64Decode(user.profileImageBase64!);
+          _cachedProfileImage = MemoryImage(bytes);
+          _cachedProfileImageBase64 = user.profileImageBase64;
+          // Pre-cache the image
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              precacheImage(_cachedProfileImage!, context);
+            }
+          });
+        } catch (e) {
+          print('❌ [ChatScreen] Error decoding base64 image: $e');
+          _cachedProfileImage = null;
+          _cachedProfileImageBase64 = null;
+        }
       }
+      return _cachedProfileImage;
     }
     return null;
   }
@@ -224,7 +238,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                           _messagesCache = state.messages;
                         });
 
-                        // Mark messages as read when messages are loaded and the chat screen is active
+                        // Mark messages as read when messages are loaded
                         ChatRepository().markMessagesAsRead(widget.chatRoom.id);
 
                         if (!_userScrolled) {
@@ -341,6 +355,8 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                             ? Image(
                           image: imageProvider,
                           fit: BoxFit.cover,
+                          width: 50,
+                          height: 50,
                           errorBuilder: (context, error, stackTrace) {
                             return _buildDefaultAvatar(themeProvider);
                           },
@@ -649,7 +665,6 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
         user: user,
         onMessage: (user) {
           Navigator.pop(context);
-          // Handle message action
         },
         profileImage: _getProfileImage(user),
       ),
@@ -678,7 +693,6 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
 
   @override
   void dispose() {
-    // Ensure messages are marked as read when leaving the chat screen so counters get cleared
     try {
       ChatRepository().markMessagesAsRead(widget.chatRoom.id);
     } catch (_) {}
@@ -686,6 +700,11 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     _messageController.dispose();
     _scrollController.dispose();
     _focusNode.dispose();
+
+    // Clear cached image when disposing
+    _cachedProfileImage = null;
+    _cachedProfileImageBase64 = null;
+
     super.dispose();
   }
 }
