@@ -924,57 +924,14 @@ class FriendRequestsScreen extends StatelessWidget {
       String currentUserId,
       ) async {
     try {
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => Dialog(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          child: Container(
-            padding: EdgeInsets.all(32.w),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.9),
-              borderRadius: BorderRadius.circular(28.r),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.5),
-                  blurRadius: 30,
-                  spreadRadius: 5,
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircularProgressIndicator(
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.green),
-                  strokeWidth: 4,
-                ),
-                SizedBox(height: 24.h),
-                Text(
-                  AppLocalizations.of(context)!.translate('accepting_request'),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w700,
-                    fontFamily: 'Tajawal',
-                    letterSpacing: 0.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
+      // لا تعرض ديالوج، فقط اعمل العملية
       await FriendRequestRepository().acceptFriendRequest(
         requestId,
         senderId,
         currentUserId,
       );
 
-      Navigator.pop(context);
-
+      // Show success snackbar
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -994,8 +951,7 @@ class FriendRequestsScreen extends StatelessWidget {
               SizedBox(width: 16.w),
               Expanded(
                 child: Text(
-                  AppLocalizations.of(context)!
-                      .translate('friend_requests.request_accepted'),
+                  AppLocalizations.of(context)!.translate('request_accepted'),
                   style: TextStyle(
                     fontFamily: 'Tajawal',
                     fontSize: 15.sp,
@@ -1010,21 +966,23 @@ class FriendRequestsScreen extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18.r),
           ),
-          duration: const Duration(seconds: 3),
+          duration: const Duration(seconds: 2),
           margin: EdgeInsets.all(24.w),
           elevation: 10,
         ),
       );
 
-      await Future.delayed(const Duration(milliseconds: 1800));
-
+      // Start chat after accepting
       final roomId = await context.read<ChatCubit>().startChat(senderId);
-      if (context.mounted) {
-        Navigator.pushNamed(context, '/chat-room', arguments: roomId);
-      }
-    } catch (e) {
+
+      // إغلاق FriendRequestsScreen
       Navigator.pop(context);
 
+      // Navigate to chat room
+      Navigator.pushNamed(context, '/chat-room', arguments: roomId);
+
+    } catch (e) {
+      // Show error snackbar
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -1044,7 +1002,7 @@ class FriendRequestsScreen extends StatelessWidget {
               SizedBox(width: 16.w),
               Expanded(
                 child: Text(
-                  '${AppLocalizations.of(context)!.translate('error_accepting')}: $e',
+                  '${AppLocalizations.of(context)!.translate('error_accepting')}: ${e.toString()}',
                   style: TextStyle(
                     fontFamily: 'Tajawal',
                     fontSize: 15.sp,
@@ -1059,7 +1017,7 @@ class FriendRequestsScreen extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18.r),
           ),
-          duration: const Duration(seconds: 4),
+          duration: const Duration(seconds: 3),
           margin: EdgeInsets.all(24.w),
           elevation: 10,
         ),
@@ -1255,7 +1213,7 @@ class FriendRequestsScreen extends StatelessWidget {
               SizedBox(width: 16.w),
               Expanded(
                 child: Text(
-                  '${AppLocalizations.of(context)!.translate('error_declining')}: $e',
+                  '${AppLocalizations.of(context)!.translate('error_declining')}: ${e.toString()}',
                   style: TextStyle(
                     fontFamily: 'Tajawal',
                     fontSize: 15.sp,

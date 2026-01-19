@@ -187,6 +187,9 @@
         "when_someone_sends": "لما حد يبعتلك طلب صداقة\nهيظهر هنا",
         "wants_to_connect": "عايز يتواصل معاك",
         "tap_to_view_profile": "اضغط علشان تشوف الملف",
+        "accepting_request": "جارٍ قبول الطلب...",
+        "decline_request": "رفض طلب الصداقة؟",
+        "confirm_decline": "هل أنت متأكد من رفض طلب الصداقة هذا؟",
 
         "more_skills": "+{count} مهارات كمان",
         "accept": "اقبل",
@@ -478,13 +481,14 @@
         "please_select_from_suggestions": "الرجاء الاختيار من بين الاقتراحات",
         "skill_already_added": "تمت إضافة المهارة بالفعل",
 
-                        "good_morning": "صباح الخير",
-                        "good_afternoon": "مساء الخير",
-                        "good_evening": "مساء الخير",
+        "good_morning": "صباح الخير",
+        "good_afternoon": "مساء الخير",
+        "good_evening": "مساء الخير",
 
-                        "motivation_1": "ابدأ يومك بابتسامة وطاقة عالية!",
-                        "motivation_2": "كل يوم جديد هو فرصة جديدة للتألق!",
-                        "motivation_3": "اجعل اليوم رائعًا لدرجة أن الأمس يشعر بالغيرة!"
+        "motivation_1": "ابدأ يومك بابتسامة وطاقة عالية!",
+        "motivation_2": "كل يوم جديد هو فرصة جديدة للتألق!",
+        "motivation_3": "اجعل اليوم رائعًا لدرجة أن الأمس يشعر بالغيرة!"
+
 
 
 
