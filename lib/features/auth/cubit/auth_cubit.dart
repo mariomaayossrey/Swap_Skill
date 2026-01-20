@@ -1,5 +1,6 @@
 import 'package:bloc/bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -63,6 +64,7 @@ class AuthCubit extends Cubit<AuthState> {
             username: user.displayName ?? _getNameFromEmail(email),
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
+
           );
 
           await _userService.createUser(newUserModel);
@@ -94,12 +96,15 @@ class AuthCubit extends Cubit<AuthState> {
       await user.sendEmailVerification();
       print("📩 Verification email sent!");
 
+      String? deviceToken = await FirebaseMessaging.instance.getToken();
+
       final userModel = UserModel(
         id: user.uid,
         email: email,
         username: name.isNotEmpty ? name : _getNameFromEmail(email),
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
+        deviceToken: deviceToken!
       );
 
       await _userService.createUser(userModel);
@@ -155,6 +160,7 @@ class AuthCubit extends Cubit<AuthState> {
             username: user.displayName ?? _getNameFromEmail(user.email!),
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
+            deviceToken: userModel!.deviceToken
           );
 
           await _userService.createUser(userModel);
