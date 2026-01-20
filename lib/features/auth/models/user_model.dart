@@ -11,6 +11,7 @@ class UserModel {
   final DateTime createdAt;
   final DateTime updatedAt;
   final List<String> connections;
+  final String? deviceToken;
 
   UserModel({
     required this.id,
@@ -23,6 +24,7 @@ class UserModel {
     required this.createdAt,
     required this.updatedAt,
     this.connections = const [],
+    this.deviceToken
   });
 
 
@@ -39,6 +41,7 @@ class UserModel {
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
       'connections': connections,
+      'device_token' : deviceToken
     };
   }
 
@@ -98,6 +101,7 @@ class UserModel {
       updatedAt:
       (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       connections: connections,
+      deviceToken: map['device_token']
     );
   }
 
@@ -119,6 +123,7 @@ class UserModel {
     String? profileImageBase64,
     DateTime? updatedAt,
     List<String>? connections,
+    String? deviceToken
   }) {
     return UserModel(
       id: id,
@@ -131,6 +136,7 @@ class UserModel {
       createdAt: createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       connections: connections ?? this.connections,
+      deviceToken: deviceToken ?? this.deviceToken
     );
   }
 

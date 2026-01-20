@@ -1,12 +1,15 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
+import 'package:swapskill/core/utils/notifications.dart';
 import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/core/services/firebase_auth_service.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
@@ -14,6 +17,9 @@ import 'package:swapskill/features/auth/screens/splash_screen.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
 import 'core/providers/theme_provider.dart';
+import 'core/utils/NoInternetScreen.dart';
+import 'core/utils/local_notification_services.dart';
+import 'core/utils/screen_util_helper.dart';
 import 'features/chat/data/repositories/ChatRepositoryImp.dart';
 import 'features/chat/domain/UseCases/DeleteChatForMe.dart';
 import 'features/chat/domain/UseCases/GetChatRoom.dart';
@@ -26,11 +32,26 @@ import 'features/chat/presentation/cubit/chat_cubit.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  runApp(MyApp());
+  final bool isConnected = await Helpers.isConnectedToInternet();
+  Permission.notification.request();
+  await LocalNotificationService().init();
+  FirebaseMessaging.onMessage.listen((message) {
+    LocalNotificationService().showBasicNotification(
+      id: 1,
+      title: message.notification?.title ?? "Notification",
+      body: message.notification?.body ?? "",
+    );
+  });
+String? token = await FirebaseMessaging.instance.getToken();
+print(token);
+FCMServices().sendTokenNotification(token: token!, title: 'Test Notification', body: 'Test Notification');
+
+  runApp(MyApp(isConnected: isConnected));
 }
 
 class MyApp extends StatefulWidget {
-  const MyApp({super.key});
+  final bool isConnected;
+  const MyApp({super.key,required this.isConnected,});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -39,6 +60,7 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   @override
   Widget build(BuildContext context) {
+
     final FirebaseUserService userService = FirebaseUserService();
     final FriendRequestRepository friendRequestRepository = FriendRequestRepository();
 
@@ -128,13 +150,9 @@ class _MyAppState extends State<MyApp> {
                         }
                         return supportedLocales.first;
                       },
-                      // builder: (context, child) {
-                      //   return Directionality(
-                      //     textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
-                      //     child: child!,
-                      //   );
-                      // },
-                      home: SplashScreen(),
+                      home: widget. isConnected
+                          ?  SplashScreen() :
+                      const NoInternetScreen(),
                     );
                   },
                 ),
