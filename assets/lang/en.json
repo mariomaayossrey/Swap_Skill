@@ -466,7 +466,18 @@
 
     "motivation_1": "Start your day with a smile and great energy!",
     "motivation_2": "Every new day is a new opportunity to shine!",
-    "motivation_3": "Make today so awesome that yesterday gets jealous!"
+    "motivation_3": "Make today so awesome that yesterday gets jealous!",
+
+
+
+    "register_error_generic": "Registration failed",
+    "email_already_registered": "Email Already Registered",
+    "verification_sent": "Verification Sent",
+    "go_to_login": "Go to Login",
+    "try_login_instead": "Would you like to try logging in instead?",
+    "try_another_email": "Try Another Email"
+
+
 
 
 
