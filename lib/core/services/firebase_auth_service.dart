@@ -8,6 +8,8 @@ class FirebaseAuthService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
 
+
+
   Future<User?> signInWithEmailAndPassword(String email, String password) async {
     try {
       print("🔑 Signing in with email: $email");
