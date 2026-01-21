@@ -1,102 +1,271 @@
 import 'package:bloc/bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/services/firebase_user_service.dart';
+import '../../../core/services/biometric_service.dart';
+import '../../../core/storage/biometric_storage.dart';
+import '../models/user_model.dart';
 import 'auth_state.dart';
 
 class AuthCubit extends Cubit<AuthState> {
   final FirebaseAuthService _authService;
   final FirebaseUserService _userService;
+  final BiometricService _biometricService;
+  final BiometricStorage biometricStorage;
+
+  String? _currentPassword;
+  String? _currentEmail;
+  UserModel? _currentUserModel;
+
 
   AuthCubit({
     required FirebaseAuthService authService,
     required FirebaseUserService userService,
+    required BiometricService biometricService,
+    required this.biometricStorage,
   })  : _authService = authService,
         _userService = userService,
+        _biometricService = biometricService,
         super(AuthInitial());
+
+  Future<bool> isBiometricEnabledForCurrentUser() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return false;
+
+      final credentials = await biometricStorage.getCredentials();
+      if (credentials == null) return false;
+
+      final storedUserId = credentials['userId'];
+      final currentUserId = user.uid;
+
+      final isEnabled = await biometricStorage.isEnabled();
+      return isEnabled && storedUserId == currentUserId;
+
+    } catch (e) {
+      return false;
+    }
+  }
+
+
+  Future<void> _setBiometricPreference(bool value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool('biometric_enabled_pref', value);
+    } catch (e) {
+      print('Failed to save biometric preference: $e');
+    }
+  }
+
+  Future<bool> _getBiometricPreference() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool('biometric_enabled_pref') ?? false;
+    } catch (e) {
+      print('Failed to load biometric preference: $e');
+      return false;
+    }
+  }
 
   Future<void> _setLoggedInFlag(bool value) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('isLoggedIn', value);
     } catch (e) {
-      // ignore prefs write errors for now
-      print('Failed to write isLoggedIn to prefs: $e');
+      print('Failed to write isLoggedIn: $e');
+    }
+  }
+
+
+  Future<void> enableBiometric() async{
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null || user.email == null) {
+        emit(AuthError('You must be logged in first'));
+        return;
+      }
+
+      if (!await _biometricService.isAvailable()) {
+        emit(AuthError('Fingerprint not available on your device'));
+        return;
+      }
+
+      final authenticated = await _biometricService.authenticate();
+      if (!authenticated) {
+        emit(AuthError('Fingerprint verification failed'));
+        return;
+      }
+
+      if (_currentEmail != null && _currentPassword != null) {
+        await biometricStorage.enable(
+          email: _currentEmail!,
+          userId: user.uid,
+          password: _currentPassword!,
+        );
+
+        await _setBiometricPreference(true);
+
+        emit(AuthSuccess('Fingerprint login enabled!'));
+
+        _currentPassword = null;
+        _currentEmail = null;
+      } else {
+        emit(AuthError('Cannot enable fingerprint. Please login again.'));
+      }
+
+    } catch (e) {
+      emit(AuthError('Failed to enable fingerprint'));
+    }
+  }
+
+  Future<void> disableBiometric() async {
+    try {
+      await biometricStorage.disable();
+
+      await _setBiometricPreference(false);
+
+    } catch (e) {
+      print('Failed to disable biometric: $e');
+    }
+  }
+
+
+  Future<void> loginWithBiometric() async {
+    try {
+      emit(AuthLoading('biometric'));
+
+      final isEnabled = await biometricStorage.isEnabled();
+      if (!isEnabled) {
+        emit(AuthError('Please enable fingerprint from settings first'));
+        return;
+      }
+
+      final authenticated = await _biometricService.authenticate();
+      if (!authenticated) {
+        emit(AuthError('Fingerprint verification failed'));
+        return;
+      }
+
+      final credentials = await biometricStorage.getCredentials();
+      if (credentials == null) {
+        emit(AuthError('No saved credentials'));
+        return;
+      }
+
+      final email = credentials['email']!;
+      final password = credentials['password']!;
+      final storedUserId = credentials['userId']!;
+
+      final User? user = await _authService.signInWithEmailAndPassword(email, password);
+
+      if (user == null) {
+        emit(AuthError('Login failed'));
+        return;
+      }
+
+      if (user.uid != storedUserId) {
+        await biometricStorage.disable();
+        emit(AuthError('Fingerprint data mismatch. Please enable fingerprint again.'));
+        return;
+      }
+
+      final userModel = await _userService.getUser(user.uid);
+      if (userModel == null) {
+        emit(AuthError('User data not found'));
+        return;
+      }
+
+      _currentPassword = password;
+      _currentEmail = email;
+
+      emit(AuthAuthenticated(userModel));
+      await _setLoggedInFlag(true);
+
+    } catch (e) {
+      emit(AuthError('Fingerprint login failed'));
+    }
+  }
+
+  Future<bool> getBiometricStatus() async {
+    try {
+      final prefStatus = await _getBiometricPreference();
+
+      final storageStatus = await biometricStorage.isEnabled();
+
+      if (prefStatus != storageStatus) {
+        await _setBiometricPreference(storageStatus);
+        return storageStatus;
+      }
+
+      return prefStatus;
+    } catch (e) {
+      print('Failed to get biometric status: $e');
+      return false;
     }
   }
 
   Future<void> signIn(String email, String password) async {
     try {
       emit(AuthLoading('email'));
-      print('🔄 Starting sign in process...');
 
       final User? user = await _authService.signInWithEmailAndPassword(email, password);
 
-      if (user != null) {
-        print('Firebase Authentication successful! User ID: ${user.uid}');
-
-        if (!user.emailVerified) {
-          print('Email not verified!');
-          await _authService.signOut();
-          emit(AuthError('Please verify your email before logging in. Check your inbox for the verification link.'));
-          return;
-        }
-
-        UserModel? userModel;
-        try {
-          userModel = await _userService.getUser(user.uid);
-          print('🔍 Firestore query completed');
-        } catch (e) {
-          print('⚠️ Firestore error: $e');
-        }
-
-        if (userModel != null) {
-          emit(AuthAuthenticated(userModel));
-          await _setLoggedInFlag(true);
-        } else {
-          final newUserModel = UserModel(
-            id: user.uid,
-            email: user.email ?? email,
-            username: user.displayName ?? _getNameFromEmail(email),
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-
-          );
-
-          await _userService.createUser(newUserModel);
-          emit(AuthAuthenticated(newUserModel));
-          await _setLoggedInFlag(true);
-        }
-      } else {
-        emit(AuthError('Sign in failed - no user returned'));
+      if (user == null) {
+        emit(AuthError('Sign in failed'));
+        return;
       }
+
+      if (!user.emailVerified) {
+        await _authService.signOut();
+        emit(AuthError('Please verify your email before logging in'));
+        return;
+      }
+
+      UserModel? userModel = await _userService.getUser(user.uid);
+
+      if (userModel == null) {
+        userModel = UserModel(
+          id: user.uid,
+          email: user.email ?? email,
+          username: _getNameFromEmail(email),
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        await _userService.createUser(userModel);
+      }
+
+      _currentPassword = password;
+      _currentEmail = email;
+      _currentUserModel = userModel;
+
+      emit(AuthAuthenticated(userModel));
+      await _setLoggedInFlag(true);
+
     } on FirebaseAuthException catch (e) {
       emit(AuthError(_getErrorMessage(e)));
     } catch (e) {
-      emit(AuthError('Unexpected error: ${e.toString()}'));
+      emit(AuthError('Unexpected error occurred'));
     }
   }
 
   Future<void> signUp(String email, String password, String name) async {
     try {
       emit(AuthLoading('register'));
-      print('🔄 Starting registration process...');
 
       final User? user =
       await _authService.signUpWithEmailAndPassword(email, password);
 
       if (user == null) {
-        emit(AuthError('Registration failed - no user returned'));
+        emit(AuthError('Registration failed'));
         return;
       }
-      await user.sendEmailVerification();
-      print("📩 Verification email sent!");
 
-      String? deviceToken = await FirebaseMessaging.instance.getToken();
+      await user.sendEmailVerification();
+
+      final String? deviceToken = await FirebaseMessaging.instance.getToken();
 
       final userModel = UserModel(
         id: user.uid,
@@ -104,101 +273,84 @@ class AuthCubit extends Cubit<AuthState> {
         username: name.isNotEmpty ? name : _getNameFromEmail(email),
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
-        deviceToken: deviceToken!
+        deviceToken: deviceToken,
       );
 
       await _userService.createUser(userModel);
-
       await _authService.signOut();
 
       emit(AuthEmailVerificationSent(email: email));
-
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'email-already-in-use') {
-        emit(AuthError('This email is already Exist. Please sign in.'));
-      } else if (e.code == 'invalid-email') {
-        emit(AuthError('Invalid email address.'));
-      } else if (e.code == 'weak-password') {
-        emit(AuthError('Password is too weak.'));
-      }
-    }
-  }
-
-
-  Future<void> checkEmailVerification() async {
-    User? user = FirebaseAuth.instance.currentUser;
-    await user?.reload();
-
-    if (user != null && user.emailVerified) {
-      print("Email verified");
-    } else {
-      print("Email NOT verified");
+      emit(AuthError(_getErrorMessage(e)));
     }
   }
 
   Future<void> signInWithGoogle() async {
     try {
       emit(AuthLoading('google'));
-      print('Starting Google Sign-In process...');
 
       final User? user = await _authService.signInWithGoogle();
 
-      if (user != null) {
-        print('Google Sign-In successful! User ID: ${user.uid}');
-        UserModel? userModel;
-
-        try {
-          userModel = await _userService.getUser(user.uid);
-        } catch (e) {
-          print('Firestore error: $e');
-        }
-
-        if (userModel == null) {
-          userModel = UserModel(
-            id: user.uid,
-            email: user.email!,
-            username: user.displayName ?? _getNameFromEmail(user.email!),
-            createdAt: DateTime.now(),
-            updatedAt: DateTime.now(),
-            deviceToken: userModel!.deviceToken
-          );
-
-          await _userService.createUser(userModel);
-          print('✅ New Google user document created!');
-        }
-
-        emit(AuthAuthenticated(userModel));
-        await _setLoggedInFlag(true);
-      } else {
-        emit(AuthError('Google sign in failed - no user returned'));
+      if (user == null) {
+        emit(AuthError('Google sign in failed'));
+        return;
       }
+
+      UserModel? userModel = await _userService.getUser(user.uid);
+
+      if (userModel == null) {
+        userModel = UserModel(
+          id: user.uid,
+          email: user.email!,
+          username: user.displayName ?? _getNameFromEmail(user.email!),
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        await _userService.createUser(userModel);
+      }
+
+      _currentEmail = user.email;
+      _currentUserModel = userModel;
+
+      emit(AuthAuthenticated(userModel));
+      await _setLoggedInFlag(true);
     } catch (e) {
-      print('❌ Google Sign-In error: $e');
-      emit(AuthError('Google sign in failed: ${e.toString()}'));
+      emit(AuthError('Google sign in failed'));
     }
   }
 
   Future<void> signOut() async {
     try {
       await _authService.signOut();
+
       emit(AuthUnauthenticated());
       await _setLoggedInFlag(false);
+
+      _currentPassword = null;
+      _currentEmail = null;
+
     } catch (e) {
       emit(AuthError('Sign out failed'));
     }
   }
 
-
   Future<void> deleteAccount() async {
     try {
       emit(AuthLoading('delete_account'));
-
       await _authService.deleteAccount();
+
+      await biometricStorage.disable();
+      await _setBiometricPreference(false);
 
       emit(AuthUnauthenticated());
       await _setLoggedInFlag(false);
+
+      _currentPassword = null;
+      _currentEmail = null;
+      _currentUserModel = null;
+
     } catch (e) {
-      emit(AuthError('Delete account failed, please re-login'));
+      emit(AuthError('Delete account failed'));
     }
   }
 
@@ -207,22 +359,20 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> getCurrentUser() async {
     try {
       final User? user = FirebaseAuth.instance.currentUser;
-      if (user != null) {
-        if (!user.emailVerified) {
-          await _authService.signOut();
-          emit(AuthUnauthenticated());
-          await _setLoggedInFlag(false);
-          return;
-        }
 
-        final UserModel? userModel = await _userService.getUser(user.uid);
-        if (userModel != null) {
-          emit(AuthAuthenticated(userModel));
-          await _setLoggedInFlag(true);
-        } else {
-          emit(AuthUnauthenticated());
-          await _setLoggedInFlag(false);
-        }
+      if (user == null || !user.emailVerified) {
+        emit(AuthUnauthenticated());
+        await _setLoggedInFlag(false);
+        return;
+      }
+
+      final UserModel? userModel = await _userService.getUser(user.uid);
+
+      if (userModel != null) {
+        _currentUserModel = userModel;
+
+        emit(AuthAuthenticated(userModel));
+        await _setLoggedInFlag(true);
       } else {
         emit(AuthUnauthenticated());
         await _setLoggedInFlag(false);
@@ -233,7 +383,7 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  String _getNameFromEmail(String email) => email.split('@')[0];
+  String _getNameFromEmail(String email) => email.split('@').first;
 
   String _getErrorMessage(FirebaseAuthException e) {
     switch (e.code) {
@@ -252,7 +402,7 @@ class AuthCubit extends Cubit<AuthState> {
       case 'network-request-failed':
         return 'Network error. Please check your connection';
       default:
-        return e.message ?? 'An error occurred';
+        return e.message ?? 'Authentication error';
     }
   }
 }

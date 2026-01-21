@@ -469,5 +469,9 @@
         "verification_sent": "تم إرسال التحقق",
         "go_to_login": "الذهاب إلى تسجيل الدخول",
         "try_login_instead": "هل ترغب في محاولة تسجيل الدخول بدلاً من ذلك؟",
-        "try_another_email": "جرب بريد إلكتروني آخر"
+        "try_another_email": "جرب بريد إلكتروني آخر",
+
+        "fingerprint_enabled": "تسجيل الدخول بالبصمة مفعل",
+        "enable_fingerprint_login": "تفعيل تسجيل الدخول بالبصمة للوصول السريع",
+        "fingerprint_login": "تسجيل الدخول ببصمة الإصبع"
 }

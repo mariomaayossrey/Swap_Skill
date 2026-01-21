@@ -61,6 +61,10 @@ class _LoginScreenState extends State<LoginScreen>
   late double _screenHeight;
   late double _screenWidth;
 
+  bool isBiometricEnabled = false;
+
+
+
   @override
   void initState() {
     super.initState();
@@ -789,138 +793,165 @@ class _LoginScreenState extends State<LoginScreen>
 
           SizedBox(height: 25.h),
 
-          SlideIn(
-            delay: 300,
-            child: BlocBuilder<AuthCubit, AuthState>(
-              builder: (context, state) {
-                final loading = state is AuthLoading && state.type == 'email';
-                return ValueListenableBuilder<bool>(
-                  valueListenable: _formValidNotifier,
-                  builder: (context, isFormValid, child) {
-                    final bool canSubmit = isFormValid && !loading;
+          Row(
+            children: [
+              SlideIn(
+                delay: 300,
+                child: BlocBuilder<AuthCubit, AuthState>(
+                  builder: (context, state) {
+                    final loading = state is AuthLoading && state.type == 'email';
+                    return ValueListenableBuilder<bool>(
+                      valueListenable: _formValidNotifier,
+                      builder: (context, isFormValid, child) {
+                        final bool canSubmit = isFormValid && !loading;
 
-                    return MouseRegion(
-                      cursor: canSubmit
-                          ? SystemMouseCursors.click
-                          : SystemMouseCursors.basic,
-                      child: GestureDetector(
-                        onTap: canSubmit
-                            ? () {
-                          setState(() {
-                            _hasSubmitted = true;
-                          });
+                        return MouseRegion(
+                          cursor: canSubmit
+                              ? SystemMouseCursors.click
+                              : SystemMouseCursors.basic,
+                          child: GestureDetector(
+                            onTap: canSubmit
+                                ? () {
+                              setState(() {
+                                _hasSubmitted = true;
+                              });
 
-                          formKey.currentState?.validate();
+                              if (formKey.currentState?.validate() ?? false) {
+                                HapticFeedback.lightImpact();
+                                context.read<AuthCubit>().signIn(
+                                  emailController.text.trim(),
+                                  passwordController.text.trim(),
+                                );
+                              }
+                            }
+                                : null,
 
-                          if (formKey.currentState?.validate() ?? false) {
-                            HapticFeedback.lightImpact();
-                            context.read<AuthCubit>().signIn(
-                              emailController.text.trim(),
-                              passwordController.text.trim(),
-                            );
-                          }
-                        }
-                            : null,
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 400),
-                          height: 56.h,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(18.r),
-                            gradient: LinearGradient(
-                              colors: loading
-                                  ? [
-                                Colors.grey.shade400,
-                                Colors.grey.shade500,
-                              ]
-                                  : canSubmit
-                                  ? [
-                                themeProvider.isDarkMode
-                                    ? Color(0xFF0A1929)
-                                    : AppColors.primaryColor,
-                                themeProvider.isDarkMode
-                                    ? Color(0xFF1E2F3C)
-                                    : Color(0xFF5A9BC6),
-                                themeProvider.isDarkMode
-                                    ? Color(0xFF2A3F54)
-                                    : AppColors.secondaryColor,
-                              ]
-                                  : [
-                                Colors.grey.shade300,
-                                Colors.grey.shade400,
-                              ],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                            ),
-                            boxShadow: [
-                              if (canSubmit && !loading)
-                                BoxShadow(
-                                  color: (themeProvider.isDarkMode
-                                      ? AppColors.darkPrimaryColor
-                                      : AppColors.primaryColor)
-                                      .withOpacity(0.5),
-                                  blurRadius: 15.r,
-                                  offset: const Offset(0, 8),
-                                  spreadRadius: 1.r,
-                                ),
-                            ],
-                          ),
-                          child: Center(
-                            child: loading
-                                ? SizedBox(
-                              width: 26.w,
-                              height: 26.h,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 3.0,
-                                valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            )
-                                : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  AppLocalizations.of(context)!
-                                      .translate('login') ??
-                                      'Login',
-                                  style: TextStyle(
-                                    fontSize: 16.sp,
-                                    fontWeight: FontWeight.w800,
-                                    color: canSubmit
-                                        ? Colors.white
-                                        : Colors.grey.shade700,
-                                    letterSpacing: 0.8,
-                                    shadows: canSubmit
-                                        ? [
-                                      Shadow(
-                                        color: Colors.black
-                                            .withOpacity(0.2),
-                                        blurRadius: 4.r,
-                                        offset:
-                                        const Offset(0, 1),
+                            child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 400),
+                                  height: 56.h,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(18.r),
+                                    gradient: LinearGradient(
+                                      colors: loading
+                                          ? [Colors.grey.shade400, Colors.grey.shade500]
+                                          : canSubmit
+                                          ? [
+                                        themeProvider.isDarkMode
+                                            ? Color(0xFF0A1929)
+                                            : AppColors.primaryColor,
+                                        themeProvider.isDarkMode
+                                            ? Color(0xFF1E2F3C)
+                                            : Color(0xFF5A9BC6),
+                                        themeProvider.isDarkMode
+                                            ? Color(0xFF2A3F54)
+                                            : AppColors.secondaryColor,
+                                      ]
+                                          : [Colors.grey.shade300, Colors.grey.shade400],
+                                      begin: Alignment.centerLeft,
+                                      end: Alignment.centerRight,
+                                    ),
+                                    boxShadow: [
+                                      if (canSubmit && !loading)
+                                        BoxShadow(
+                                          color: (themeProvider.isDarkMode
+                                              ? AppColors.darkPrimaryColor
+                                              : AppColors.primaryColor)
+                                              .withOpacity(0.5),
+                                          blurRadius: 15.r,
+                                          offset: const Offset(0, 8),
+                                          spreadRadius: 1.r,
+                                        ),
+                                    ],
+                                  ),
+                                  child: Center(
+                                    child: loading
+                                        ? SizedBox(
+                                      width: 26.w,
+                                      height: 26.h,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 3.0,
+                                        valueColor:
+                                        AlwaysStoppedAnimation<Color>(Colors.white),
                                       ),
-                                    ]
-                                        : [],
+                                    )
+                                        : Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          AppLocalizations.of(context)!
+                                              .translate('login') ??
+                                              'Login',
+                                          style: TextStyle(
+                                            fontSize: 16.sp,
+                                            fontWeight: FontWeight.w800,
+                                            color: canSubmit
+                                                ? Colors.white
+                                                : Colors.grey.shade700,
+                                            letterSpacing: 0.8,
+                                            shadows: canSubmit
+                                                ? [
+                                              Shadow(
+                                                color: Colors.black
+                                                    .withOpacity(0.2),
+                                                blurRadius: 4.r,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ]
+                                                : [],
+                                          ),
+                                        ),
+                                        SizedBox(width: 10.w),
+                                        Icon(
+                                          Icons.arrow_forward_rounded,
+                                          size: 20.sp,
+                                          color: canSubmit
+                                              ? Colors.white
+                                              : Colors.grey.shade700,
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                                SizedBox(width: 10.w),
-                                Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 20.sp,
-                                  color: canSubmit
-                                      ? Colors.white
-                                      : Colors.grey.shade700,
-                                ),
-                              ],
-                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     );
                   },
-                );
-              },
-            ),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              // في زر البصمة في صفحة اللوجين
+              IconButton(
+                icon: const Icon(Icons.fingerprint, size: 32),
+                onPressed: () async {
+                  final cubit = context.read<AuthCubit>();
+
+                  // تحقق من تفعيل البصمة من SharedPreferences أولاً
+                  final enabled = await cubit.getBiometricStatus();
+
+                  if (enabled) {
+                    await cubit.loginWithBiometric();
+                  } else {
+                    // إظهار رسالة مع زر يروح للإعدادات
+                    showDialog(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text('Fingerprint Not Enabled'),
+                        content: Text('Please enable fingerprint login from settings first.'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context),
+                            child: Text('Cancel'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                },
+              )
+            ],
           ),
+
 
           SizedBox(height: 25.h),
 
@@ -1361,6 +1392,10 @@ class _LoginScreenState extends State<LoginScreen>
     } else if (errorLower.contains('credential-already-in-use')) {
       return appLocalizations.translate('email_already_used') ??
           'Email already in use';
+    } else if (errorLower.contains('biometric')) {
+       // Return the error message directly as it is already user-friendly from the Cubit
+       // or map to specific localized strings if available.
+       return error; 
     } else {
       return appLocalizations.translate('login_error_generic') ?? 'Login failed';
     }
