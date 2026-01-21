@@ -17,8 +17,10 @@ import 'package:swapskill/features/auth/screens/splash_screen.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
 import 'core/providers/theme_provider.dart';
+import 'core/services/biometric_service.dart';
+import 'core/storage/biometric_storage.dart';
 import 'core/utils/NoInternetScreen.dart';
-import 'core/utils/local_notification_services.dart';
+import 'core/services/local_notification_services.dart';
 import 'core/utils/screen_util_helper.dart';
 import 'features/chat/data/repositories/ChatRepositoryImp.dart';
 import 'features/chat/domain/UseCases/DeleteChatForMe.dart';
@@ -28,9 +30,30 @@ import 'features/chat/domain/UseCases/GetMessages.dart';
 import 'features/chat/domain/UseCases/GetOrCreateChatRoom.dart';
 import 'features/chat/domain/UseCases/SendMessage.dart';
 import 'features/chat/presentation/cubit/chat_cubit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+
+
+Future<void> syncBiometricStatus() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final biometricStorage = BiometricStorage();
+
+    final prefStatus = prefs.getBool('biometric_enabled_pref') ?? false;
+    final storageStatus = await biometricStorage.isEnabled();
+
+    // إذا فيه تناقض، نصحح SharedPreferences
+    if (prefStatus != storageStatus) {
+      await prefs.setBool('biometric_enabled_pref', storageStatus);
+    }
+  } catch (e) {
+    print('Failed to sync biometric status: $e');
+  }
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await syncBiometricStatus();
   await Firebase.initializeApp();
   final bool isConnected = await Helpers.isConnectedToInternet();
   Permission.notification.request();
@@ -42,9 +65,16 @@ void main() async {
       body: message.notification?.body ?? "",
     );
   });
-String? token = await FirebaseMessaging.instance.getToken();
-print(token);
-FCMServices().sendTokenNotification(token: token!, title: 'Test Notification', body: 'Test Notification');
+  try {
+    String? token = await FirebaseMessaging.instance.getToken();
+    print("FCM Token: $token");
+    if (token != null) {
+      FCMServices().sendTokenNotification(
+          token: token, title: 'Test Notification', body: 'Test Notification');
+    }
+  } catch (e) {
+    print("Error fetching FCM token: $e");
+  }
 
   runApp(MyApp(isConnected: isConnected));
 }
@@ -82,7 +112,10 @@ class _MyAppState extends State<MyApp> {
                     create: (context) => AuthCubit(
                       authService: FirebaseAuthService(),
                       userService: userService,
+                      biometricService: BiometricService(),
+                      biometricStorage: BiometricStorage(),
                     ),
+
                   ),
                   BlocProvider<ChatCubit>(
                     create: (context) {

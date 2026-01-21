@@ -29,3 +29,12 @@ class AuthError extends AuthState {
 
   AuthError(this.message);
 }
+class AuthBiometricToggled extends AuthState {
+  final bool isEnabled;
+
+  AuthBiometricToggled(this.isEnabled);
+}
+class AuthSuccess extends AuthState {
+  final String message;
+  AuthSuccess(this.message);
+}

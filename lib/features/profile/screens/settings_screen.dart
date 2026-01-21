@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
@@ -10,8 +11,12 @@ import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:swapskill/features/auth/screens/login_screen.dart';
 import 'package:swapskill/features/profile/screens/ChangePasswordScreen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/theme_provider.dart';
+import '../../../core/services/biometric_service.dart';
+import '../../../core/storage/biometric_storage.dart';
+import '../../auth/cubit/auth_state.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -20,12 +25,36 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>  {
 
+
+  bool isBiometricEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBiometricStatus();
+  }
+
+
+  void _loadBiometricStatus() async {
+    try {
+      final cubit = context.read<AuthCubit>();
+      final enabled = await cubit.getBiometricStatus();
+      setState(() {
+        isBiometricEnabled = enabled;
+      });
+    } catch (e) {
+      print('Error loading biometric status: $e');
+    }
+  }
 
   void _showLanguageDialog(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
     final isDarkMode = themeProvider.isDarkMode;
+
+
+
 
     AwesomeDialog(
       context: context,
@@ -623,7 +652,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
 
-    return Scaffold(
+    return BlocListener<AuthCubit, AuthState>(
+      listener: (context, state) {
+        if (state is AuthAuthenticated) {
+          _loadBiometricStatus();
+        }
+        if (state is AuthError) {
+          AwesomeDialog(
+            context: context,
+            dialogType: DialogType.error,
+            animType: AnimType.scale,
+            title: AppLocalizations.of(context)!.translate('error') ?? 'Error',
+            desc: state.message,
+            btnOkOnPress: () {},
+            btnOkColor: Colors.red,
+          ).show();
+        }
+      },
+      child: Scaffold(
       backgroundColor: isDarkMode ? AppColors.darkBackground : AppColors.primaryColor,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -695,6 +741,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                   iconColor: isDarkMode ? Colors.amber : Colors.deepPurple,
                 ),
+
+
 
                 // Language
                 _buildSettingItem(
@@ -773,29 +821,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 SizedBox(height: 8.h),
                 _buildSectionTitle('account'),
 
+                _buildSettingItem(
+                  icon: Icons.fingerprint,
+                  titleKey: 'fingerprint_login',
+                  subtitleKey: isBiometricEnabled
+                      ? 'fingerprint_enabled'
+                      : 'enable_fingerprint_login',
+                  trailing: Container(
+                    width: 50.r,
+                    height: 28.r,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20.r),
+                      gradient: LinearGradient(
+                        colors: [AppColors.primaryColor, AppColors.accentColor],
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
+                      ),
+                    ),
+                    child: Switch(
+                      value: isBiometricEnabled,
+                      onChanged: (value) async {
+                        final cubit = context.read<AuthCubit>();
+
+                        setState(() => isBiometricEnabled = value);
+
+                        if (value) {
+                          await cubit.enableBiometric();
+                          final enabled = await cubit.getBiometricStatus();
+                          setState(() => isBiometricEnabled = enabled);
+                        } else {
+                          await cubit.disableBiometric();
+                        }
+                      },
+                      activeColor: Colors.transparent,
+                      inactiveTrackColor: Colors.grey[300],
+                    ),
+                  ),
+                  onTap: () async {
+                    if (!isBiometricEnabled) {
+                      final cubit = context.read<AuthCubit>();
+
+                      setState(() => isBiometricEnabled = true);
+                      await cubit.enableBiometric();
+
+                      final enabled = await cubit.getBiometricStatus();
+                      setState(() => isBiometricEnabled = enabled);
+                    }
+                  },
+                ),
+
                 // Change Password
                 _buildSettingItem(
                   icon: Icons.lock_reset_outlined,
                   titleKey: 'change_password',
                   subtitleKey: 'change_password_desc',
-                  trailing: Container(
-                    width: 36.r,
-                    height: 36.r,
-                    decoration: BoxDecoration(
-                      color: Colors.blue.withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      color: Colors.blue,
-                      size: 16.sp,
-                    ),
-                  ),
+                  trailing: Container(width: 36.r, height: 36.r, decoration: BoxDecoration(color: Colors.blue.withOpacity(0.1), shape: BoxShape.circle), child: Icon(Icons.arrow_forward_ios_rounded, color: Colors.blue, size: 16.sp)),
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const ChangePasswordScreen()),
-                    );
+                    Navigator.push(context, MaterialPageRoute(builder: (context) => const ChangePasswordScreen()));
                   },
                   iconColor: Colors.blue,
                 ),
@@ -805,19 +887,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.delete_outline,
                   titleKey: 'delete_account',
                   subtitleKey: 'delete_account_desc',
-                  trailing: Container(
-                    width: 36.r,
-                    height: 36.r,
-                    decoration: BoxDecoration(
-                      color: Colors.red.withOpacity(0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      Icons.arrow_forward_ios_rounded,
-                      color: Colors.red,
-                      size: 16.sp,
-                    ),
-                  ),
+                  trailing: Container(width: 36.r, height: 36.r, decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), shape: BoxShape.circle), child: Icon(Icons.arrow_forward_ios_rounded, color: Colors.red, size: 16.sp)),
                   onTap: () => _showDeleteAccountDialog(context),
                   iconColor: Colors.red,
                 ),
@@ -825,21 +895,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 // Logout Button
                 SizedBox(height: 32.h),
                 Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Colors.red.withOpacity(0.8), Colors.red],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(15.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.red.withOpacity(0.4),
-                        blurRadius: 15.r,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
+                  decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.red.withOpacity(0.8), Colors.red], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(15.r), boxShadow: [BoxShadow(color: Colors.red.withOpacity(0.4), blurRadius: 15.r, offset: const Offset(0, 5))]),
                   child: Material(
                     color: Colors.transparent,
                     child: InkWell(
@@ -848,26 +904,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: Container(
                         width: double.infinity,
                         padding: EdgeInsets.symmetric(vertical: 18.h, horizontal: 24.w),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.logout,
-                              color: Colors.white,
-                              size: 20.sp,
-                            ),
-                            SizedBox(width: 12.w),
-                            Text(
-                              AppLocalizations.of(context)!.translate('log_out'),
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.white,
-                                fontFamily: 'Tajawal',
-                              ),
-                            ),
-                          ],
-                        ),
+                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.logout, color: Colors.white, size: 20.sp), SizedBox(width: 12.w), Text(AppLocalizations.of(context)!.translate('log_out'), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.white, fontFamily: 'Tajawal'))]),
                       ),
                     ),
                   ),
@@ -876,6 +913,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -892,40 +930,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       desc: AppLocalizations.of(context)!.translate('delete_account_warning'),
       body: Container(
         padding: EdgeInsets.all(16.w),
-        decoration: BoxDecoration(
-          color: isDarkMode ? AppColors.darkSurface : Colors.red[50],
-          borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: Colors.red.withOpacity(0.3)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.warning_amber, color: Colors.red, size: 20.sp),
-                SizedBox(width: 8.w),
-                Text(
-                  AppLocalizations.of(context)!.translate('warning'),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.red,
-                    fontFamily: 'Tajawal',
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              AppLocalizations.of(context)!.translate('delete_account_irreversible'),
-              style: TextStyle(
-                fontSize: 12.sp,
-                color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[700],
-                fontFamily: 'Tajawal',
-              ),
-            ),
-          ],
-        ),
+        decoration: BoxDecoration(color: isDarkMode ? AppColors.darkSurface : Colors.red[50], borderRadius: BorderRadius.circular(12.r), border: Border.all(color: Colors.red.withOpacity(0.3))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Icon(Icons.warning_amber, color: Colors.red, size: 20.sp), SizedBox(width: 8.w), Text(AppLocalizations.of(context)!.translate('warning'), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Colors.red, fontFamily: 'Tajawal'))]), SizedBox(height: 8.h), Text(AppLocalizations.of(context)!.translate('delete_account_irreversible'), style: TextStyle(fontSize: 12.sp, color: isDarkMode ? AppColors.darkText.withOpacity(0.7) : Colors.grey[700], fontFamily: 'Tajawal'))]),
       ),
       btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
       btnCancelColor: AppColors.grey,
@@ -934,10 +940,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       btnOkColor: Colors.red,
       btnOkOnPress: () {
         context.read<AuthCubit>().deleteAccount();
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-        );
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginScreen()));
       },
     ).show();
   }
@@ -956,11 +959,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       btnOkColor: Colors.red,
       btnOkOnPress: () {
         context.read<AuthCubit>().signOut();
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-        );
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginScreen()));
       },
     ).show();
   }
+
 }
+
+
+
