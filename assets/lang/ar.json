@@ -473,5 +473,12 @@
 
         "fingerprint_enabled": "تسجيل الدخول بالبصمة مفعل",
         "enable_fingerprint_login": "تفعيل تسجيل الدخول بالبصمة للوصول السريع",
-        "fingerprint_login": "تسجيل الدخول ببصمة الإصبع"
+        "fingerprint_login": "تسجيل الدخول ببصمة الإصبع",
+        "crop_image": "قص الصورة",
+        "image_cropped": "تم قص الصورة بنجاح",
+        "profile_picture": "صورة البروفايل",
+        "pinch_to_zoom": "اسحب للتكبير",
+        "rotate": "تدوير",
+        "flip": "عكس",
+        "reset": "إعادة تعيين"
 }

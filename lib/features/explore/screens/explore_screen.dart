@@ -1,9 +1,12 @@
 // ignore_for_file: deprecated_member_use, unnecessary_null_comparison
 
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:photo_view/photo_view.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/widgets/search_filter_section.dart';
@@ -125,6 +128,7 @@ class _ExploreScreenState extends State<ExploreScreen>
       curve: Curves.easeInOut,
     );
   }
+
 
   List<dynamic> _getPaginatedUsers(List<dynamic> allUsers) {
     final startIndex = (_currentPage - 1) * _itemsPerPage;
@@ -1044,6 +1048,89 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     }
   }
 
+  void _showFullScreenImage(BuildContext context, UserModel user) {
+    final exploreCubit = context.read<ExploreCubit>();
+    final imageProvider = exploreCubit.getCachedImageProvider(user);
+    if (imageProvider == null) return;
+
+    showGeneralDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.85), // شفافية مع لون أسود
+      barrierDismissible: true, // يسمح بالإغلاق بالضغط خارج الصورة
+      barrierLabel: 'صورة البروفايل',
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), // blur للخلفية
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: EdgeInsets.zero,
+            child: Container(
+              width: MediaQuery.of(context).size.width,
+              height: MediaQuery.of(context).size.height,
+              child: Stack(
+                children: [
+                  // ========== الصورة مع الزووم ==========
+                  Center(
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * 0.95,
+                        maxHeight: MediaQuery.of(context).size.height * 0.95,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20.r),
+                        child: PhotoView(
+                          imageProvider: imageProvider,
+                          minScale: PhotoViewComputedScale.contained * 0.8,
+                          maxScale: PhotoViewComputedScale.covered * 4,
+                          initialScale: PhotoViewComputedScale.contained,
+                          backgroundDecoration: BoxDecoration(
+                            color: Colors.transparent, // شفافية كاملة
+                          ),
+                          loadingBuilder: (context, event) => Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // ========== زر الإغلاق ==========
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 10.h,
+                    right: 10.w,
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40.r,
+                        height: 40.r,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 1.w,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 20.sp,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+
   void _updateConnectionStatusAfterRequest() {
     setState(() {
       _connectionStatusFuture = Future.value({
@@ -1326,24 +1413,31 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
       {required ImageProvider? imageProvider, double? size}) {
     final radius = size ?? 48.0;
 
-    return Container(
-      width: radius * 2,
-      height: radius * 2,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.9), width: 2.w),
-      ),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundColor: Colors.white,
-        backgroundImage: imageProvider,
-        child: imageProvider == null
-            ? Icon(
-          Icons.person_rounded,
-          size: radius * 0.6,
-          color: Colors.grey.shade400,
-        )
-            : null,
+    return GestureDetector(
+      onTap: imageProvider != null
+          ? () {
+        _showFullScreenImage(context, widget.user);
+      }
+          : null,
+      child: Container(
+        width: radius * 2,
+        height: radius * 2,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withOpacity(0.9), width: 2.w),
+        ),
+        child: CircleAvatar(
+          radius: radius,
+          backgroundColor: Colors.white,
+          backgroundImage: imageProvider,
+          child: imageProvider == null
+              ? Icon(
+            Icons.person_rounded,
+            size: radius * 0.6,
+            color: Colors.grey.shade400,
+          )
+              : null,
+        ),
       ),
     );
   }

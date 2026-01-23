@@ -1,16 +1,19 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:photo_view/photo_view.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/features/explore/screens/user_detail_screen.dart';
 import '../../../core/constants/colors.dart';
 import '../../auth/cubit/auth_state.dart';
 import '../../chat/presentation/cubit/chat_cubit.dart';
+import '../cubit/explore_cubit.dart';
 import '../repository/friend_request_repository.dart';
 import '../../auth/cubit/auth_cubit.dart';
 import '../../auth/models/user_model.dart';
@@ -34,6 +37,88 @@ class FriendRequestsScreen extends StatelessWidget {
     return null;
   }
 
+  void _showFullScreenImage(BuildContext context, UserModel user) {
+    final exploreCubit = context.read<ExploreCubit>();
+    final imageProvider = exploreCubit.getCachedImageProvider(user);
+    if (imageProvider == null) return;
+
+    showGeneralDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.85), // شفافية مع لون أسود
+      barrierDismissible: true,
+      barrierLabel: 'صورة البروفايل',
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), // blur للخلفية
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: EdgeInsets.zero,
+            child: Container(
+              width: MediaQuery.of(context).size.width,
+              height: MediaQuery.of(context).size.height,
+              child: Stack(
+                children: [
+                  Center(
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * 0.95,
+                        maxHeight: MediaQuery.of(context).size.height * 0.95,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20.r),
+                        child: PhotoView(
+                          imageProvider: imageProvider,
+                          minScale: PhotoViewComputedScale.contained * 0.8,
+                          maxScale: PhotoViewComputedScale.covered * 4,
+                          initialScale: PhotoViewComputedScale.contained,
+                          backgroundDecoration: BoxDecoration(
+                            color: Colors.transparent, // شفافية كاملة
+                          ),
+                          loadingBuilder: (context, event) => Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // ========== زر الإغلاق ==========
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 10.h,
+                    right: 10.w,
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40.r,
+                        height: 40.r,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 1.w,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 20.sp,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+
   Widget _buildEnhancedProfileImage({
     required BuildContext context,
     required dynamic user,
@@ -45,68 +130,75 @@ class FriendRequestsScreen extends StatelessWidget {
 
     final radius = size ?? 60.w;
 
-    return Container(
-      width: radius * 2,
-      height: radius * 2,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [
-            Colors.white.withOpacity(0.95),
-            Colors.white.withOpacity(0.7),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.95),
-          width: 3.w,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.25),
-            blurRadius: 15.w,
-            spreadRadius: 1.w,
-            offset: const Offset(0, 6),
+    return GestureDetector(
+      onTap: imageProvider != null
+          ? () {
+        _showFullScreenImage(context, user);
+      }
+          : null,
+      child: Container(
+        width: radius * 2,
+        height: radius * 2,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            colors: [
+              Colors.white.withOpacity(0.95),
+              Colors.white.withOpacity(0.7),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
           ),
-          if (hasGlow)
+          border: Border.all(
+            color: Colors.white.withOpacity(0.95),
+            width: 3.w,
+          ),
+          boxShadow: [
             BoxShadow(
-              color: AppColors.primaryColor.withOpacity(0.3),
-              blurRadius: 20.w,
-              spreadRadius: 2.w,
+              color: Colors.black.withOpacity(0.25),
+              blurRadius: 15.w,
+              spreadRadius: 1.w,
+              offset: const Offset(0, 6),
             ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          CircleAvatar(
-            radius: radius,
-            backgroundColor: Colors.white,
-            backgroundImage: imageProvider,
-            child: imageProvider == null
-                ? Icon(
-              Icons.person_rounded,
-              size: radius * 0.7,
-              color: Colors.grey.shade400,
-            )
-                : null,
-          ),
-          Positioned.fill(
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  center: Alignment.topLeft,
-                  radius: 1.0,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withOpacity(0.08),
-                  ],
+            if (hasGlow)
+              BoxShadow(
+                color: AppColors.primaryColor.withOpacity(0.3),
+                blurRadius: 20.w,
+                spreadRadius: 2.w,
+              ),
+          ],
+        ),
+        child: Stack(
+          children: [
+            CircleAvatar(
+              radius: radius,
+              backgroundColor: Colors.white,
+              backgroundImage: imageProvider,
+              child: imageProvider == null
+                  ? Icon(
+                Icons.person_rounded,
+                size: radius * 0.7,
+                color: Colors.grey.shade400,
+              )
+                  : null,
+            ),
+            Positioned.fill(
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    center: Alignment.topLeft,
+                    radius: 1.0,
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withOpacity(0.08),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
