@@ -14,6 +14,8 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
+import 'package:photo_view/photo_view.dart';
+import 'package:image_cropper/image_cropper.dart';
 
 import '../cubit/profile_state.dart';
 
@@ -204,6 +206,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickImage(ImageSource source) async {
+    XFile? pickedImage;
+
     try {
       setState(() => _isImageLoading = true);
 
@@ -216,33 +220,185 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return;
       }
 
-      final XFile? image = await _imagePicker.pickImage(
+      pickedImage = await _imagePicker.pickImage(
         source: source,
         maxWidth: 1080,
         maxHeight: 1080,
         imageQuality: 85,
       );
 
-      if (image != null) {
-        setState(() {
-          _selectedImage = image;
-          _profileImageBase64 = null;
-        });
-
-        _showSuccessFeedback(
-          AppLocalizations.of(context)!.translate('image_selected') ,
-          Icons.check_circle,
-          AppColors.primaryColor,
+      if (pickedImage != null) {
+        final croppedFile = await ImageCropper().cropImage(
+          sourcePath: pickedImage.path,
+          aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+          compressQuality: 85,
+          uiSettings: [
+            AndroidUiSettings(
+              toolbarTitle: AppLocalizations.of(context)!.translate('crop_image') ?? 'Crop Image',
+              toolbarColor: AppColors.primaryColor,
+              toolbarWidgetColor: Colors.white,
+              initAspectRatio: CropAspectRatioPreset.original,
+              lockAspectRatio: false,
+              showCropGrid: true,
+              hideBottomControls: false,
+            ),
+            IOSUiSettings(
+              title: AppLocalizations.of(context)!.translate('crop_image') ?? 'Crop Image',
+              aspectRatioLockEnabled: false,
+              resetButtonHidden: false,
+              rotateButtonsHidden: false,
+            ),
+          ],
         );
+
+        if (croppedFile != null) {
+          setState(() {
+            _selectedImage = XFile(croppedFile.path);
+            _profileImageBase64 = null;
+          });
+
+          _showSuccessFeedback(
+            AppLocalizations.of(context)!.translate('image_cropped') ?? 'Image cropped successfully',
+            Icons.crop,
+            AppColors.primaryColor,
+          );
+        } else {
+          setState(() {
+            _selectedImage = pickedImage;
+            _profileImageBase64 = null;
+          });
+
+          _showSuccessFeedback(
+            AppLocalizations.of(context)!.translate('image_selected') ?? 'Image selected',
+            Icons.check_circle,
+            AppColors.primaryColor,
+          );
+        }
       }
     } catch (e) {
+      if (pickedImage != null) {
+        setState(() {
+          _selectedImage = pickedImage;
+          _profileImageBase64 = null;
+        });
+      }
+
       _showErrorDialog(
-        AppLocalizations.of(context)!.translate('failed_to_pick_image'),
+        AppLocalizations.of(context)!.translate('failed_to_pick_image') ?? 'Failed to pick image',
         e.toString(),
       );
     } finally {
       setState(() => _isImageLoading = false);
     }
+  }
+
+  void _showImageZoom() {
+    final imageProvider = _buildProfileImageProvider();
+    if (imageProvider == null) return;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+        final isDarkMode = themeProvider.isDarkMode;
+
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.all(20.w),
+          child: Container(
+            width: MediaQuery.of(context).size.width,
+            height: MediaQuery.of(context).size.height * 0.8,
+            decoration: BoxDecoration(
+              color: isDarkMode ? AppColors.darkCard : Colors.white,
+              borderRadius: BorderRadius.circular(20.r),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Header
+                Container(
+                  padding: EdgeInsets.all(16.w),
+                  decoration: BoxDecoration(
+                    color: isDarkMode ? AppColors.darkCard : Colors.white,
+                    borderRadius: BorderRadius.only(
+                      topLeft: Radius.circular(20.r),
+                      topRight: Radius.circular(20.r),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        AppLocalizations.of(context)!.translate('profile_picture') ?? 'Profile Picture',
+                        style: TextStyle(
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.bold,
+                          color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.close, color: AppColors.primaryColor),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Zoomable Image
+                Expanded(
+                  child: PhotoView(
+                    imageProvider: imageProvider,
+                    minScale: PhotoViewComputedScale.contained * 0.8,
+                    maxScale: PhotoViewComputedScale.covered * 3,
+                    initialScale: PhotoViewComputedScale.contained,
+                    backgroundDecoration: BoxDecoration(
+                      color: isDarkMode ? AppColors.darkBackground : Colors.white,
+                    ),
+                    loadingBuilder: (context, event) => Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primaryColor,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Instructions
+                Container(
+                  padding: EdgeInsets.all(12.w),
+                  decoration: BoxDecoration(
+                    color: isDarkMode ? AppColors.darkCard : Colors.grey[50],
+                    borderRadius: BorderRadius.only(
+                      bottomLeft: Radius.circular(20.r),
+                      bottomRight: Radius.circular(20.r),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.zoom_in,
+                        size: 16.sp,
+                        color: AppColors.primaryColor,
+                      ),
+                      SizedBox(width: 8.w),
+                      Text(
+                        AppLocalizations.of(context)!.translate('pinch_to_zoom') ?? 'Pinch to zoom',
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          color: isDarkMode ? AppColors.darkGrey : AppColors.grey,
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _showPermissionDeniedDialog(String permission) {
@@ -466,7 +622,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               )
                   : imageProvider != null
-                  ? Image(image: imageProvider!, fit: BoxFit.cover)
+                  ? GestureDetector(
+                onTap: _showImageZoom,
+                child: Image(
+                  image: imageProvider!,
+                  fit: BoxFit.cover,
+                ),
+              )
                   : Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -482,6 +644,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   size: 50.sp,
                   color: (isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor).withOpacity(0.5),
                 ),
+
               ),
             ),
           ),

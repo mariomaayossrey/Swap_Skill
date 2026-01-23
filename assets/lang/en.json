@@ -479,5 +479,13 @@
 
     "fingerprint_enabled": "Fingerprint login is enabled",
     "enable_fingerprint_login": "Enable fingerprint login for quick access",
-    "fingerprint_login": "Fingerprint login"
+    "fingerprint_login": "Fingerprint login",
+
+    "crop_image": "Crop Image",
+    "image_cropped": "Image cropped successfully",
+    "profile_picture": "Profile Picture",
+    "pinch_to_zoom": "Pinch to zoom",
+    "rotate": "Rotate",
+    "flip": "Flip",
+    "reset": "Reset"
 }

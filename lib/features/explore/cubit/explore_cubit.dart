@@ -41,6 +41,8 @@ class ExploreCubit extends Cubit<ExploreState> {
         DateTime.now().difference(_lastLoadTime!).inMinutes > cacheDurationMinutes;
   }
 
+
+
   Future<void> loadUsers({bool forceRefresh = false}) async {
     // Return cached data if available and not forcing refresh
     if (!forceRefresh && _hasLoaded && _cachedUsers.isNotEmpty) {

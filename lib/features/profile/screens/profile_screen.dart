@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
+import 'package:photo_view/photo_view.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/core/constants/colors.dart';
@@ -452,50 +454,137 @@ class _ProfileScreenContent extends StatelessWidget {
     return null;
   }
 
+
+  void _showFullScreenImage(BuildContext context, UserModel user) {
+    final imageProvider = _getProfileImage(user);
+    if (imageProvider == null) return;
+
+    showGeneralDialog(
+      context: context,
+      barrierColor: Colors.black.withOpacity(0.85), // شفافية مع لون أسود
+      barrierDismissible: true, // يسمح بالإغلاق بالضغط خارج الصورة
+      barrierLabel: 'صورة البروفايل',
+      pageBuilder: (context, animation, secondaryAnimation) {
+        return BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), // blur للخلفية
+          child: Dialog(
+            backgroundColor: Colors.transparent,
+            insetPadding: EdgeInsets.zero,
+            child: Container(
+              width: MediaQuery.of(context).size.width,
+              height: MediaQuery.of(context).size.height,
+              child: Stack(
+                children: [
+                  // ========== الصورة مع الزووم ==========
+                  Center(
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * 0.95,
+                        maxHeight: MediaQuery.of(context).size.height * 0.95,
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(20.r),
+                        child: PhotoView(
+                          imageProvider: imageProvider,
+                          minScale: PhotoViewComputedScale.contained * 0.8,
+                          maxScale: PhotoViewComputedScale.covered * 4,
+                          initialScale: PhotoViewComputedScale.contained,
+                          backgroundDecoration: BoxDecoration(
+                            color: Colors.transparent, // شفافية كاملة
+                          ),
+                          loadingBuilder: (context, event) => Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // ========== زر الإغلاق ==========
+                  Positioned(
+                    top: MediaQuery.of(context).padding.top + 10.h,
+                    right: 10.w,
+                    child: GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        width: 40.r,
+                        height: 40.r,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.5),
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.white.withOpacity(0.3),
+                            width: 1.w,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.close,
+                          color: Colors.white,
+                          size: 20.sp,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildProfileImage(UserModel user, BuildContext context) {
     final imageProvider = _getProfileImage(user);
 
     return Stack(
       alignment: Alignment.bottomRight,
       children: [
-        Container(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: LinearGradient(
-              colors: [
-                AppColors.primaryColor.withOpacity(0.2),
-                AppColors.secondaryColor.withOpacity(0.1),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(
-              color: Colors.white.withOpacity(0.3),
-              width: 3.w,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 20.r,
-                spreadRadius: 1.r,
-                offset: const Offset(0, 8),
+        GestureDetector(
+          onTap: imageProvider != null
+              ? () => _showFullScreenImage(context, user)  // افتح الصورة كاملة
+              : null,
+          child: Container(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(
+                colors: [
+                  AppColors.primaryColor.withOpacity(0.2),
+                  AppColors.secondaryColor.withOpacity(0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-            ],
-          ),
-          child: CircleAvatar(
-            radius: 60.r,
-            backgroundColor: Colors.transparent,
+              border: Border.all(
+                color: Colors.white.withOpacity(0.3),
+                width: 3.w,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 20.r,
+                  spreadRadius: 1.r,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
             child: CircleAvatar(
-              radius: 57.r,
-              backgroundColor: Colors.white,
-              backgroundImage: imageProvider,
-              child: imageProvider == null
-                  ? Icon(
-                Icons.person,
-                size: 40.sp,
-                color: AppColors.primaryColor.withOpacity(0.3),
-              )
-                  : null,
+              radius: 60.r,
+              backgroundColor: Colors.transparent,
+              child: CircleAvatar(
+                radius: 57.r,
+                backgroundColor: Colors.white,
+                backgroundImage: imageProvider,
+                child: imageProvider == null
+                    ? Icon(
+                  Icons.person,
+                  size: 40.sp,
+                  color: AppColors.primaryColor.withOpacity(0.3),
+                )
+                    : null,
+              ),
             ),
           ),
         ),
