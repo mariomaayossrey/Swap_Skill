@@ -1,54 +1,34 @@
+// lib/features/auth/presentation/cubit/AuthCubit.dart
 import 'package:bloc/bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../../core/entities/UserEntity.dart';
 import '../../../../core/services/firebase_auth_service.dart';
 import '../../../../core/services/firebase_user_service.dart';
 import '../../../../core/services/biometric_service.dart';
 import '../../../../core/storage/biometric_storage.dart';
-import '../../domain/use_cases/CheckAuthStatusUseCase.dart';
-import '../../domain/use_cases/DeleteAccountUseCase.dart';
-import '../../domain/use_cases/LogoutUseCase.dart';
-import '../../domain/use_cases/RegisterUseCase.dart';
-import '../../domain/use_cases/LoginUseCase.dart';
+import '../../../../core/entities/UserEntity.dart';
 import 'AuthState.dart';
-
 
 class AuthCubit extends Cubit<AuthState> {
   final FirebaseAuthService _authService;
   final FirebaseUserService _userService;
   final BiometricService _biometricService;
   final BiometricStorage biometricStorage;
-  final LoginUseCase _loginUseCase;
-  final RegisterUseCase _registerUseCase;
-  final CheckAuthStatusUseCase _checkAuthStatusUseCase;
-  final LogoutUseCase _logoutUseCase;
-  final DeleteAccountUseCase _deleteAccountUseCase;
 
   String? _currentPassword;
   String? _currentEmail;
-  UserEntity? _currentUser;
+  UserEntity? _currentUserEntity;
 
   AuthCubit({
     required FirebaseAuthService authService,
     required FirebaseUserService userService,
     required BiometricService biometricService,
     required this.biometricStorage,
-    required LoginUseCase loginUseCase,
-    required RegisterUseCase registerUseCase,
-    required CheckAuthStatusUseCase checkAuthStatusUseCase,
-    required LogoutUseCase logoutUseCase,
-    required DeleteAccountUseCase deleteAccountUseCase,
   })  : _authService = authService,
         _userService = userService,
         _biometricService = biometricService,
-        _loginUseCase = loginUseCase,
-        _registerUseCase = registerUseCase,
-        _checkAuthStatusUseCase = checkAuthStatusUseCase,
-        _logoutUseCase = logoutUseCase,
-        _deleteAccountUseCase = deleteAccountUseCase,
         super(AuthInitial());
 
   Future<bool> isBiometricEnabledForCurrentUser() async {
@@ -124,7 +104,6 @@ class AuthCubit extends Cubit<AuthState> {
         );
 
         await _setBiometricPreference(true);
-
         emit(AuthSuccess('Fingerprint login enabled!'));
 
         _currentPassword = null;
@@ -172,28 +151,32 @@ class AuthCubit extends Cubit<AuthState> {
       final password = credentials['password']!;
       final storedUserId = credentials['userId']!;
 
-      final result = await _loginUseCase.call(LoginParams(
-        email: email,
-        password: password,
-      ));
+      final User? user = await _authService.signInWithEmailAndPassword(
+          email, password);
 
-      result.fold(
-            (failure) => emit(AuthError(failure.message)),
-            (userEntity) async {
-          if (userEntity.id != storedUserId) {
-            await biometricStorage.disable();
-            emit(AuthError('Fingerprint data mismatch. Please enable fingerprint again.'));
-            return;
-          }
+      if (user == null) {
+        emit(AuthError('Login failed'));
+        return;
+      }
 
-          _currentPassword = password;
-          _currentEmail = email;
-          _currentUser = userEntity;
+      if (user.uid != storedUserId) {
+        await biometricStorage.disable();
+        emit(AuthError(
+            'Fingerprint data mismatch. Please enable fingerprint again.'));
+        return;
+      }
 
-          emit(AuthAuthenticated(userEntity));
-          await _setLoggedInFlag(true);
-        },
-      );
+      final userEntity = await _userService.getUser(user.uid);
+      if (userEntity == null) {
+        emit(AuthError('User data not found'));
+        return;
+      }
+
+      _currentPassword = password;
+      _currentEmail = email;
+
+      emit(AuthAuthenticated(userEntity));
+      await _setLoggedInFlag(true);
     } catch (e) {
       emit(AuthError('Fingerprint login failed'));
     }
@@ -220,22 +203,41 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       emit(AuthLoading('email'));
 
-      final result = await _loginUseCase.call(LoginParams(
-        email: email,
-        password: password,
-      ));
+      final User? user =
+      await _authService.signInWithEmailAndPassword(email, password);
 
-      result.fold(
-            (failure) => emit(AuthError(failure.message)),
-            (userEntity) async {
-          _currentPassword = password;
-          _currentEmail = email;
-          _currentUser = userEntity;
+      if (user == null) {
+        emit(AuthError('Sign in failed'));
+        return;
+      }
 
-          emit(AuthAuthenticated(userEntity));
-          await _setLoggedInFlag(true);
-        },
-      );
+      if (!user.emailVerified) {
+        await _authService.signOut();
+        emit(AuthError('Please verify your email before logging in'));
+        return;
+      }
+
+      UserEntity? userEntity = await _userService.getUser(user.uid);
+
+      if (userEntity == null) {
+        userEntity = UserEntity(
+          id: user.uid,
+          email: user.email ?? email,
+          name: _getNameFromEmail(email),
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        );
+        await _userService.createUser(userEntity);
+      }
+
+      _currentPassword = password;
+      _currentEmail = email;
+      _currentUserEntity = userEntity;
+
+      emit(AuthAuthenticated(userEntity));
+      await _setLoggedInFlag(true);
+    } on FirebaseAuthException catch (e) {
+      emit(AuthError(_getErrorMessage(e)));
     } catch (e) {
       emit(AuthError('Unexpected error occurred'));
     }
@@ -245,18 +247,33 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       emit(AuthLoading('register'));
 
-      final result = await _registerUseCase.call(RegisterParams(
-        email: email,
-        password: password,
-        name: name,
-      ));
+      final User? user =
+      await _authService.signUpWithEmailAndPassword(email, password);
 
-      result.fold(
-            (failure) => emit(AuthError(failure.message)),
-            (email) => emit(AuthEmailVerificationSent(email: email)),
+      if (user == null) {
+        emit(AuthError('Registration failed'));
+        return;
+      }
+
+      await user.sendEmailVerification();
+
+      final String? deviceToken = await FirebaseMessaging.instance.getToken();
+
+      final userEntity = UserEntity(
+        id: user.uid,
+        email: email,
+        name: name.isNotEmpty ? name : _getNameFromEmail(email),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        deviceToken: deviceToken,
       );
-    } catch (e) {
-      emit(AuthError('Registration failed'));
+
+      await _userService.createUser(userEntity);
+      await _authService.signOut();
+
+      emit(AuthEmailVerificationSent(email: email));
+    } on FirebaseAuthException catch (e) {
+      emit(AuthError(_getErrorMessage(e)));
     }
   }
 
@@ -271,25 +288,23 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
 
-      final userModel = await _userService.getUser(user.uid);
+      UserEntity? userEntity = await _userService.getUser(user.uid);
 
-      if (userModel == null) {
-        final newUser = UserEntity(
+      if (userEntity == null) {
+        userEntity = UserEntity(
           id: user.uid,
           email: user.email!,
           name: user.displayName ?? _getNameFromEmail(user.email!),
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
         );
-
-        await _userService.createUser(userModel!);
-        _currentUser = newUser;
-      } else {
-        _currentUser = userModel;
+        await _userService.createUser(userEntity);
       }
 
       _currentEmail = user.email;
-      emit(AuthAuthenticated(_currentUser!));
+      _currentUserEntity = userEntity;
+
+      emit(AuthAuthenticated(userEntity));
       await _setLoggedInFlag(true);
     } catch (e) {
       emit(AuthError('Google sign in failed'));
@@ -297,59 +312,61 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> signOut() async {
-    final result = await _logoutUseCase.call();
+    try {
+      await _authService.signOut();
+      emit(AuthUnauthenticated());
+      await _setLoggedInFlag(false);
 
-    result.fold(
-          (failure) => emit(AuthError(failure.message)),
-          (_) async {
-        emit(AuthUnauthenticated());
-        await _setLoggedInFlag(false);
-
-        _currentPassword = null;
-        _currentEmail = null;
-      },
-    );
+      _currentPassword = null;
+      _currentEmail = null;
+    } catch (e) {
+      emit(AuthError('Sign out failed'));
+    }
   }
 
   Future<void> deleteAccount() async {
     try {
       emit(AuthLoading('delete_account'));
+      await _authService.deleteAccount();
 
-      final result = await _deleteAccountUseCase.call();
+      await biometricStorage.disable();
+      await _setBiometricPreference(false);
 
-      result.fold(
-            (failure) => emit(AuthError(failure.message)),
-            (_) async {
-          await biometricStorage.disable();
-          await _setBiometricPreference(false);
+      emit(AuthUnauthenticated());
+      await _setLoggedInFlag(false);
 
-          emit(AuthUnauthenticated());
-          await _setLoggedInFlag(false);
-
-          _currentPassword = null;
-          _currentEmail = null;
-          _currentUser = null;
-        },
-      );
+      _currentPassword = null;
+      _currentEmail = null;
+      _currentUserEntity = null;
     } catch (e) {
       emit(AuthError('Delete account failed'));
     }
   }
 
   Future<void> getCurrentUser() async {
-    final result = await _checkAuthStatusUseCase.call();
+    try {
+      final User? user = FirebaseAuth.instance.currentUser;
 
-    result.fold(
-          (failure) async {
+      if (user == null || !user.emailVerified) {
         emit(AuthUnauthenticated());
         await _setLoggedInFlag(false);
-      },
-          (userEntity) async {
-        _currentUser = userEntity;
+        return;
+      }
+
+      final UserEntity? userEntity = await _userService.getUser(user.uid);
+
+      if (userEntity != null) {
+        _currentUserEntity = userEntity;
         emit(AuthAuthenticated(userEntity));
         await _setLoggedInFlag(true);
-      },
-    );
+      } else {
+        emit(AuthUnauthenticated());
+        await _setLoggedInFlag(false);
+      }
+    } catch (e) {
+      emit(AuthUnauthenticated());
+      await _setLoggedInFlag(false);
+    }
   }
 
   String _getNameFromEmail(String email) => email.split('@').first;

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../ForgotPasswordWidgets.dart';
+import '../AnimationWidgets.dart';
 import 'ForgotPasswordButton.dart';
 import 'RememberMeCheckbox.dart';
+
 
 class RememberMeAndForgotPasswordRow extends StatelessWidget {
   final bool rememberMe;

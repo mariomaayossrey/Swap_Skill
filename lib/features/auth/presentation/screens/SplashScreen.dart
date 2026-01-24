@@ -10,7 +10,7 @@ import '../../../../core/constants/colors.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/theme_provider.dart';
 import '../cubit/AuthCubit.dart';
-import 'LoginScreen.dart';
+import '../views/LoginScreen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});

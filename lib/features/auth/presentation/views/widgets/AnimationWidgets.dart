@@ -1,14 +1,15 @@
-// lib/features/auth/presentation/views/widgets/AnimationWidgets.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-
-// Reusable Animation Widgets for all auth screens
 
 class SlideInWidget extends StatelessWidget {
   final Widget child;
   final int delay;
 
-  const SlideInWidget({Key? key, required this.child, this.delay = 0}) : super(key: key);
+  const SlideInWidget({
+    Key? key,
+    required this.child,
+    this.delay = 0,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +36,11 @@ class FadeInWidget extends StatelessWidget {
   final Widget child;
   final int delay;
 
-  const FadeInWidget({Key? key, required this.child, this.delay = 0}) : super(key: key);
+  const FadeInWidget({
+    Key? key,
+    required this.child,
+    this.delay = 0,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +64,11 @@ class SlideInRowWidget extends StatelessWidget {
   final Widget child;
   final int delay;
 
-  const SlideInRowWidget({Key? key, required this.child, this.delay = 0}) : super(key: key);
+  const SlideInRowWidget({
+    Key? key,
+    required this.child,
+    this.delay = 0,
+  }) : super(key: key);
 
   @override
   Widget build(BuildContext context) {

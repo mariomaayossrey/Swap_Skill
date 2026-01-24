@@ -18,7 +18,7 @@ import 'package:swapskill/features/chat/presentation/views/widgets/DeleteConfirm
 import '../../../../core/providers/theme_provider.dart';
 import '../../../auth/presentation/cubit/AuthCubit.dart';
 import '../../../auth/presentation/cubit/AuthState.dart';
-import '../../../auth/presentation/screens/LoginScreen.dart';
+import '../../../auth/presentation/views/LoginScreen.dart';
 import '../../data/models/ChatRoom.dart';
 import '../../data/models/ChatUser.dart';
 import '../cubit/chat_cubit.dart';

@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../../core/constants/colors.dart';
 import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../core/providers/theme_provider.dart';
-import '../../../screens/RegisterScreen.dart';
+import '../../RegisterScreen.dart';
 
 
 class SignUpButton extends StatelessWidget {

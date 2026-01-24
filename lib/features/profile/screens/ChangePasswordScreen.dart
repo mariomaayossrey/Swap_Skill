@@ -10,7 +10,10 @@ import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:swapskill/widgets/custom_button.dart';
 import 'package:swapskill/widgets/custom_text_field.dart';
 
-import '../../auth/presentation/screens/LoginScreen.dart';
+import '../../auth/presentation/views/LoginScreen.dart';
+
+
+
 
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});

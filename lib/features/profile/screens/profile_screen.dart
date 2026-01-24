@@ -19,7 +19,8 @@ import '../../../../core/services/firebase_user_service.dart';
 import '../../../core/entities/UserEntity.dart';
 import '../../auth/presentation/cubit/AuthCubit.dart';
 import '../../auth/presentation/cubit/AuthState.dart';
-import '../../auth/presentation/screens/LoginScreen.dart';
+
+import '../../auth/presentation/views/LoginScreen.dart';
 import '../cubit/profile_state.dart';
 
 class ProfileScreen extends StatelessWidget {
