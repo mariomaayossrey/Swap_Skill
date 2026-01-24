@@ -2,14 +2,14 @@ import 'package:bloc/bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
+import '../../../core/entities/UserEntity.dart';
 import 'profile_state.dart';
 
 class ProfileCubit extends Cubit<ProfileState> {
   final FirebaseUserService userService;
   final String userId;
-  UserModel? _currentUser;
+  UserEntity? _currentUser;
 
   ProfileCubit({
     required this.userService,
@@ -26,7 +26,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       if (user != null) {
         _currentUser = user;
         print('✅ Profile loaded successfully from Firestore');
-        print('📊 User data - Username: ${user.username}');
+        print('📊 User data - Username: ${user.name}');
         print('📊 User data - Bio: ${user.bio}, Skills: ${user.skillsList}');
         print('📊 User data - Skills Want to Learn: ${user.skillsWantToLearn}');
         print('🖼️ User data - Has Base64 Image: ${user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty}');
@@ -38,10 +38,10 @@ class ProfileCubit extends Cubit<ProfileState> {
         final currentUser = auth.currentUser;
 
         if (currentUser != null && currentUser.uid == userId) {
-          final localUser = UserModel(
+          final localUser = UserEntity(
             id: userId,
             email: currentUser.email ?? 'Unknown',
-            username: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
+            name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -62,10 +62,10 @@ class ProfileCubit extends Cubit<ProfileState> {
         final currentUser = auth.currentUser;
 
         if (currentUser != null && currentUser.uid == userId) {
-          final localUser = UserModel(
+          final localUser = UserEntity(
             id: userId,
             email: currentUser.email ?? 'Unknown',
-            username: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
+            name: currentUser.displayName ?? currentUser.email?.split('@')[0] ?? 'User',
             createdAt: DateTime.now(),
             updatedAt: DateTime.now(),
           );
@@ -108,7 +108,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
       // Create updated user with base64 support
       final updatedUser = _currentUser!.copyWith(
-        username: username,
+        name: username,
         bio: bio,
         skillsList: skills,
         skillsWantToLearn: skillsWantToLearn,
@@ -124,7 +124,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       _currentUser = updatedUser;
       print('✅ Profile updated successfully in Firestore');
       print('📊 Updated user data:');
-      print('   - Username: ${updatedUser.username}');
+      print('   - Username: ${updatedUser.name}');
       print('   - Bio: ${updatedUser.bio}');
       print('   - Skills I Have: ${updatedUser.skillsList}');
       print('   - Skills I Want to Learn: ${updatedUser.skillsWantToLearn}');
@@ -202,7 +202,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
       // Create updated user with only the specified fields
       final updatedUser = _currentUser!.copyWith(
-        username: fields['username'] ?? _currentUser!.username,
+        name: fields['username'] ?? _currentUser!.name,
         bio: fields['bio'] ?? _currentUser!.bio,
         skillsList: fields['skills'] ?? _currentUser!.skillsList,
         skillsWantToLearn: fields['skillsWantToLearn'] ?? _currentUser!.skillsWantToLearn,
@@ -278,10 +278,10 @@ class ProfileCubit extends Cubit<ProfileState> {
       emit(ProfileUpdating());
       print('🔄 Clearing profile data for user: $userId');
 
-      final clearedUser = UserModel(
+      final clearedUser = UserEntity(
         id: userId,
         email: _currentUser?.email ?? 'Unknown',
-        username: _currentUser?.username ?? 'User',
+        name: _currentUser?.name ?? 'User',
         bio: null,
         skillsList: null,
         skillsWantToLearn: null,
@@ -309,7 +309,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
   // Get current user
-  UserModel? get currentUser => _currentUser;
+  UserEntity? get currentUser => _currentUser;
 
   // NEW: Check if user has profile image
   bool get hasProfileImage {

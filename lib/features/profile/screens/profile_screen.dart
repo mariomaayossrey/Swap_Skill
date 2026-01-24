@@ -11,15 +11,15 @@ import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
-import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
-import 'package:swapskill/features/auth/screens/login_screen.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/features/profile/screens/edit_profile_screen.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:swapskill/features/profile/screens/settings_screen.dart';
 import '../../../../core/services/firebase_user_service.dart';
-import '../../auth/cubit/auth_state.dart';
-import '../../auth/models/user_model.dart';
+import '../../../core/entities/UserEntity.dart';
+import '../../auth/presentation/cubit/AuthCubit.dart';
+import '../../auth/presentation/cubit/AuthState.dart';
+import '../../auth/presentation/screens/LoginScreen.dart';
 import '../cubit/profile_state.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -440,7 +440,7 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-  ImageProvider? _getProfileImage(UserModel user) {
+  ImageProvider? _getProfileImage(UserEntity user) {
     if (user.profileImageBase64 != null &&
         user.profileImageBase64!.isNotEmpty) {
       try {
@@ -455,7 +455,7 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
 
-  void _showFullScreenImage(BuildContext context, UserModel user) {
+  void _showFullScreenImage(BuildContext context, UserEntity user) {
     final imageProvider = _getProfileImage(user);
     if (imageProvider == null) return;
 
@@ -536,7 +536,7 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileImage(UserModel user, BuildContext context) {
+  Widget _buildProfileImage(UserEntity user, BuildContext context) {
     final imageProvider = _getProfileImage(user);
 
     return Stack(
@@ -724,7 +724,7 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-  Widget _buildStatsSection(UserModel user, BuildContext context) {
+  Widget _buildStatsSection(UserEntity user, BuildContext context) {
     final skillsHave = user.skillsList ?? [];
     final skillsWant = user.skillsWantToLearn ?? [];
 
@@ -751,7 +751,7 @@ class _ProfileScreenContent extends StatelessWidget {
   }
 
   // Fixed button builder with proper sizing for both languages
-  Widget _buildActionButtons(BuildContext context, UserModel user,
+  Widget _buildActionButtons(BuildContext context, UserEntity user,
       ProfileCubit cubit) {
     final locale = Localizations.localeOf(context);
     final isArabic = locale.languageCode == 'ar';
@@ -945,7 +945,7 @@ class _ProfileScreenContent extends StatelessWidget {
                             Padding(
                               padding: EdgeInsets.symmetric(horizontal: 16.w),
                               child: Text(
-                                user.username ?? 'User',
+                                user.name ?? 'User',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 24.sp,

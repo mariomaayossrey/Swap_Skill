@@ -10,10 +10,8 @@ import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:swapskill/core/utils/notifications.dart';
-import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:swapskill/core/services/firebase_auth_service.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
-import 'package:swapskill/features/auth/screens/splash_screen.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
 import 'core/providers/theme_provider.dart';
@@ -22,6 +20,8 @@ import 'core/storage/biometric_storage.dart';
 import 'core/utils/NoInternetScreen.dart';
 import 'core/services/local_notification_services.dart';
 import 'core/utils/screen_util_helper.dart';
+import 'features/auth/presentation/cubit/AuthCubit.dart';
+import 'features/auth/presentation/screens/SplashScreen.dart';
 import 'features/chat/data/repositories/ChatRepositoryImp.dart';
 import 'features/chat/domain/UseCases/DeleteChatForMe.dart';
 import 'features/chat/domain/UseCases/GetChatRoom.dart';
@@ -32,7 +32,14 @@ import 'features/chat/domain/UseCases/SendMessage.dart';
 import 'features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
+// أضف هذه الـ imports للـ Auth UseCases
+import 'features/auth/data/repositories/AuthRepositoryImpl.dart';
+import 'features/auth/domain/repositories/AuthRepositoryInterface.dart';
+import 'features/auth/domain/use_cases/LoginUseCase.dart';
+import 'features/auth/domain/use_cases/RegisterUseCase.dart';
+import 'features/auth/domain/use_cases/CheckAuthStatusUseCase.dart';
+import 'features/auth/domain/use_cases/LogoutUseCase.dart';
+import 'features/auth/domain/use_cases/DeleteAccountUseCase.dart';
 
 Future<void> syncBiometricStatus() async {
   try {
@@ -42,7 +49,6 @@ Future<void> syncBiometricStatus() async {
     final prefStatus = prefs.getBool('biometric_enabled_pref') ?? false;
     final storageStatus = await biometricStorage.isEnabled();
 
-    // إذا فيه تناقض، نصحح SharedPreferences
     if (prefStatus != storageStatus) {
       await prefs.setBool('biometric_enabled_pref', storageStatus);
     }
@@ -94,6 +100,19 @@ class _MyAppState extends State<MyApp> {
     final FirebaseUserService userService = FirebaseUserService();
     final FriendRequestRepository friendRequestRepository = FriendRequestRepository();
 
+    // أنشئ الـ dependencies للـ Auth
+    final FirebaseAuthService firebaseAuthService = FirebaseAuthService();
+    final AuthRepositoryInterface authRepository = AuthRepositoryImpl(
+      authService: firebaseAuthService,
+      userService: userService,
+    );
+
+    final LoginUseCase loginUseCase = LoginUseCase(authRepository);
+    final RegisterUseCase registerUseCase = RegisterUseCase(authRepository);
+    final CheckAuthStatusUseCase checkAuthStatusUseCase = CheckAuthStatusUseCase(authRepository);
+    final LogoutUseCase logoutUseCase = LogoutUseCase(authRepository);
+    final DeleteAccountUseCase deleteAccountUseCase = DeleteAccountUseCase(authRepository);
+
     return ScreenUtilInit(
       designSize: const Size(375, 812),
       minTextAdapt: true,
@@ -110,12 +129,16 @@ class _MyAppState extends State<MyApp> {
                 providers: [
                   BlocProvider<AuthCubit>(
                     create: (context) => AuthCubit(
-                      authService: FirebaseAuthService(),
+                      authService: firebaseAuthService,
                       userService: userService,
                       biometricService: BiometricService(),
                       biometricStorage: BiometricStorage(),
+                      loginUseCase: loginUseCase, // أضف هذا
+                      registerUseCase: registerUseCase, // أضف هذا
+                      checkAuthStatusUseCase: checkAuthStatusUseCase, // أضف هذا
+                      logoutUseCase: logoutUseCase, // أضف هذا
+                      deleteAccountUseCase: deleteAccountUseCase, // أضف هذا
                     ),
-
                   ),
                   BlocProvider<ChatCubit>(
                     create: (context) {
@@ -148,20 +171,15 @@ class _MyAppState extends State<MyApp> {
                 child: Builder(
                   builder: (context) {
                     final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
-                    // final isRTL = localeProvider.isRTL();
 
                     return MaterialApp(
                       debugShowCheckedModeBanner: false,
                       title: 'SwapSkill',
                       theme: AppTheme.lightTheme.copyWith(
-                        textTheme: AppTheme.lightTheme.textTheme.apply(
-                          // fontFamily: isRTL ? 'Cairo' : 'Roboto',
-                        ),
+                        textTheme: AppTheme.lightTheme.textTheme.apply(),
                       ),
                       darkTheme: AppTheme.darkTheme.copyWith(
-                        textTheme: AppTheme.darkTheme.textTheme.apply(
-                          // fontFamily: isRTL ? 'Cairo' : 'Roboto',
-                        ),
+                        textTheme: AppTheme.darkTheme.textTheme.apply(),
                       ),
                       themeMode: appThemeProvider.themeMode,
                       locale: localeProvider.locale,
@@ -183,9 +201,9 @@ class _MyAppState extends State<MyApp> {
                         }
                         return supportedLocales.first;
                       },
-                      home: widget. isConnected
-                          ?  SplashScreen() :
-                      const NoInternetScreen(),
+                      home: widget.isConnected
+                          ? SplashScreen()
+                          : const NoInternetScreen(),
                     );
                   },
                 ),

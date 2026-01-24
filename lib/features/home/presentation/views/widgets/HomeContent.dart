@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:swapskill/features/home/domain/entities/UserEntity.dart';
 import '../../../../../core/constants/colors.dart';
+import '../../../../../core/entities/UserEntity.dart';
 import 'HomeHeader.dart';
 import 'TechGroupsPageView.dart';
 import 'WelcomeSection.dart';

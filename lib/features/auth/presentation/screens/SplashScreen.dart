@@ -1,14 +1,16 @@
+// lib/features/auth/presentation/screens/SplashScreen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
-import 'package:swapskill/core/constants/colors.dart';
-import 'package:swapskill/core/localization/app_localizations.dart';
-import 'package:swapskill/features/auth/screens/login_screen.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import 'package:swapskill/BottomNavigation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../core/providers/theme_provider.dart';
-import '../../auth/cubit/auth_cubit.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../../BottomNavigation.dart';
+import '../../../../core/constants/colors.dart';
+import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/providers/theme_provider.dart';
+import '../cubit/AuthCubit.dart';
+import 'LoginScreen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -95,15 +97,15 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-                  colors: [AppColors.darkSurface, AppColors.darkBackground],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                )
+            colors: [AppColors.darkSurface, AppColors.darkBackground],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          )
               : const LinearGradient(
-                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
+            colors: [AppColors.primaryColor, AppColors.secondaryColor],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+          ),
         ),
         child: SafeArea(
           child: Center(

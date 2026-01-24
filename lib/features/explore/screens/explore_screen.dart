@@ -1,4 +1,3 @@
-// ignore_for_file: deprecated_member_use, unnecessary_null_comparison
 
 import 'dart:ui';
 
@@ -12,10 +11,11 @@ import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 import 'package:swapskill/features/explore/widgets/search_filter_section.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
+import '../../../core/entities/UserEntity.dart';
 import '../../../core/providers/theme_provider.dart';
-import '../../auth/cubit/auth_cubit.dart';
-import '../../auth/cubit/auth_state.dart';
-import '../../auth/models/user_model.dart';
+
+import '../../auth/presentation/cubit/AuthCubit.dart';
+import '../../auth/presentation/cubit/AuthState.dart';
 import 'friendrequestsscreen.dart';
 import 'user_detail_screen.dart';
 
@@ -965,7 +965,7 @@ class _ExploreScreenState extends State<ExploreScreen>
     try {
       final exploreCubit = context.read<ExploreCubit>();
       final allUsers = exploreCubit.filteredUsers
-          .where((user) => user.username != null && user.id != null)
+          .where((user) => user.name != null && user.id != null)
           .toList();
       final paginatedUsers = _getPaginatedUsers(allUsers);
 
@@ -1048,7 +1048,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
     }
   }
 
-  void _showFullScreenImage(BuildContext context, UserModel user) {
+  void _showFullScreenImage(BuildContext context, UserEntity user) {
     final exploreCubit = context.read<ExploreCubit>();
     final imageProvider = exploreCubit.getCachedImageProvider(user);
     if (imageProvider == null) return;
@@ -1334,8 +1334,8 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   Widget _buildSkillsWidget() {
     dynamic skills;
 
-    if (widget.user is UserModel) {
-      final userModel = widget.user as UserModel;
+    if (widget.user is UserEntity) {
+      final userModel = widget.user as UserEntity;
       skills = userModel.skillsList;
     } else if (widget.user?.skills != null) {
       skills = widget.user?.skills;

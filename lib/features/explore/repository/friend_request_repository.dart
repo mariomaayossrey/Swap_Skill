@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../../auth/models/user_model.dart';
+
+import '../../../core/entities/UserEntity.dart';
+
 
 class FriendRequestRepository {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
@@ -77,9 +79,9 @@ class FriendRequestRepository {
     }
   }
 
-  Future<UserModel> getUserById(String userId) async {
+  Future<UserEntity> getUserById(String userId) async {
     final doc = await firestore.collection('users').doc(userId).get();
     if (!doc.exists) throw Exception('User not found');
-    return UserModel.fromMap(doc.data()!);
+    return UserEntity.fromMap(doc.data()!);
   }
 }

@@ -11,16 +11,16 @@ import 'package:provider/provider.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
-import 'package:swapskill/features/auth/models/user_model.dart';
 import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:image_cropper/image_cropper.dart';
 
+import '../../../core/entities/UserEntity.dart';
 import '../cubit/profile_state.dart';
 
 class EditProfileScreen extends StatefulWidget {
-  final UserModel user;
+  final UserEntity user;
 
   const EditProfileScreen({super.key, required this.user});
 
@@ -115,7 +115,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _initializeData() {
-    _usernameController = TextEditingController(text: widget.user.username ?? '');
+    _usernameController = TextEditingController(text: widget.user.name ?? '');
     _bioController = TextEditingController(text: widget.user.bio ?? '');
     _profileImageBase64 = widget.user.profileImageBase64;
 
@@ -545,7 +545,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   bool _hasChanges() {
-    return _usernameController.text != widget.user.username ||
+    return _usernameController.text != widget.user.name ||
         _bioController.text != widget.user.bio ||
         _selectedSkillsHave.join(',') != (widget.user.skillsList?.join(',') ?? '') ||
         _selectedSkillsWant.join(',') != (widget.user.skillsWantToLearn?.join(',') ?? '') ||
