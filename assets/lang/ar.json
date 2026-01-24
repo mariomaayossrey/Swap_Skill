@@ -480,5 +480,23 @@
         "pinch_to_zoom": "اسحب للتكبير",
         "rotate": "تدوير",
         "flip": "عكس",
-        "reset": "إعادة تعيين"
+        "reset": "إعادة تعيين",
+        "tutorial_skip": "تخطي",
+        "tutorial_next": "التالي",
+        "tutorial_done": "تم",
+
+        "tutorial_home": "الصفحة الرئيسية وكل جديد هنا",
+        "tutorial_explore": "استكشف مهارات جديدة",
+        "tutorial_chat": "تواصل مع الناس من هنا",
+        "tutorial_profile": "بروفايلك والإعدادات",
+
+
+        "tutorial_home_desc": "اكتشف المحتوى المخصص والإجراءات السريعة",
+        "tutorial_explore_desc": "ابحث عن محتوى جديد واكتشف المجتمعات",
+        "tutorial_chat_desc": "تواصل مع الأصدقاء وأرسل الرسائل",
+        "tutorial_profile_desc": "إدارة حسابك وإعداداتك",
+        "tutorial_get_started": "ابدأ الآن",
+        "tutorial_completed": "تم إكمال الشرح! أنت مستعد للاستكشاف.",
+        "tutorial_skipped": "لقد تخطيت الشرح التوضيحي",
+        "tutorial_show_again": "عرض مرة أخرى"
 }

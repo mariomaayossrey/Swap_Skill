@@ -487,5 +487,15 @@
     "pinch_to_zoom": "Pinch to zoom",
     "rotate": "Rotate",
     "flip": "Flip",
-    "reset": "Reset"
+    "reset": "Reset",
+
+    "tutorial_skip": "Skip",
+    "tutorial_next": "Next",
+    "tutorial_done": "Done",
+
+    "tutorial_home": "Your home feed and latest updates",
+    "tutorial_explore": "Discover and explore new skills",
+    "tutorial_chat": "Chat and connect with others",
+    "tutorial_profile": "Your profile and settings"
+
 }

@@ -1179,7 +1179,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          widget.user?.username ?? 'Unknown User',
+                          widget.user?.name ?? 'Unknown User',
                           style: TextStyle(
                             color: themeProvider.isDarkMode
                                 ? AppColors.darkText

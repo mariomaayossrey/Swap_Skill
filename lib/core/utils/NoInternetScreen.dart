@@ -2,7 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:swapskill/core/utils/screen_util_helper.dart';
 
-import '../../features/auth/presentation/screens/SplashScreen.dart';
+import '../../features/auth/presentation/views/SplashScreen.dart';
 
 
 class NoInternetScreen extends StatelessWidget {
