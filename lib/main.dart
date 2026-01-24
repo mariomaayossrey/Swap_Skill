@@ -22,7 +22,7 @@ import 'core/utils/NoInternetScreen.dart';
 import 'core/services/local_notification_services.dart';
 import 'core/utils/screen_util_helper.dart';
 import 'features/auth/presentation/cubit/AuthCubit.dart';
-import 'features/auth/presentation/screens/SplashScreen.dart';
+import 'features/auth/presentation/views/SplashScreen.dart';
 import 'features/chat/data/repositories/ChatRepositoryImp.dart';
 import 'features/chat/domain/UseCases/DeleteChatForMe.dart';
 import 'features/chat/domain/UseCases/GetChatRoom.dart';
