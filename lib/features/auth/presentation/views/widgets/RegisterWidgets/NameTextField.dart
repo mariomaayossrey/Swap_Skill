@@ -4,7 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../widgets/custom_text_field.dart';
-import '../AnimationWidgets/SlideInWidget.dart';
+import '../AnimationWidgets.dart';
 
 class NameTextField extends StatelessWidget {
   final FocusNode? focusNode;
