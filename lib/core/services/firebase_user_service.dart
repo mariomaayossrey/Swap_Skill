@@ -1,16 +1,18 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:swapskill/features/auth/models/user_model.dart';
+
+import '../entities/UserEntity.dart';
+
 
 class FirebaseUserService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   CollectionReference get _usersCollection => _firestore.collection('users');
 
-  Future<UserModel?> getUser(String userId) async {
+  Future<UserEntity?> getUser(String userId) async {
     try {
       final doc = await _usersCollection.doc(userId).get();
       if (doc.exists) {
-        return UserModel.fromDocument(doc);
+        return UserEntity.fromDocument(doc);
       }
       return null;
     } catch (e) {
@@ -19,7 +21,7 @@ class FirebaseUserService {
     }
   }
 
-  Future<void> createUser(UserModel user) async {
+  Future<void> createUser(UserEntity user) async {
     try {
       await _usersCollection.doc(user.id).set(user.toMap());
     } catch (e) {
@@ -28,7 +30,7 @@ class FirebaseUserService {
     }
   }
 
-  Future<void> updateUser(UserModel user) async {
+  Future<void> updateUser(UserEntity user) async {
     try {
       await _usersCollection.doc(user.id).update(user.toMap());
     } catch (e) {
@@ -37,11 +39,11 @@ class FirebaseUserService {
     }
   }
 
-  Future<List<UserModel>> getAllUsers({String? currentUserId}) async {
+  Future<List<UserEntity>> getAllUsers({String? currentUserId}) async {
     try {
       final querySnapshot = await _usersCollection.get();
       final users = querySnapshot.docs
-          .map((doc) => UserModel.fromDocument(doc))
+          .map((doc) => UserEntity.fromDocument(doc))
           .toList();
 
       if (currentUserId != null) {
@@ -69,7 +71,7 @@ class FirebaseUserService {
     }
   }
 
-  Future<List<UserModel>> getUsersBySkillMatch(List<String> mySkills,
+  Future<List<UserEntity>> getUsersBySkillMatch(List<String> mySkills,
       {String? currentUserId}) async {
     try {
       final allUsers = await getAllUsers(currentUserId: currentUserId);

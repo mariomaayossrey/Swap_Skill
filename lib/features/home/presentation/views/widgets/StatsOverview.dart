@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../core/constants/colors.dart';
+import '../../../../../core/entities/UserEntity.dart';
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../domain/entities/UserEntity.dart';
 
 class StatsOverview extends StatelessWidget {
   final UserEntity user;

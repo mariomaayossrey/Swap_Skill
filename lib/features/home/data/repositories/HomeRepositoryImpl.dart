@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../../../core/entities/UserEntity.dart';
 import '../../../../core/services/firebase_user_service.dart';
-import '../../domain/entities/UserEntity.dart';
 import '../../domain/repositories/HomeRepositoryInterface.dart';
 import '../mappers/UserMapper.dart';
 

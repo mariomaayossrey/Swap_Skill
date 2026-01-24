@@ -1,13 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:swapskill/features/auth/models/user_model.dart';
-import 'package:swapskill/features/home/domain/entities/UserEntity.dart';
+
+import '../../../../core/entities/UserEntity.dart';
 
 class UserMapper {
-  static UserEntity toEntity(UserModel authModel) {
+  static UserEntity toEntity(UserEntity authModel) {
     return UserEntity(
       id: authModel.id,
       email: authModel.email ?? 'Unknown',
-      username: authModel.username ?? 'User',
+      name: authModel.name ?? 'User',
       bio: authModel.bio,
       skillsList: authModel.skillsList ?? [],
       skillsWantToLearn: authModel.skillsWantToLearn  ?? [],
@@ -22,7 +22,7 @@ class UserMapper {
     return UserEntity(
       id: id,
       email: map['email']?.toString() ?? 'Unknown',
-      username: map['username']?.toString() ?? 'User',
+      name: map['username']?.toString() ?? 'User',
       bio: map['bio']?.toString(),
       skillsList: List<String>.from(map['skillsList'] ?? []),
       skillsWantToLearn: List<String>.from(map['skillsWantToLearn'] ?? []),

@@ -12,7 +12,9 @@ import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/theme_provider.dart';
 import 'package:swapskill/features/explore/cubit/explore_cubit.dart';
 
-import '../../auth/models/user_model.dart';
+import '../../../core/entities/UserEntity.dart';
+
+
 
 class UserDetailScreen extends StatefulWidget {
   final dynamic user;
@@ -106,7 +108,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     }
   }
 
-  void _showFullScreenImage(BuildContext context, UserModel user) {
+  void _showFullScreenImage(BuildContext context, UserEntity user) {
     final imageProvider = _getProfileImage(user);
     if (imageProvider == null) return;
 

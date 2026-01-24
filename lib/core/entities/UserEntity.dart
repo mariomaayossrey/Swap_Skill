@@ -1,9 +1,10 @@
+// lib/core/entities/UserEntity.dart
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class UserModel {
+class UserEntity {
   final String id;
   final String email;
-  final String? username;
+  final String? name;
   final String? bio;
   final List<String>? skillsList;
   final List<String>? skillsWantToLearn;
@@ -13,10 +14,10 @@ class UserModel {
   final List<String> connections;
   final String? deviceToken;
 
-  UserModel({
+  const UserEntity({
     required this.id,
     required this.email,
-    this.username,
+    this.name,
     this.bio,
     this.skillsList,
     this.skillsWantToLearn,
@@ -24,29 +25,20 @@ class UserModel {
     required this.createdAt,
     required this.updatedAt,
     this.connections = const [],
-    this.deviceToken
+    this.deviceToken,
   });
 
-
-  // Convert to Map for Firestore
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'email': email,
-      'username': username,
-      'bio': bio,
-      'skills': skillsList,
-      'skillsWantToLearn': skillsWantToLearn,
-      'profileImageBase64': profileImageBase64,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
-      'connections': connections,
-      'device_token' : deviceToken
-    };
+  // Factory constructor for Firestore DocumentSnapshot
+  factory UserEntity.fromDocument(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return UserEntity.fromMap({
+      'id': doc.id,
+      ...data,
+    });
   }
 
   // Create from Firestore document
-  factory UserModel.fromMap(Map<String, dynamic> map) {
+  factory UserEntity.fromMap(Map<String, dynamic> map) {
     List<String>? skillsList;
     List<String>? skillsWantToLearn;
     List<String> connections = [];
@@ -88,10 +80,10 @@ class UserModel {
       }
     }
 
-    return UserModel(
+    return UserEntity(
       id: map['id'] ?? '',
       email: map['email'] ?? '',
-      username: map['username'],
+      name: map['username'] ?? map['name'],
       bio: map['bio'],
       skillsList: skillsList,
       skillsWantToLearn: skillsWantToLearn,
@@ -101,56 +93,62 @@ class UserModel {
       updatedAt:
       (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       connections: connections,
-      deviceToken: map['device_token']
+      deviceToken: map['device_token'],
     );
   }
 
-  // Factory constructor for Firestore DocumentSnapshot
-  factory UserModel.fromDocument(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
-    return UserModel.fromMap({
-      'id': doc.id,
-      ...data,
-    });
+  // Convert to Map for Firestore
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'email': email,
+      'username': name,
+      'bio': bio,
+      'skills': skillsList,
+      'skillsWantToLearn': skillsWantToLearn,
+      'profileImageBase64': profileImageBase64,
+      'createdAt': Timestamp.fromDate(createdAt),
+      'updatedAt': Timestamp.fromDate(updatedAt),
+      'connections': connections,
+      'device_token': deviceToken,
+    };
   }
 
   // Copy with method for updates
-  UserModel copyWith({
-    String? username,
+  UserEntity copyWith({
+    String? id,
+    String? email,
+    String? name,
     String? bio,
     List<String>? skillsList,
     List<String>? skillsWantToLearn,
     String? profileImageBase64,
+    DateTime? createdAt,
     DateTime? updatedAt,
     List<String>? connections,
-    String? deviceToken
+    String? deviceToken,
   }) {
-    return UserModel(
-      id: id,
-      email: email,
-      username: username ?? this.username,
+    return UserEntity(
+      id: id ?? this.id,
+      email: email ?? this.email,
+      name: name ?? this.name,
       bio: bio ?? this.bio,
       skillsList: skillsList ?? this.skillsList,
       skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
       profileImageBase64: profileImageBase64 ?? this.profileImageBase64,
-      createdAt: createdAt,
+      createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       connections: connections ?? this.connections,
-      deviceToken: deviceToken ?? this.deviceToken
+      deviceToken: deviceToken ?? this.deviceToken,
     );
   }
-
-  // JSON serialization
-  Map<String, dynamic> toJson() => toMap();
-  factory UserModel.fromJson(Map<String, dynamic> json) =>
-      UserModel.fromMap(json);
 
   // Helper methods for connections
   bool isConnectedWith(String userId) {
     return connections.contains(userId);
   }
 
-  UserModel addConnection(String userId) {
+  UserEntity addConnection(String userId) {
     if (connections.contains(userId)) return this;
     return copyWith(
       connections: [...connections, userId],
@@ -158,33 +156,54 @@ class UserModel {
     );
   }
 
-  UserModel removeConnection(String userId) {
+  UserEntity removeConnection(String userId) {
     if (!connections.contains(userId)) return this;
     return copyWith(
-      connections:
-      connections.where((id) => id != userId).toList(),
+      connections: connections.where((id) => id != userId).toList(),
       updatedAt: DateTime.now(),
     );
   }
+
+  factory UserEntity.defaultEntity({
+    required String id,
+    String? email,
+    String? username,
+  }) {
+    return UserEntity(
+      id: id,
+      email: email ?? 'Unknown',
+      name: username ?? 'User',
+      bio: null,
+      skillsList: const [],
+      skillsWantToLearn: const [],
+      profileImageBase64: null,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+  }
+
+
+
 
   // Get number of connections
   int get connectionCount => connections.length;
 
   bool get hasConnections => connections.isNotEmpty;
 
+  int get skillsHaveCount => skillsList?.length ?? 0;
+  int get skillsWantCount => skillsWantToLearn?.length ?? 0;
   bool get hasProfileImage =>
       (profileImageBase64 != null && profileImageBase64!.isNotEmpty);
 
-
   @override
   String toString() {
-    return 'UserModel(id: $id, username: $username, email: $email, connections: ${connections.length})';
+    return 'UserEntity(id: $id, name: $name, email: $email, connections: ${connections.length})';
   }
 
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is UserModel && other.id == id;
+    return other is UserEntity && other.id == id;
   }
 
   @override

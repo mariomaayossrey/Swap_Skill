@@ -7,7 +7,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:swapskill/core/services/firebase_user_service.dart';
 import 'package:swapskill/features/explore/repository/friend_request_repository.dart';
 
-import '../../auth/models/user_model.dart';
+import '../../../core/entities/UserEntity.dart';
 
 part 'explore_state.dart';
 
@@ -16,7 +16,7 @@ class ExploreCubit extends Cubit<ExploreState> {
   final FriendRequestRepository friendRequestRepository;
 
   String? currentUserId;
-  List<UserModel> _cachedUsers = [];
+  List<UserEntity> _cachedUsers = [];
   bool _hasLoaded = false;
   DateTime? _lastLoadTime;
 
@@ -69,14 +69,14 @@ class ExploreCubit extends Cubit<ExploreState> {
   }
 
   // Pre-cache images to prevent repeated decoding
-  void _preCacheImages(List<UserModel> users) {
+  void _preCacheImages(List<UserEntity> users) {
     for (final user in users) {
       getCachedImageProvider(user);
     }
   }
 
   // Get cached image provider or create and cache it
-  ImageProvider? getCachedImageProvider(UserModel user) {
+  ImageProvider? getCachedImageProvider(UserEntity user) {
     final cacheKey = user.id;
 
     if (_imageCache.containsKey(cacheKey)) {
@@ -91,7 +91,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     return imageProvider;
   }
 
-  ImageProvider? _createImageProvider(UserModel user) {
+  ImageProvider? _createImageProvider(UserEntity user) {
     if (user.profileImageBase64 != null && user.profileImageBase64!.isNotEmpty) {
       try {
         final bytes = base64Decode(user.profileImageBase64!);
@@ -151,16 +151,16 @@ class ExploreCubit extends Cubit<ExploreState> {
     }
   }
 
-  List<UserModel> get filteredUsers {
+  List<UserEntity> get filteredUsers {
     if (state is! ExploreLoaded) return [];
 
     final currentState = state as ExploreLoaded;
-    List<UserModel> filtered = currentState.users;
+    List<UserEntity> filtered = currentState.users;
 
     if (currentState.searchQuery.isNotEmpty) {
       final q = currentState.searchQuery.toLowerCase();
       filtered = filtered.where((user) {
-        final username = user.username ?? '';
+        final username = user.name ?? '';
         return username.toLowerCase().contains(q);
       }).toList();
     }

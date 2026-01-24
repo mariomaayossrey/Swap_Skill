@@ -1,5 +1,7 @@
 // In profile_state.dart
-import '../../auth/models/user_model.dart';
+
+
+import '../../../core/entities/UserEntity.dart';
 
 abstract class ProfileState {
   const ProfileState();
@@ -10,14 +12,14 @@ class ProfileInitial extends ProfileState {}
 class ProfileLoading extends ProfileState {}
 
 class ProfileLoaded extends ProfileState {
-  final UserModel user;
+  final UserEntity user;
   const ProfileLoaded(this.user);
 }
 
 class ProfileUpdating extends ProfileState {}
 
 class ProfileUpdated extends ProfileState {
-  final UserModel user;
+  final UserEntity user;
   const ProfileUpdated(this.user);
 }
 

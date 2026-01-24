@@ -7,16 +7,16 @@ import 'package:provider/provider.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
-import 'package:swapskill/features/auth/cubit/auth_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:swapskill/features/auth/screens/login_screen.dart';
 import 'package:swapskill/features/profile/screens/ChangePasswordScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/theme_provider.dart';
 import '../../../core/services/biometric_service.dart';
 import '../../../core/storage/biometric_storage.dart';
-import '../../auth/cubit/auth_state.dart';
+import '../../auth/presentation/cubit/AuthCubit.dart';
+import '../../auth/presentation/cubit/AuthState.dart';
+import '../../auth/presentation/screens/LoginScreen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});

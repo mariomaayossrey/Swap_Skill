@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../core/constants/colors.dart'; // تأكد من وجود هذا الملف
+import '../../../../../core/entities/UserEntity.dart';
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../domain/entities/UserEntity.dart';
 
 class WelcomeSection extends StatefulWidget {
   final UserEntity user;
@@ -245,7 +245,7 @@ class _WelcomeSectionState extends State<WelcomeSection> with SingleTickerProvid
                       text: TextSpan(
                         children: [
                           TextSpan(
-                            text: widget.user.username,
+                            text: widget.user.name,
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 24.sp,
@@ -353,8 +353,8 @@ class _WelcomeSectionState extends State<WelcomeSection> with SingleTickerProvid
     }
 
     // Fallback with user initials
-    final initials = widget.user.username
-        .split(' ')
+    final initials = widget.user.name
+        ?.split(' ')
         .map((word) => word.isNotEmpty ? word[0] : '')
         .take(2)
         .join()
@@ -381,7 +381,7 @@ class _WelcomeSectionState extends State<WelcomeSection> with SingleTickerProvid
       ),
       child: Center(
         child: Text(
-          initials,
+          initials!,
           style: TextStyle(
             color: Colors.white,
             fontSize: 20.sp,

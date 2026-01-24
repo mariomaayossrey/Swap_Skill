@@ -1,0 +1,29 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+
+class SlideInWidget extends StatelessWidget {
+  final Widget child;
+  final int delay;
+
+  const SlideInWidget({Key? key, required this.child, this.delay = 0}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      duration: Duration(milliseconds: 500 + delay),
+      curve: Curves.easeOutCubic,
+      tween: Tween<double>(begin: 0, end: 1),
+      builder: (context, value, child) {
+        final safeValue = value.clamp(0.0, 1.0);
+        return Transform.translate(
+          offset: Offset(0, 20.h * (1 - value)),
+          child: Opacity(
+            opacity: safeValue,
+            child: child,
+          ),
+        );
+      },
+      child: child,
+    );
+  }
+}

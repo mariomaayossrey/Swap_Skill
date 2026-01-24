@@ -11,12 +11,12 @@ import 'package:photo_view/photo_view.dart';
 import 'package:provider/provider.dart';
 import 'package:swapskill/features/explore/screens/user_detail_screen.dart';
 import '../../../core/constants/colors.dart';
-import '../../auth/cubit/auth_state.dart';
+import '../../../core/entities/UserEntity.dart';
+import '../../auth/presentation/cubit/AuthCubit.dart';
+import '../../auth/presentation/cubit/AuthState.dart';
 import '../../chat/presentation/cubit/chat_cubit.dart';
 import '../cubit/explore_cubit.dart';
 import '../repository/friend_request_repository.dart';
-import '../../auth/cubit/auth_cubit.dart';
-import '../../auth/models/user_model.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/theme_provider.dart';
 
@@ -37,7 +37,7 @@ class FriendRequestsScreen extends StatelessWidget {
     return null;
   }
 
-  void _showFullScreenImage(BuildContext context, UserModel user) {
+  void _showFullScreenImage(BuildContext context, UserEntity user) {
     final exploreCubit = context.read<ExploreCubit>();
     final imageProvider = exploreCubit.getCachedImageProvider(user);
     if (imageProvider == null) return;
@@ -476,7 +476,7 @@ class FriendRequestsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildEnhancedRequestCard(DocumentSnapshot request, UserModel user,
+  Widget _buildEnhancedRequestCard(DocumentSnapshot request, UserEntity user,
       BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
@@ -573,7 +573,7 @@ class FriendRequestsScreen extends StatelessWidget {
                                     children: [
                                       Expanded(
                                         child: Text(
-                                          user.username!,
+                                          user.name!,
                                           style: TextStyle(
                                             color: isDarkMode
                                                 ? AppColors.darkText
@@ -1525,7 +1525,7 @@ class FriendRequestsScreen extends StatelessWidget {
                           final request = requests[index];
                           final senderId = request['senderId'];
 
-                          return FutureBuilder<UserModel>(
+                          return FutureBuilder<UserEntity>(
                             future: FriendRequestRepository().getUserById(senderId),
                             builder: (context, userSnapshot) {
                               if (userSnapshot.connectionState ==

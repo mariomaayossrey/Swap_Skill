@@ -1,4 +1,4 @@
-import '../entities/UserEntity.dart';
+import '../../../../core/entities/UserEntity.dart';
 import '../repositories/HomeRepositoryInterface.dart';
 
 class FetchUserDataUseCase {

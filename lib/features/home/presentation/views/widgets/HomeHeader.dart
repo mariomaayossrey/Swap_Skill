@@ -5,9 +5,9 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../core/constants/colors.dart';
+import '../../../../../core/entities/UserEntity.dart';
 import '../../../../explore/cubit/explore_cubit.dart';
 import '../../../../explore/screens/friendrequestsscreen.dart';
-import '../../../domain/entities/UserEntity.dart';
 
 class HomeHeader extends StatefulWidget {
   final UserEntity user;

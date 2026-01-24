@@ -1,4 +1,4 @@
-import '../entities/UserEntity.dart';
+import '../../../../core/entities/UserEntity.dart';
 
 abstract class HomeRepository {
   Future<UserEntity?> getUser(String userId);
