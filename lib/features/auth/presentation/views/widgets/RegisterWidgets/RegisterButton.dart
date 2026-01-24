@@ -3,9 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../../../core/constants/colors.dart';
+import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../core/providers/theme_provider.dart';
-import '../LoadingIndicator.dart';
-import 'RegisterButtonContent.dart';
 
 class RegisterButton extends StatelessWidget {
   final bool loading;
@@ -68,8 +67,43 @@ class RegisterButton extends StatelessWidget {
               ),
               child: Center(
                 child: loading
-                    ? LoadingIndicator()
-                    : RegisterButtonContent(canSubmit: canSubmit),
+                    ? SizedBox(
+                  width: 26.w,
+                  height: 26.h,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3.0,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                )
+                    : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppLocalizations.of(context)!.translate('sign_up') ?? 'Sign Up',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w800,
+                        color: canSubmit ? Colors.white : Colors.grey.shade700,
+                        letterSpacing: 0.8,
+                        shadows: canSubmit
+                            ? [
+                          Shadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 4.r,
+                            offset: const Offset(0, 1),
+                          ),
+                        ]
+                            : [],
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 20.sp,
+                      color: canSubmit ? Colors.white : Colors.grey.shade700,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

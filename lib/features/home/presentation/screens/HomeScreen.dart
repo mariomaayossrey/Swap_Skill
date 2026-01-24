@@ -7,7 +7,7 @@ import '../../../../core/providers/theme_provider.dart';
 import '../../../../core/services/firebase_user_service.dart';
 import '../../../auth/presentation/cubit/AuthCubit.dart';
 import '../../../auth/presentation/cubit/AuthState.dart';
-import '../../../auth/presentation/screens/LoginScreen.dart';
+import '../../../auth/presentation/views/LoginScreen.dart';
 import '../../data/repositories/HomeRepositoryImpl.dart';
 import '../../domain/use_cases/FetchUserDataUseCase.dart';
 import '../../domain/use_cases/RefreshHomeDataUseCase.dart';

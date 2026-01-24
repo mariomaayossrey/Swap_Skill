@@ -1,3 +1,4 @@
+// main.dart (corrected)
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -31,15 +32,6 @@ import 'features/chat/domain/UseCases/GetOrCreateChatRoom.dart';
 import 'features/chat/domain/UseCases/SendMessage.dart';
 import 'features/chat/presentation/cubit/chat_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-// أضف هذه الـ imports للـ Auth UseCases
-import 'features/auth/data/repositories/AuthRepositoryImpl.dart';
-import 'features/auth/domain/repositories/AuthRepositoryInterface.dart';
-import 'features/auth/domain/use_cases/LoginUseCase.dart';
-import 'features/auth/domain/use_cases/RegisterUseCase.dart';
-import 'features/auth/domain/use_cases/CheckAuthStatusUseCase.dart';
-import 'features/auth/domain/use_cases/LogoutUseCase.dart';
-import 'features/auth/domain/use_cases/DeleteAccountUseCase.dart';
 
 Future<void> syncBiometricStatus() async {
   try {
@@ -100,18 +92,10 @@ class _MyAppState extends State<MyApp> {
     final FirebaseUserService userService = FirebaseUserService();
     final FriendRequestRepository friendRequestRepository = FriendRequestRepository();
 
-    // أنشئ الـ dependencies للـ Auth
+    // أنشئ الخدمات التي يحتاجها AuthCubit
     final FirebaseAuthService firebaseAuthService = FirebaseAuthService();
-    final AuthRepositoryInterface authRepository = AuthRepositoryImpl(
-      authService: firebaseAuthService,
-      userService: userService,
-    );
-
-    final LoginUseCase loginUseCase = LoginUseCase(authRepository);
-    final RegisterUseCase registerUseCase = RegisterUseCase(authRepository);
-    final CheckAuthStatusUseCase checkAuthStatusUseCase = CheckAuthStatusUseCase(authRepository);
-    final LogoutUseCase logoutUseCase = LogoutUseCase(authRepository);
-    final DeleteAccountUseCase deleteAccountUseCase = DeleteAccountUseCase(authRepository);
+    final BiometricService biometricService = BiometricService();
+    final BiometricStorage biometricStorage = BiometricStorage();
 
     return ScreenUtilInit(
       designSize: const Size(375, 812),
@@ -131,13 +115,9 @@ class _MyAppState extends State<MyApp> {
                     create: (context) => AuthCubit(
                       authService: firebaseAuthService,
                       userService: userService,
-                      biometricService: BiometricService(),
-                      biometricStorage: BiometricStorage(),
-                      loginUseCase: loginUseCase, // أضف هذا
-                      registerUseCase: registerUseCase, // أضف هذا
-                      checkAuthStatusUseCase: checkAuthStatusUseCase, // أضف هذا
-                      logoutUseCase: logoutUseCase, // أضف هذا
-                      deleteAccountUseCase: deleteAccountUseCase, // أضف هذا
+                      biometricService: biometricService,
+                      biometricStorage: biometricStorage,
+                      // لا حاجة لتمرير الـ UseCases هنا - AuthCubit يعمل مباشرة مع الخدمات
                     ),
                   ),
                   BlocProvider<ChatCubit>(

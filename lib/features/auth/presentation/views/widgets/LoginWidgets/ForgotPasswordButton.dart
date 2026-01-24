@@ -1,13 +1,10 @@
-import 'dart:ui';
-
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../../../core/constants/colors.dart';
 import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../core/providers/theme_provider.dart';
-import 'package:provider/provider.dart';
-
 
 class ForgotPasswordButton extends StatelessWidget {
   final VoidCallback onPressed;

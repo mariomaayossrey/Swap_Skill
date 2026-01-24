@@ -1,10 +1,7 @@
-// lib/features/auth/presentation/views/widgets/NameField.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../widgets/custom_text_field.dart';
-import '../AnimationWidgets.dart';
 
 class NameTextField extends StatelessWidget {
   final FocusNode? focusNode;
@@ -26,19 +23,16 @@ class NameTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SlideInWidget(
-      delay: 100,
-      child: Focus(
-          focusNode: focusNode,
-       child: CustomTextField(
-      label: AppLocalizations.of(context)!.translate('full_name') ?? 'Full Name',
-      prefixIcon: Icons.person_outline,
-      controller: controller,
-      validator: validator ?? (value) => _defaultValidator(value, context),
-      onChanged: onChanged,
-      textInputAction: textInputAction,
-       )
-      )
+    return Focus(
+      focusNode: focusNode,
+      child: CustomTextField(
+        label: AppLocalizations.of(context)!.translate('full_name') ?? 'Full Name',
+        prefixIcon: Icons.person_outline,
+        controller: controller,
+        validator: validator ?? (value) => _defaultValidator(value, context),
+        onChanged: onChanged,
+        textInputAction: textInputAction,
+      ),
     );
   }
 

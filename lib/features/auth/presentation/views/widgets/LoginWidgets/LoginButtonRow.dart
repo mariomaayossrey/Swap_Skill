@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
 
+import '../../../../../../core/providers/theme_provider.dart';
 import '../../../cubit/AuthCubit.dart';
 import '../../../cubit/AuthState.dart';
-import '../ForgotPasswordWidgets.dart';
+import '../AnimationWidgets.dart';
 import 'BiometricLoginButton.dart';
 import 'LoginButton.dart';
-
 
 class LoginButtonRow extends StatelessWidget {
   final GlobalKey<FormState> formKey;
@@ -32,22 +33,29 @@ class LoginButtonRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        SlideInWidget(
-          delay: 300,
-          child: BlocBuilder<AuthCubit, AuthState>(
-            builder: (context, state) {
-              final loading = state is AuthLoading && state.type == 'email';
-              return ValueListenableBuilder<bool>(
-                valueListenable: formValidNotifier,
-                builder: (context, isFormValid, child) {
-                  return LoginButton(
-                    loading: loading,
-                    isFormValid: isFormValid,
-                    onPressed: () => _handleLogin(context, isFormValid),
-                  );
-                },
-              );
-            },
+        Expanded(
+          child: SlideInWidget(
+            delay: 300,
+            child: BlocBuilder<AuthCubit, AuthState>(
+              builder: (context, state) {
+                final loading = state is AuthLoading && state.type == 'email';
+                return ValueListenableBuilder<bool>(
+                  valueListenable: formValidNotifier,
+                  builder: (context, isFormValid, child) {
+                    return Consumer<AppThemeProvider>(
+                      builder: (context, themeProvider, child) {
+                        return LoginButton(
+                          loading: loading,
+                          isFormValid: isFormValid,
+                          onPressed: () => _handleLogin(context, isFormValid),
+                          themeProvider: themeProvider,
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
         SizedBox(width: 10.w),

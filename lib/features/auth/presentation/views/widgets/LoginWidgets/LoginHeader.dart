@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:provider/provider.dart';
 
 import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../core/providers/theme_provider.dart';
-import '../ForgotPasswordWidgets.dart';
+import '../AnimationWidgets.dart';
 import 'LanguageToggleButton.dart';
 import 'PremiumLogoContainer.dart';
 import 'ThemeToggleButton.dart';
-import 'package:provider/provider.dart';
+
 
 
 class LoginHeader extends StatelessWidget {
@@ -60,8 +61,14 @@ class LoginHeader extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          ThemeToggleButton(),
-                          LanguageToggleButton(),
+                          SlideInRowWidget(
+                            delay: 100,
+                            child: ThemeToggleButton(),
+                          ),
+                          SlideInRowWidget(
+                            delay: 150,
+                            child: LanguageToggleButton(),
+                          ),
                         ],
                       ),
                     ),

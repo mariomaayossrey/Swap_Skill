@@ -5,8 +5,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../../core/constants/colors.dart';
 import '../../../../../../core/localization/app_localizations.dart';
 import '../../../../../../core/providers/theme_provider.dart';
-import '../../../screens/LoginScreen.dart';
-
+import '../../LoginScreen.dart';
 
 class LoginButton extends StatelessWidget {
   final AppThemeProvider themeProvider;

@@ -16,7 +16,8 @@ import '../../../core/services/biometric_service.dart';
 import '../../../core/storage/biometric_storage.dart';
 import '../../auth/presentation/cubit/AuthCubit.dart';
 import '../../auth/presentation/cubit/AuthState.dart';
-import '../../auth/presentation/screens/LoginScreen.dart';
+import '../../auth/presentation/views/LoginScreen.dart';
+
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});

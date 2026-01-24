@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../../core/constants/colors.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/theme_provider.dart';
-import 'ForgotPasswordWidgets.dart';
+import 'AnimationWidgets.dart';
 
 class OrDividerWidget extends StatelessWidget {
   @override
