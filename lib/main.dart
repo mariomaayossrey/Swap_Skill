@@ -58,13 +58,15 @@ void main() async {
   await LocalNotificationService().init();
   FirebaseMessaging.onMessage.listen((message) {
     LocalNotificationService().showBasicNotification(
-      id: 1,
+      id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       title: message.notification?.title ?? "Notification",
       body: message.notification?.body ?? "",
     );
   });
+
   try {
     String? token = await FirebaseMessaging.instance.getToken();
+    print(token);
     print("FCM Token: $token");
     if (token != null) {
       FCMServices().sendTokenNotification(
@@ -73,6 +75,7 @@ void main() async {
   } catch (e) {
     print("Error fetching FCM token: $e");
   }
+
 
   runApp(MyApp(isConnected: isConnected));
 }
