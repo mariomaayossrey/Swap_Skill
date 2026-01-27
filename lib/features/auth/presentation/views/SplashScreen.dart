@@ -1,6 +1,8 @@
 // lib/features/auth/presentation/screens/SplashScreen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,7 +34,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     try {
       // Keep the splash visible for the same duration as before while checking persisted login flag.
       final results = await Future.wait([
-        Future.delayed(const Duration(seconds: 3)),
+        Future.delayed(const Duration(seconds: 5)),
         _readLoggedInFlag(),
       ]);
 
@@ -161,16 +163,17 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 // Loading Indicator with localized text
                 Column(
                   children: [
-                    CircularProgressIndicator(
-                      color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.white,
-                    )
-                        .animate()
-                        .fadeIn(duration: 400.ms),
+                    LoadingAnimationWidget.inkDrop(
+                      color: themeProvider.isDarkMode
+                          ? AppColors.darkText.withOpacity(0.9)
+                          : Colors.white.withOpacity(0.9),
+                      size: 50.w,
+                    ),
                     const SizedBox(height: 20),
                     Text(
                       AppLocalizations.of(context)!.translate('loading'),
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: 17,
                           color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.white,
                           fontFamily: 'Cursive',
                           fontWeight: FontWeight.bold
