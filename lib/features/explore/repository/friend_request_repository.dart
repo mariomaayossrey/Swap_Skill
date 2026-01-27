@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:swapskill/core/utils/notifications.dart';
 
 import '../../../core/entities/UserEntity.dart';
 
@@ -6,13 +7,17 @@ import '../../../core/entities/UserEntity.dart';
 class FriendRequestRepository {
   final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
-  Future<void> sendFriendRequest({required String senderId, required String receiverId}) async {
-    await firestore.collection('friend_requests').add({
-      'senderId': senderId,
-      'receiverId': receiverId,
+  Future<void> sendFriendRequest({required UserEntity sender, required UserEntity receiver}) async {
+    print('sender id : ${sender.name} , receiver: ${receiver.name} reciver token : ${receiver.deviceToken}');
+    Future.wait([
+    firestore.collection('friend_requests').add({
+      'senderId': sender.id,
+      'receiverId': receiver.id,
       'status': 'pending',
       'createdAt': FieldValue.serverTimestamp(),
-    });
+    }),
+    FCMServices().sendTokenNotification(token: receiver.deviceToken!, title: 'New Connection Request', body: 'You Have Connection request from ${sender.name} ')
+    ]);
   }
 
   Future<void> acceptFriendRequest(String requestId, String senderId, String receiverId) async {
