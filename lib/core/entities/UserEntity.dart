@@ -109,7 +109,8 @@ class UserEntity {
       updatedAt:
       (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       connections: connections,
-      deviceToken: map['device_token'],
+      deviceToken: map['deviceToken']?.toString() ??
+          map['device_token']?.toString(),
     );
   }
 

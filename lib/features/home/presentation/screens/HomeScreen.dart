@@ -83,11 +83,7 @@ class _HomeScreenContent extends StatelessWidget {
               isDarkMode: isDarkMode,
             );
           } else if (state is HomeError) {
-            return HomeErrorWidget(
-              message: state.message,
-              onRetry: () => context.read<HomeCubit>().fetchUserDataFromSource(),
-              isDarkMode: isDarkMode,
-            );
+            return LoginScreen();
           } else {
             return HomeLoadingWidget(isDarkMode: isDarkMode);
           }

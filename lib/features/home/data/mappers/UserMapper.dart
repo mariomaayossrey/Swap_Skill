@@ -12,8 +12,9 @@ class UserMapper {
       skillsList: authModel.skillsList ?? [],
       skillsWantToLearn: authModel.skillsWantToLearn  ?? [],
       profileImageBase64: authModel.profileImageBase64,
-      createdAt: authModel.createdAt ?? DateTime.now(),
-      updatedAt: authModel.updatedAt ?? DateTime.now(),
+      createdAt: authModel.createdAt,
+      updatedAt: authModel.updatedAt,
+      deviceToken: authModel.deviceToken
     );
   }
 
@@ -29,6 +30,7 @@ class UserMapper {
       profileImageBase64: map['profileImageBase64']?.toString(),
       createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      deviceToken: map['device_token']
     );
   }
 }

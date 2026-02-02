@@ -245,91 +245,93 @@ class _LoginScreenState extends State<LoginScreen>
       autovalidateMode: _hasSubmitted
           ? AutovalidateMode.onUserInteraction
           : AutovalidateMode.disabled,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          EmailTextField(
-            focusNode: _emailFocusNode,
-            controller: emailController,
-            hasSubmitted: _hasSubmitted,
-            onChanged: (value) {
-              if (_hasSubmitted) {
-                formKey.currentState?.validate();
-              }
-            },
-          ),
-
-          SizedBox(height: 10.h),
-
-          PasswordTextField(
-            focusNode: _passwordFocusNode,
-            controller: passwordController,
-            hasSubmitted: _hasSubmitted,
-            obscureText: _obscurePassword,
-            onChanged: (value) {
-              if (_hasSubmitted) {
-                formKey.currentState?.validate();
-              }
-            },
-            onToggleVisibility: () {
-              setState(() {
-                _obscurePassword = !_obscurePassword;
-              });
-            },
-          ),
-
-          SizedBox(height: 30.h),
-
-          RememberMeAndForgotPasswordRow(
-            rememberMe: rememberMe,
-            onRememberMeChanged: (value) {
-              setState(() {
-                rememberMe = value;
-              });
-            },
-            onForgotPasswordPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => const ForgotPasswordScreen(),
-                ),
-              );
-            },
-          ),
-
-          SizedBox(height: 25.h),
-
-          LoginButtonRow(
-            formKey: formKey,
-            emailController: emailController,
-            passwordController: passwordController,
-            formValidNotifier: _formValidNotifier,
-            hasSubmitted: _hasSubmitted,
-            onHasSubmittedChanged: (value) {
-              setState(() {
-                _hasSubmitted = value;
-              });
-            },
-          ),
-
-          SizedBox(height: 25.h),
-
-          OrDividerWidget(),
-
-          SizedBox(height: 10.h),
-
-          GoogleSignInButton(),
-
-          SizedBox(height: 25.h),
-
-          SignUpSection(
-            animationController: _animationController,
-            signUpButtonAnimation: _signUpButtonAnimation,
-          ),
-
-          SizedBox(height: _keyboardVisible ? 20.h : 25.h),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            EmailTextField(
+              focusNode: _emailFocusNode,
+              controller: emailController,
+              hasSubmitted: _hasSubmitted,
+              onChanged: (value) {
+                if (_hasSubmitted) {
+                  formKey.currentState?.validate();
+                }
+              },
+            ),
+        
+            SizedBox(height: 10.h),
+        
+            PasswordTextField(
+              focusNode: _passwordFocusNode,
+              controller: passwordController,
+              hasSubmitted: _hasSubmitted,
+              obscureText: _obscurePassword,
+              onChanged: (value) {
+                if (_hasSubmitted) {
+                  formKey.currentState?.validate();
+                }
+              },
+              onToggleVisibility: () {
+                setState(() {
+                  _obscurePassword = !_obscurePassword;
+                });
+              },
+            ),
+        
+            SizedBox(height: 30.h),
+        
+            RememberMeAndForgotPasswordRow(
+              rememberMe: rememberMe,
+              onRememberMeChanged: (value) {
+                setState(() {
+                  rememberMe = value;
+                });
+              },
+              onForgotPasswordPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ForgotPasswordScreen(),
+                  ),
+                );
+              },
+            ),
+        
+            SizedBox(height: 25.h),
+        
+            LoginButtonRow(
+              formKey: formKey,
+              emailController: emailController,
+              passwordController: passwordController,
+              formValidNotifier: _formValidNotifier,
+              hasSubmitted: _hasSubmitted,
+              onHasSubmittedChanged: (value) {
+                setState(() {
+                  _hasSubmitted = value;
+                });
+              },
+            ),
+        
+            SizedBox(height: 25.h),
+        
+            OrDividerWidget(),
+        
+            SizedBox(height: 10.h),
+        
+            GoogleSignInButton(),
+        
+            SizedBox(height: 25.h),
+        
+            SignUpSection(
+              animationController: _animationController,
+              signUpButtonAnimation: _signUpButtonAnimation,
+            ),
+        
+            SizedBox(height: _keyboardVisible ? 20.h : 25.h),
+          ],
+        ),
       ),
     );
   }
@@ -427,7 +429,7 @@ class _LoginScreenState extends State<LoginScreen>
                         controller: _scrollController,
                         physics: _keyboardVisible
                             ? const ClampingScrollPhysics()
-                            : const NeverScrollableScrollPhysics(),
+                            : null,
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
                             minHeight: constraints.maxHeight,
@@ -576,11 +578,12 @@ class _LoginScreenState extends State<LoginScreen>
       context: context,
       dialogType: DialogType.info,
       animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('email_verification') ??
-          'Email Verification',
+      title: AppLocalizations.of(context)!.translate('email_verification'),
       desc: userFriendlyMessage,
       btnOkText: AppLocalizations.of(context)!.translate('ok') ?? 'OK',
-      btnOkOnPress: () {},
+      btnOkOnPress: () {
+        _currentDialog!.autoHide;
+      },
       titleTextStyle: TextStyle(
         fontSize: 16.sp,
         fontWeight: FontWeight.bold,
@@ -602,6 +605,9 @@ class _LoginScreenState extends State<LoginScreen>
       title: AppLocalizations.of(context)!.translate('error') ?? 'Error',
       desc: message,
       btnOkText: AppLocalizations.of(context)!.translate('close') ?? 'Close',
+      btnOkOnPress: (){
+        _currentDialog!.autoHide;
+      },
       btnOkColor: Colors.red,
       titleTextStyle: TextStyle(
         color: textColor,

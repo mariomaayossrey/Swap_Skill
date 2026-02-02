@@ -1,4 +1,5 @@
-// main.dart (corrected)
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -49,14 +50,82 @@ Future<void> syncBiometricStatus() async {
   }
 }
 
+// Function to save FCM token to Firestore
+Future<void> saveFCMTokenToFirestore(String token) async {
+  try {
+    final userId = FirebaseAuth.instance.currentUser?.uid;
+    if (userId == null) {
+      print('⚠️ No user logged in, skipping token save');
+      return;
+    }
+
+    // Save to user_devices collection (primary location)
+    await FirebaseFirestore.instance
+        .collection('user_devices')
+        .doc(userId)
+        .set({
+      'deviceToken': token,
+      'updatedAt': FieldValue.serverTimestamp(),
+      'userId': userId,
+    }, SetOptions(merge: true));
+
+    print('✅ FCM token saved to user_devices collection');
+
+    // Also save to users collection for backward compatibility
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(userId)
+        .update({
+      'deviceToken': token,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+
+    print('✅ FCM token also saved to users collection');
+  } catch (e) {
+    print('❌ Error saving FCM token: $e');
+  }
+}
+
+// Function to handle background messages
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  print("Handling a background message: ${message.messageId}");
+
+  // Show local notification
+  await LocalNotificationService().init();
+  LocalNotificationService().showBasicNotification(
+    id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    title: message.notification?.title ?? "New Message",
+    body: message.notification?.body ?? "You have a new message",
+  );
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await syncBiometricStatus();
+
+  // Initialize Firebase
   await Firebase.initializeApp();
+
+  // Set up background message handler
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+  // Sync biometric settings
+  await syncBiometricStatus();
+
+  // Check internet connection
   final bool isConnected = await Helpers.isConnectedToInternet();
-  Permission.notification.request();
+
+  // Request notification permissions
+  await Permission.notification.request();
+
+  // Initialize local notifications
   await LocalNotificationService().init();
-  FirebaseMessaging.onMessage.listen((message) {
+
+  // Handle foreground messages
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    print('📱 Foreground message received: ${message.messageId}');
+    print('📱 Message data: ${message.data}');
+
     LocalNotificationService().showBasicNotification(
       id: DateTime.now().millisecondsSinceEpoch ~/ 1000,
       title: message.notification?.title ?? "Notification",
@@ -64,25 +133,77 @@ void main() async {
     );
   });
 
+  // Handle notification tap when app is in background/terminated
+  FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+    print('📱 Notification tapped: ${message.messageId}');
+    print('📱 Message data on tap: ${message.data}');
+    // Handle navigation when notification is tapped
+    // You might want to use a router or navigation service here
+  });
+
+  // Get and save FCM token
   try {
+    // Request permissions for iOS
+    await FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      announcement: false,
+      badge: true,
+      carPlay: false,
+      criticalAlert: false,
+      provisional: false,
+      sound: true,
+    );
+
+    // Get FCM token
     String? token = await FirebaseMessaging.instance.getToken();
-    print(token);
-    print("FCM Token: $token");
+    print("📱 FCM Token: $token");
+
     if (token != null) {
-      FCMServices().sendTokenNotification(
-          token: token, title: 'Test Notification', body: 'Test Notification');
+      // Save token to Firestore
+      await saveFCMTokenToFirestore(token);
+
+      // Send test notification (optional) - using available parameters only
+      try {
+        await FCMServices().sendTokenNotification(
+          token: token,
+          title: 'SwapSkill Connected',
+          body: 'Your device is ready to receive notifications',
+        );
+        print('✅ Test notification sent');
+      } catch (e) {
+        print('⚠️ Test notification failed: $e');
+      }
     }
   } catch (e) {
-    print("Error fetching FCM token: $e");
+    print("❌ Error fetching FCM token: $e");
   }
 
+  // Listen for token refresh
+  FirebaseMessaging.instance.onTokenRefresh.listen((newToken) async {
+    print('🔄 FCM token refreshed: $newToken');
+    await saveFCMTokenToFirestore(newToken);
+  });
+
+  // Set foreground presentation options for iOS
+  await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
+
+  // Get initial notification if app was launched from terminated state
+  RemoteMessage? initialMessage = await FirebaseMessaging.instance.getInitialMessage();
+  if (initialMessage != null) {
+    print('📱 App launched from notification: ${initialMessage.messageId}');
+    // Handle initial message navigation
+  }
 
   runApp(MyApp(isConnected: isConnected));
 }
 
 class MyApp extends StatefulWidget {
   final bool isConnected;
-  const MyApp({super.key,required this.isConnected,});
+  const MyApp({super.key, required this.isConnected});
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -90,12 +211,31 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
+    _setupFirebaseListeners();
+  }
 
+  void _setupFirebaseListeners() {
+    // Listen for auth state changes to update FCM token
+    FirebaseAuth.instance.authStateChanges().listen((User? user) {
+      if (user != null) {
+        // When user logs in, ensure token is saved
+        FirebaseMessaging.instance.getToken().then((token) {
+          if (token != null) {
+            saveFCMTokenToFirestore(token);
+          }
+        });
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final FirebaseUserService userService = FirebaseUserService();
     final FriendRequestRepository friendRequestRepository = FriendRequestRepository();
 
-    // أنشئ الخدمات التي يحتاجها AuthCubit
+    // Create services needed for AuthCubit
     final FirebaseAuthService firebaseAuthService = FirebaseAuthService();
     final BiometricService biometricService = BiometricService();
     final BiometricStorage biometricStorage = BiometricStorage();
@@ -120,7 +260,6 @@ class _MyAppState extends State<MyApp> {
                       userService: userService,
                       biometricService: biometricService,
                       biometricStorage: biometricStorage,
-                      // لا حاجة لتمرير الـ UseCases هنا - AuthCubit يعمل مباشرة مع الخدمات
                     ),
                   ),
                   BlocProvider<ChatCubit>(

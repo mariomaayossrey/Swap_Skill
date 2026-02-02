@@ -11,10 +11,11 @@ class HomeRepositoryImpl implements HomeRepository {
 
   @override
   Future<UserEntity?> getUser(String userId) async {
+    final userModel;
     try {
       print('[HomeRepository] Fetching user data for: $userId');
 
-      final userModel = await userService.getUser(userId);
+       userModel = await userService.getUser(userId);
       if (userModel != null) {
         final userEntity = UserMapper.toEntity(userModel);
         return userEntity;
@@ -25,28 +26,13 @@ class HomeRepositoryImpl implements HomeRepository {
       final auth = FirebaseAuth.instance;
       final currentUser = auth.currentUser;
 
-      if (currentUser != null && currentUser.uid == userId) {
-        final userEntity = UserEntity.defaultEntity(
-          id: userId,
-          email: currentUser.email,
-          username: currentUser.displayName,
-        );
-        return userEntity;
-      }
+
 
       return null;
     } catch (e) {
       print('[HomeRepository] Error fetching user: $e');
 
       final auth = FirebaseAuth.instance;
-      final currentUser = auth.currentUser;
-      if (currentUser != null && currentUser.uid == userId) {
-        return UserEntity.defaultEntity(
-          id: userId,
-          email: currentUser.email,
-          username: currentUser.displayName,
-        );
-      }
 
       rethrow;
     }
