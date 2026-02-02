@@ -59,6 +59,25 @@ class ProfileScreen extends StatelessWidget {
 class _ProfileScreenContent extends StatelessWidget {
   const _ProfileScreenContent();
 
+
+  Map<String, dynamic> _getSkillScoreInfo(String skill, UserEntity user) {
+    final score = user.skillScores?[skill];
+
+    return {
+      'score': score,
+      'hasScore': score != null,
+      'passed': score != null && score >= 50,
+      'color': score != null
+          ? (score >= 80 ? Colors.green
+          : score >= 50 ? Colors.orange
+          : Colors.red)
+          : Colors.grey,
+      'icon': score != null
+          ? (score >= 50 ? Icons.check_circle : Icons.error_outline)
+          : Icons.circle,
+    };
+  }
+
   void _removeProfilePicture(BuildContext context) async {
     final userId = FirebaseAuth.instance.currentUser!.uid;
     debugPrint('AUTH UID = $userId');
@@ -300,6 +319,7 @@ class _ProfileScreenContent extends StatelessWidget {
     required List<String> skills,
     required Color color,
     required IconData icon,
+    required UserEntity user, // أضف هذا الباراميتر
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
@@ -354,29 +374,33 @@ class _ProfileScreenContent extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: 2.h),
-                    Text(
-                      '${skills.length} ${AppLocalizations.of(context)!
-                          .translate('skills')}',
-                      style: TextStyle(
-                        color: isDarkMode
-                            ? Colors.white.withOpacity(0.6)
-                            : Colors.grey[600]!,
-                        fontSize: 12.sp,
-                        fontFamily: 'Tajawal',
+                    // إضافة ملخص الدرجات
+                    if (titleKey == 'skills_i_have' && user.skillScores != null)
+                      _buildScoreSummary(user.skillScores!, context),
+                    if (titleKey != 'skills_i_have' || user.skillScores == null)
+                      Text(
+                        '${skills.length} ${AppLocalizations.of(context)!.translate('skills')}',
+                        style: TextStyle(
+                          color: isDarkMode
+                              ? Colors.white.withOpacity(0.6)
+                              : Colors.grey[600]!,
+                          fontSize: 12.sp,
+                          fontFamily: 'Tajawal',
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
             ],
           ),
           SizedBox(height: 16.h),
+
           if (skills.isNotEmpty)
             Wrap(
               spacing: 8.w,
               runSpacing: 8.h,
               children: skills
-                  .map((skill) => _buildSkillChip(skill, color, context))
+                  .map((skill) => _buildSkillChip(skill, color, context, user))
                   .toList(),
             )
           else
@@ -407,35 +431,383 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-  Widget _buildSkillChip(String skill, Color color, BuildContext context) {
+// دالة مساعدة لعرض ملخص الدرجات
+  Widget _buildScoreSummary(Map<String, double> scores, BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
+    // حساب الإحصائيات
+    final totalSkills = scores.length;
+    final passedSkills = scores.values.where((score) => score >= 50).length;
+    final averageScore = scores.values.reduce((a, b) => a + b) / totalSkills;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$totalSkills ${AppLocalizations.of(context)!.translate('skills')}',
+          style: TextStyle(
+            color: isDarkMode ? Colors.white.withOpacity(0.6) : Colors.grey[600]!,
+            fontSize: 12.sp,
+            fontFamily: 'Tajawal',
+          ),
+        ),
+
+      ],
+    );
+  }
+
+  Widget _buildSkillScoresSection(UserEntity user, BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+    final scores = user.skillScores;
+
+    if (scores == null || scores.isEmpty) {
+      return SizedBox();
+    }
+
+    // تصنيف المهارات حسب الدرجات
+    final advancedSkills = scores.entries.where((e) => e.value >= 80).toList();
+    final intermediateSkills = scores.entries.where((e) => e.value >= 50 && e.value < 80).toList();
+    final beginnerSkills = scores.entries.where((e) => e.value < 50).toList();
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(16.w),
+      margin: EdgeInsets.only(bottom: 16.h),
+      decoration: BoxDecoration(
+        color: isDarkMode ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(20.r),
+        border: Border.all(
+          color: Colors.blue.withOpacity(0.1),
+          width: 1.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15.r,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // العنوان
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(10.r),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: Icon(
+                  Icons.assessment,
+                  color: Colors.blue,
+                  size: 18.sp,
+                ),
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Text(
+                  'Skill Scores',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.blue,
+                    fontFamily: 'Tajawal',
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+
+          // تصنيفات المهارات
+          _buildSkillCategory(
+            context: context,
+            title: 'Advanced 🏆 (80-100%)',
+            skills: advancedSkills,
+            color: Colors.green,
+          ),
+
+          if (intermediateSkills.isNotEmpty) SizedBox(height: 12.h),
+          _buildSkillCategory(
+            context: context,
+            title: 'Intermediate ⚡ (50-80%)',
+            skills: intermediateSkills,
+            color: Colors.orange,
+          ),
+
+          if (beginnerSkills.isNotEmpty) SizedBox(height: 12.h),
+          _buildSkillCategory(
+            context: context,
+            title: 'Beginner 🌱 (0-50%)',
+            skills: beginnerSkills,
+            color: Colors.red,
+          ),
+
+          // إحصائيات إضافية
+          SizedBox(height: 16.h),
+          Divider(
+            color: Colors.grey.withOpacity(0.3),
+            height: 1,
+          ),
+          SizedBox(height: 12.h),
+
+          _buildScoreStatistics(scores, context),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSkillCategory({
+    required BuildContext context,
+    required String title,
+    required List<MapEntry<String, double>> skills,
+    required Color color,
+  }) {
+    if (skills.isEmpty) return SizedBox();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            color: color,
+            fontFamily: 'Tajawal',
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Wrap(
+          spacing: 8.w,
+          runSpacing: 8.h,
+          children: skills.map((entry) {
+            final skill = entry.key;
+            final score = entry.value;
+
+            return Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12.r),
+                border: Border.all(color: color.withOpacity(0.3)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    skill,
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.w500,
+                      fontSize: 11.sp,
+                    ),
+                  ),
+                  SizedBox(width: 6.w),
+                  Text(
+                    '${score.toStringAsFixed(1)}%',
+                    style: TextStyle(
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10.sp,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildScoreStatistics(Map<String, double> scores, BuildContext context) {
+    final totalSkills = scores.length;
+    final passedSkills = scores.values.where((score) => score >= 50).length;
+    final averageScore = scores.values.reduce((a, b) => a + b) / totalSkills;
+    final highestScore = scores.values.reduce((a, b) => a > b ? a : b);
+    final lowestScore = scores.values.reduce((a, b) => a < b ? a : b);
+
+    // إيجاد المهارة بأعلى وأقل درجة
+    final highestSkill = scores.entries.reduce((a, b) => a.value > b.value ? a : b);
+    final lowestSkill = scores.entries.reduce((a, b) => a.value < b.value ? a : b);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Statistics',
+          style: TextStyle(
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            color: Colors.blue,
+            fontFamily: 'Tajawal',
+          ),
+        ),
+        SizedBox(height: 12.h),
+
+        // إحصائيات
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _buildStatItem(
+              label: 'Average',
+              value: '${averageScore.toStringAsFixed(1)}%',
+              color: Colors.blue,
+            ),
+            _buildStatItem(
+              label: 'Pass Rate',
+              value: '${(passedSkills / totalSkills * 100).toStringAsFixed(0)}%',
+              color: Colors.green,
+            ),
+          ],
+        ),
+        SizedBox(height: 12.h),
+
+        // أفضل وأسوأ مهارة
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.arrow_upward, size: 14.sp, color: Colors.green),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    'Best: ${highestSkill.key} (${highestSkill.value.toStringAsFixed(1)}%)',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: Colors.green,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 6.h),
+            Row(
+              children: [
+                Icon(Icons.arrow_downward, size: 14.sp, color: Colors.red),
+                SizedBox(width: 6.w),
+                Expanded(
+                  child: Text(
+                    'Needs Improvement: ${lowestSkill.key} (${lowestSkill.value.toStringAsFixed(1)}%)',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      color: Colors.red,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatItem({
+    required String label,
+    required String value,
+    required Color color,
+  }) {
+    return Column(
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 18.sp,
+            fontWeight: FontWeight.bold,
+            color: color,
+          ),
+        ),
+        SizedBox(height: 4.h),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 10.sp,
+            color: Colors.grey[600],
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSkillChip(String skill, Color color, BuildContext context, UserEntity user) {
+    final double? skillScore = user.skillScores?[skill];
+    final bool hasScore = skillScore != null;
+    final bool passedQuiz = hasScore && skillScore >= 50.0;
+
+    final Color scoreColor = hasScore
+        ? (skillScore >= 80
+        ? Colors.green
+        : skillScore >= 50
+        ? Colors.orange
+        : Colors.red)
+        : Colors.grey;
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: color.withOpacity(0.3), width: 1.0),
+        border: Border.all(
+            color: passedQuiz ? Colors.green : color.withOpacity(0.3),
+            width: passedQuiz ? 1.5 : 1.0
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            Icons.circle,
-            size: 6.sp,
-            color: color,
+            passedQuiz
+                ? Icons.check_circle
+                : hasScore
+                ? Icons.error_outline
+                : Icons.circle,
+            size: 14.sp,
+            color: passedQuiz ? Colors.green : color,
           ),
           SizedBox(width: 6.w),
+
           Flexible(
             child: Text(
               skill,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: color,
+                color: passedQuiz ? Colors.green : color,
                 fontWeight: FontWeight.w500,
                 fontSize: 12.sp,
                 fontFamily: 'Tajawal',
               ),
             ),
           ),
+
+          if (hasScore) ...[
+            SizedBox(width: 6.w),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+              decoration: BoxDecoration(
+                color: scoreColor.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10.r),
+              ),
+              child: Text(
+                '${skillScore.toStringAsFixed(0)}%',
+                style: TextStyle(
+                  color: scoreColor,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 10.sp,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1068,6 +1440,7 @@ class _ProfileScreenContent extends StatelessWidget {
                                   skills: skillsHave,
                                   color: Colors.green,
                                   icon: Icons.check_circle,
+                                  user: user,
                                 ).animate().fadeIn(delay: 500.ms),
                                 SizedBox(height: 16.h),
                                 _buildSkillsChipsSection(
@@ -1076,6 +1449,7 @@ class _ProfileScreenContent extends StatelessWidget {
                                   skills: skillsWant,
                                   color: Colors.blue,
                                   icon: Icons.school,
+                                  user: user,
                                 ).animate().fadeIn(delay: 550.ms),
                               ],
                             ),

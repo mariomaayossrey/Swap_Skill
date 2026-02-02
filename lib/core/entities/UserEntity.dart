@@ -8,6 +8,7 @@ class UserEntity {
   final String? bio;
   final List<String>? skillsList;
   final List<String>? skillsWantToLearn;
+  final Map<String, double>? skillScores;
   final String? profileImageBase64;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -21,6 +22,7 @@ class UserEntity {
     this.bio,
     this.skillsList,
     this.skillsWantToLearn,
+    this.skillScores,
     this.profileImageBase64,
     required this.createdAt,
     required this.updatedAt,
@@ -37,11 +39,11 @@ class UserEntity {
     });
   }
 
-  // Create from Firestore document
   factory UserEntity.fromMap(Map<String, dynamic> map) {
     List<String>? skillsList;
     List<String>? skillsWantToLearn;
     List<String> connections = [];
+    Map<String, double>? skillScores; // جديد
 
     // Parse skillsList
     if (map['skills'] != null) {
@@ -67,6 +69,19 @@ class UserEntity {
       }
     }
 
+    // Parse skillScores
+    if (map['skillScores'] != null) {
+      if (map['skillScores'] is Map) {
+        // تحويل Map<dynamic, dynamic> إلى Map<String, double>
+        skillScores = {};
+        map['skillScores'].forEach((key, value) {
+          if (key is String && (value is int || value is double)) {
+            skillScores![key] = value.toDouble();
+          }
+        });
+      }
+    }
+
     // Parse connections
     if (map['connections'] != null) {
       if (map['connections'] is List) {
@@ -87,6 +102,7 @@ class UserEntity {
       bio: map['bio'],
       skillsList: skillsList,
       skillsWantToLearn: skillsWantToLearn,
+      skillScores: skillScores, // جديد
       profileImageBase64: map['profileImageBase64'],
       createdAt:
       (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
@@ -106,6 +122,7 @@ class UserEntity {
       'bio': bio,
       'skills': skillsList,
       'skillsWantToLearn': skillsWantToLearn,
+      'skillScores': skillScores,
       'profileImageBase64': profileImageBase64,
       'createdAt': Timestamp.fromDate(createdAt),
       'updatedAt': Timestamp.fromDate(updatedAt),
@@ -122,6 +139,7 @@ class UserEntity {
     String? bio,
     List<String>? skillsList,
     List<String>? skillsWantToLearn,
+    Map<String, double>? skillScores,
     String? profileImageBase64,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -135,6 +153,7 @@ class UserEntity {
       bio: bio ?? this.bio,
       skillsList: skillsList ?? this.skillsList,
       skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
+      skillScores: skillScores ?? this.skillScores,
       profileImageBase64: profileImageBase64 ?? this.profileImageBase64,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -142,6 +161,7 @@ class UserEntity {
       deviceToken: deviceToken ?? this.deviceToken,
     );
   }
+
 
   // Helper methods for connections
   bool isConnectedWith(String userId) {

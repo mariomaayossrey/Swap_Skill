@@ -81,6 +81,83 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
+  // أضف هذه الدالة الجديدة في ProfileCubit
+  Future<void> updateProfileWithScores({
+    required String username,
+    required String bio,
+    required List<String> skillsHave,
+    required List<String> skillsWantToLearn,
+    required Map<String, double> skillScores,
+    String? profileImageBase64,
+  }) async {
+    try {
+      emit(ProfileUpdating());
+      print('🔄 Updating profile with scores for user: $userId');
+      print('📝 Username: $username, Bio: $bio');
+      print('📝 Skills Have: $skillsHave');
+      print('📝 Skills Want: $skillsWantToLearn');
+      print('🎯 Skill Scores: $skillScores');
+
+      if (_currentUser == null) {
+        await loadProfile();
+        if (_currentUser == null) {
+          emit(ProfileError('No user data available'));
+          return;
+        }
+      }
+
+      // 1. التحقق من صحة الدرجات
+      final validatedScores = <String, double>{};
+      for (var entry in skillScores.entries) {
+        if (entry.value >= 0 && entry.value <= 100) {
+          validatedScores[entry.key] = entry.value;
+          print('✅ Valid score: ${entry.key} - ${entry.value}%');
+        } else {
+          print('⚠️ Invalid score for ${entry.key}: ${entry.value}');
+          validatedScores[entry.key] = 0.0; // تعيين 0% كقيمة افتراضية
+        }
+      }
+
+      // 2. دمج الدرجات القديمة مع الجديدة
+      final existingScores = _currentUser!.skillScores ?? {};
+      final finalScores = {...existingScores, ...validatedScores};
+
+      // 3. إزالة درجات المهارات المحذوفة
+      finalScores.removeWhere((skill, score) => !skillsHave.contains(skill));
+
+      // 4. تحديث المستخدم
+      final updatedUser = _currentUser!.copyWith(
+        name: username,
+        bio: bio,
+        skillsList: skillsHave,
+        skillsWantToLearn: skillsWantToLearn,
+        skillScores: finalScores,
+        profileImageBase64: profileImageBase64,
+        updatedAt: DateTime.now(),
+      );
+
+      print('🔄 Saving to Firestore...');
+      await userService.updateUser(updatedUser);
+
+      _currentUser = updatedUser;
+
+      // طباعة النتائج
+      print('✅ Profile with scores updated successfully');
+      print('📊 Final Skill Scores:');
+      finalScores.forEach((skill, score) {
+        final status = score >= 50 ? '✅ PASSED' : '❌ FAILED';
+        print('   • $skill: ${score.toStringAsFixed(1)}% - $status');
+      });
+
+      emit(ProfileUpdated(updatedUser));
+      emit(ProfileLoaded(updatedUser));
+
+    } catch (e, stackTrace) {
+      print('❌ Failed to update profile with scores: $e');
+      print('❌ Stack trace: $stackTrace');
+      emit(ProfileError('Failed to update profile: ${e.toString()}'));
+    }
+  }
 
   Future<void> updateProfile({
     required String username,
@@ -92,13 +169,8 @@ class ProfileCubit extends Cubit<ProfileState> {
     try {
       emit(ProfileUpdating());
       print('🔄 Updating profile for user: $userId');
-      print('📝 Update data - Username: $username, Bio: $bio');
-      print('📝 Update data - Skills I Have: $skills');
-      print('📝 Update data - Skills I Want to Learn: $skillsWantToLearn');
-      print('🖼️ Update data - Profile Image Base64: ${profileImageBase64 != null ? "${profileImageBase64.substring(0, 50)}..." : "null"}');
 
       if (_currentUser == null) {
-        print('❌ No current user data available, loading profile first...');
         await loadProfile();
         if (_currentUser == null) {
           emit(ProfileError('No user data available'));
@@ -106,43 +178,90 @@ class ProfileCubit extends Cubit<ProfileState> {
         }
       }
 
-      // Create updated user with base64 support
+      // الحفاظ على الدرجات الحالية
+      final existingScores = _currentUser!.skillScores ?? {};
+      final updatedScores = <String, double>{};
+
+      // فقط نبقى على الدرجات للمهارات الموجودة حالياً
+      for (var skill in skills) {
+        if (existingScores.containsKey(skill)) {
+          updatedScores[skill] = existingScores[skill]!;
+          print('📊 Preserving score for $skill: ${existingScores[skill]}%');
+        } else {
+          print('⚠️ No existing score for new skill: $skill');
+        }
+      }
+
       final updatedUser = _currentUser!.copyWith(
         name: username,
         bio: bio,
         skillsList: skills,
         skillsWantToLearn: skillsWantToLearn,
-        profileImageBase64: profileImageBase64, // NEW: Include base64 image
+        skillScores: updatedScores.isEmpty ? null : updatedScores,
+        profileImageBase64: profileImageBase64,
         updatedAt: DateTime.now(),
       );
 
-      print('🔄 Saving updated profile to Firestore...');
-      // Update in Firestore
       await userService.updateUser(updatedUser);
-
-      // Update local state
       _currentUser = updatedUser;
-      print('✅ Profile updated successfully in Firestore');
-      print('📊 Updated user data:');
-      print('   - Username: ${updatedUser.name}');
-      print('   - Bio: ${updatedUser.bio}');
-      print('   - Skills I Have: ${updatedUser.skillsList}');
-      print('   - Skills I Want to Learn: ${updatedUser.skillsWantToLearn}');
-      print('   - Has Profile Image Base64: ${updatedUser.profileImageBase64 != null && updatedUser.profileImageBase64!.isNotEmpty}');
 
-      // Emit ProfileUpdated for the EditProfileScreen to show success dialog
+      print('✅ Profile updated with preserved scores');
+      if (updatedScores.isNotEmpty) {
+        print('📊 Preserved scores: $updatedScores');
+      }
+
       emit(ProfileUpdated(updatedUser));
-
-      // IMPORTANT: Also emit ProfileLoaded to return to normal state
-      // This ensures ProfileScreen gets the fresh data immediately
-      print('🔄 Emitting ProfileLoaded with updated data');
       emit(ProfileLoaded(updatedUser));
 
-    } catch (e) {
+    } catch (e, stackTrace) {
       print('❌ Failed to update profile: $e');
+      print('❌ Stack trace: $stackTrace');
       emit(ProfileError('Failed to update profile: ${e.toString()}'));
     }
   }
+
+// دالة مساعدة لجلب الدرجات
+  Map<String, double>? getUserSkillScores() {
+    return _currentUser?.skillScores;
+  }
+
+// دالة لجلب درجة مهارة محددة
+  double? getSkillScore(String skillName) {
+    return _currentUser?.skillScores?[skillName];
+  }
+
+// دالة لحساب متوسط الدرجات
+  double calculateAverageScore() {
+    final scores = _currentUser?.skillScores?.values.toList();
+    if (scores == null || scores.isEmpty) return 0.0;
+
+    final sum = scores.reduce((a, b) => a + b);
+    return sum / scores.length;
+  }
+
+// دالة لتصنيف المهارات حسب الدرجات
+  Map<String, List<String>> categorizeSkillsByLevel() {
+    final categories = {
+      'Beginner (0-50%)': <String>[],
+      'Intermediate (50-80%)': <String>[],
+      'Advanced (80-100%)': <String>[],
+    };
+
+    _currentUser?.skillScores?.forEach((skill, score) {
+      if (score < 50) {
+        categories['Beginner (0-50%)']!.add('$skill: ${score.toStringAsFixed(1)}%');
+      } else if (score < 80) {
+        categories['Intermediate (50-80%)']!.add('$skill: ${score.toStringAsFixed(1)}%');
+      } else {
+        categories['Advanced (80-100%)']!.add('$skill: ${score.toStringAsFixed(1)}%');
+      }
+    });
+
+    return categories;
+  }
+
+
+
 
   // Update profile image only with URL
   Future<void> updateProfileImage(String imageUrl) async {
