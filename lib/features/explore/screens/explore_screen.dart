@@ -1516,7 +1516,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
           try {
             final cubit = context.read<ExploreCubit>();
             if (widget.user?.id != null) {
-              await cubit.sendFriendRequest(widget.user.id);
+              await cubit.sendFriendRequest(widget.user);
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(

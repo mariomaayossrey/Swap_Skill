@@ -175,7 +175,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     return filtered;
   }
 
-  Future<void> sendFriendRequest(String receiverId) async {
+  Future<void> sendFriendRequest(UserEntity receiver) async {
     // Get current user ID from FirebaseAuth if not set
     String? senderId = currentUserId;
     if (senderId == null) {
@@ -188,29 +188,31 @@ class ExploreCubit extends Cubit<ExploreState> {
       currentUserId = senderId; // Cache it for future use
     }
 
+    UserEntity? sender = await userService.getUser(senderId);
+
     // Validate: don't send request to yourself
-    if (senderId == receiverId) {
+    if (senderId == receiver.id) {
       debugPrint('❌ Cannot send friend request to yourself');
       throw Exception('Cannot send friend request to yourself');
     }
 
     try {
       // Check if users are already friends
-      final alreadyFriends = await friendRequestRepository.isFriend(senderId, receiverId);
+      final alreadyFriends = await friendRequestRepository.isFriend(senderId, receiver.id);
       if (alreadyFriends) {
         debugPrint('❌ Users are already friends');
         throw Exception('Users are already friends');
       }
 
       // Check if request already exists
-      final requestExists = await friendRequestRepository.isRequestPending(senderId, receiverId);
+      final requestExists = await friendRequestRepository.isRequestPending(senderId, receiver.id);
       if (requestExists) {
         debugPrint('❌ Friend request already pending');
         throw Exception('Friend request already pending');
       }
 
       // Check if there's a reverse request (receiver already sent a request to sender)
-      final reverseRequestExists = await friendRequestRepository.isRequestPending(receiverId, senderId);
+      final reverseRequestExists = await friendRequestRepository.isRequestPending(receiver.id, senderId);
       if (reverseRequestExists) {
         debugPrint('❌ User has already sent you a friend request');
         throw Exception('User has already sent you a friend request');
@@ -218,11 +220,12 @@ class ExploreCubit extends Cubit<ExploreState> {
 
       // Send the friend request
       await friendRequestRepository.sendFriendRequest(
-        senderId: senderId,
-        receiverId: receiverId,
+        sender: sender!,
+        receiver: receiver,
       );
       
-      debugPrint('✅ Friend request sent successfully from $senderId to $receiverId');
+      debugPrint('✅ Friend request sent successfully from $senderId to ${receiver
+          .id}');
     } catch (e) {
       debugPrint('❌ Failed to send friend request: $e');
       rethrow; // Re-throw so the UI can handle it
