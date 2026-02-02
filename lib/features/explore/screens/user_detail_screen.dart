@@ -294,12 +294,18 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
     }
   }
 
-  Widget _buildEnhancedSkillsSection(String title, List<String> skills, IconData icon) {
+  Widget _buildEnhancedSkillsSection(String title, List<String> skills, IconData icon, {Map<String, double>? skillScores}) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
 
     if (skills.isEmpty) {
       return const SizedBox.shrink();
+    }
+
+    // Calculate statistics if skill scores are available
+    int passedSkillsCount = 0;
+    if (skillScores != null && title.contains('skills_i_have')) {
+      passedSkillsCount = skillScores.values.where((score) => score >= 50).length;
     }
 
     return Container(
@@ -335,15 +341,34 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                 ),
                 SizedBox(width: 12.w),
                 Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                      fontSize: 18.sp,
-                      fontWeight: FontWeight.w700,
-                      fontFamily: 'Tajawal',
-                      letterSpacing: 0.3,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                          fontSize: 18.sp,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: 'Tajawal',
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                      SizedBox(height: 4.h),
+                      if (skillScores != null && title.contains('skills_i_have'))
+                        _buildScoreSummary(skillScores, context)
+                      else
+                        Text(
+                          '${skills.length} ${AppLocalizations.of(context)!.translate('skills')}',
+                          style: TextStyle(
+                            color: isDarkMode
+                                ? AppColors.darkText.withOpacity(0.6)
+                                : Colors.grey.shade600,
+                            fontSize: 14.sp,
+                            fontFamily: 'Tajawal',
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -355,6 +380,22 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
               children: skills.asMap().entries.map((entry) {
                 final index = entry.key;
                 final skill = entry.value;
+                final skillScore = skillScores?[skill];
+                final hasScore = skillScore != null;
+                final passedQuiz = hasScore && skillScore >= 50.0;
+
+                // Determine color based on score
+                Color scoreColor = AppColors.primaryColor;
+                if (hasScore) {
+                  if (skillScore >= 80) {
+                    scoreColor = Colors.green;
+                  } else if (skillScore >= 50) {
+                    scoreColor = Colors.orange;
+                  } else {
+                    scoreColor = Colors.red;
+                  }
+                }
+
                 return Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: 18.w,
@@ -362,30 +403,78 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   ),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [
-                        AppColors.primaryColor,
-                        AppColors.secondaryColor,
-                      ],
+                      colors: passedQuiz
+                          ? [Colors.green, Colors.green.shade600]
+                          : [AppColors.primaryColor, AppColors.secondaryColor],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(20.r),
                     boxShadow: [
                       BoxShadow(
-                        color: AppColors.primaryColor.withOpacity(0.3),
+                        color: (passedQuiz ? Colors.green : AppColors.primaryColor).withOpacity(0.3),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
                     ],
-                  ),
-                  child: Text(
-                    skill,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      fontFamily: 'Tajawal',
+                    border: Border.all(
+                      color: passedQuiz ? Colors.green : Colors.transparent,
+                      width: passedQuiz ? 2 : 0,
                     ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Skill icon
+                      Icon(
+                        passedQuiz
+                            ? Icons.check_circle
+                            : hasScore
+                            ? Icons.error_outline
+                            : Icons.circle,
+                        size: 16.w,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 8.w),
+
+                      // Skill text
+                      Text(
+                        skill,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Tajawal',
+                        ),
+                      ),
+
+                      // Score badge if available
+                      if (hasScore) ...[
+                        SizedBox(width: 8.w),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 8.w,
+                            vertical: 3.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            borderRadius: BorderRadius.circular(10.r),
+                            border: Border.all(
+                              color: Colors.white.withOpacity(0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Text(
+                            '${skillScore.toStringAsFixed(0)}%',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 10.sp,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ).animate().scale(
                   delay: (index * 80).ms,
@@ -397,6 +486,39 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
           ],
         ),
       ),
+    );
+  }
+
+// Helper function to build score summary (similar to profile screen)
+  Widget _buildScoreSummary(Map<String, double> scores, BuildContext context) {
+    final themeProvider = Provider.of<AppThemeProvider>(context);
+    final isDarkMode = themeProvider.isDarkMode;
+
+    final totalSkills = scores.length;
+    final passedSkills = scores.values.where((score) => score >= 50).length;
+    final averageScore = scores.values.reduce((a, b) => a + b) / totalSkills;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '$totalSkills ${AppLocalizations.of(context)!.translate('skills')}',
+          style: TextStyle(
+            color: isDarkMode ? Colors.white.withOpacity(0.6) : Colors.grey.shade600,
+            fontSize: 14.sp,
+            fontFamily: 'Tajawal',
+          ),
+        ),
+        SizedBox(height: 2.h),
+        Text(
+          '${passedSkills} passed | ${averageScore.toStringAsFixed(1)}% average',
+          style: TextStyle(
+            color: isDarkMode ? Colors.white.withOpacity(0.6) : Colors.grey.shade600,
+            fontSize: 12.sp,
+            fontFamily: 'Tajawal',
+          ),
+        ),
+      ],
     );
   }
 
@@ -1007,11 +1129,15 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                   SizedBox(height: 24.h),
 
                   // Skills Sections
+                  // In the build method, find these lines and update them:
+
+// Skills Sections
                   if (skillsList.isNotEmpty)
                     _buildEnhancedSkillsSection(
                       AppLocalizations.of(context)!.translate('skills_i_have'),
                       skillsList,
                       Icons.work_rounded,
+                      skillScores: widget.user.skillScores, // Add this line
                     )
                         .animate()
                         .fadeIn(delay: 400.ms)
@@ -1025,6 +1151,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                       AppLocalizations.of(context)!.translate('skills_i_want'),
                       wantToLearnList,
                       Icons.school_rounded,
+                      // No skill scores for "want to learn" section
                     )
                         .animate()
                         .fadeIn(delay: 500.ms)

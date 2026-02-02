@@ -60,23 +60,6 @@ class _ProfileScreenContent extends StatelessWidget {
   const _ProfileScreenContent();
 
 
-  Map<String, dynamic> _getSkillScoreInfo(String skill, UserEntity user) {
-    final score = user.skillScores?[skill];
-
-    return {
-      'score': score,
-      'hasScore': score != null,
-      'passed': score != null && score >= 50,
-      'color': score != null
-          ? (score >= 80 ? Colors.green
-          : score >= 50 ? Colors.orange
-          : Colors.red)
-          : Colors.grey,
-      'icon': score != null
-          ? (score >= 50 ? Icons.check_circle : Icons.error_outline)
-          : Icons.circle,
-    };
-  }
 
   void _removeProfilePicture(BuildContext context) async {
     final userId = FirebaseAuth.instance.currentUser!.uid;
@@ -319,7 +302,7 @@ class _ProfileScreenContent extends StatelessWidget {
     required List<String> skills,
     required Color color,
     required IconData icon,
-    required UserEntity user, // أضف هذا الباراميتر
+    required UserEntity user,
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
@@ -374,7 +357,6 @@ class _ProfileScreenContent extends StatelessWidget {
                       ),
                     ),
                     SizedBox(height: 2.h),
-                    // إضافة ملخص الدرجات
                     if (titleKey == 'skills_i_have' && user.skillScores != null)
                       _buildScoreSummary(user.skillScores!, context),
                     if (titleKey != 'skills_i_have' || user.skillScores == null)
