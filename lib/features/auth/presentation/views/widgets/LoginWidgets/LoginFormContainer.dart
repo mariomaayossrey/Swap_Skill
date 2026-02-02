@@ -72,7 +72,7 @@ class LoginFormContainer extends StatelessWidget {
             top: 28.h,
             bottom: 28.h + (isKeyboardVisible ? 20.h : 0),
           ),
-          child: child,
+          child: SingleChildScrollView(child: child),
         ),
       ),
     );

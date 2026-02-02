@@ -11,6 +11,7 @@ class ChatUser {
   final List<String> skillsToLearn;
   final DateTime? lastSeen;
   final bool isOnline;
+  final String? deviceToken;
 
   ChatUser({
     required this.id,
@@ -21,6 +22,7 @@ class ChatUser {
     this.skillsToLearn = const [],
     this.lastSeen,
     this.isOnline = false,
+    this.deviceToken
   });
 
   factory ChatUser.fromFirestore(Map<String, dynamic> data, String userId) {
@@ -44,13 +46,14 @@ class ChatUser {
 
     return ChatUser(
       id: userId,
-      name: data['name'] ?? 'Unknown User',
+      name: data['name'] ?? data['username'] ?? 'Unknown User', // Add username fallback
       email: data['email'] ?? '',
       profileImageBase64: data['profileImageBase64'],
       skillsToTeach: List<String>.from(data['skillsToTeach'] ?? data['skills'] ?? []),
-      skillsToLearn: List<String>.from(data['skillsToLearn'] ?? data['desiredSkills'] ?? []),
+      skillsToLearn: List<String>.from(data['skillsToLearn'] ?? data['desiredSkills'] ?? data['skillsWantToLearn'] ?? []),
       lastSeen: lastSeen,
       isOnline: data['isOnline'] ?? false,
+      deviceToken: data['deviceToken'],
     );
   }
 

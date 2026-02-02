@@ -1,8 +1,5 @@
-// lib/features/auth/presentation/screens/SplashScreen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -21,7 +18,8 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMixin {
+class _SplashScreenState extends State<SplashScreen>
+    with TickerProviderStateMixin {
   bool _navigated = false;
 
   @override
@@ -34,7 +32,7 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
     try {
       // Keep the splash visible for the same duration as before while checking persisted login flag.
       final results = await Future.wait([
-        Future.delayed(const Duration(seconds: 5)),
+        Future.delayed(const Duration(seconds: 3)),
         _readLoggedInFlag(),
       ]);
 
@@ -46,7 +44,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       if (isLoggedIn) {
         try {
           // Call getCurrentUser but don't block indefinitely
-          await context.read<AuthCubit>().getCurrentUser().timeout(const Duration(seconds: 5));
+          await context.read<AuthCubit>().getCurrentUser().timeout(
+            const Duration(seconds: 5),
+          );
         } catch (_) {
           // ignore timeout or errors — fallback handled below
         }
@@ -57,7 +57,9 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
       if (isLoggedIn) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const BottomNavigation(initialIndex: 0)),
+          MaterialPageRoute(
+            builder: (context) => const BottomNavigation(initialIndex: 0),
+          ),
         );
       } else {
         Navigator.pushReplacement(
@@ -99,15 +101,15 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
         decoration: BoxDecoration(
           gradient: themeProvider.isDarkMode
               ? LinearGradient(
-            colors: [AppColors.darkSurface, AppColors.darkBackground],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          )
+                  colors: [AppColors.darkSurface, AppColors.darkBackground],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
               : const LinearGradient(
-            colors: [AppColors.primaryColor, AppColors.secondaryColor],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+                  colors: [AppColors.primaryColor, AppColors.secondaryColor],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
         ),
         child: SafeArea(
           child: Center(
@@ -116,10 +118,10 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
               children: [
                 // Logo Animation
                 Image.asset(
-                  'assets/images/SwapSkill_Logo-removebg-preview.png',
-                  width: 200,
-                  height: 200,
-                )
+                      'assets/images/SwapSkill_Logo-removebg-preview.png',
+                      width: 200,
+                      height: 200,
+                    )
                     .animate()
                     .scale(duration: 800.ms, curve: Curves.easeOutBack)
                     .fadeIn(duration: 800.ms),
@@ -128,15 +130,17 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
                 // Text Animation - Using localized text
                 Text(
-                  AppLocalizations.of(context)!.translate('slogan'),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                    fontFamily: 'Cursive',
-                  ),
-                  textAlign: TextAlign.center,
-                )
+                      AppLocalizations.of(context)!.translate('slogan'),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText
+                            : AppColors.darkBlue,
+                        fontFamily: 'Cursive',
+                      ),
+                      textAlign: TextAlign.center,
+                    )
                     .animate()
                     .fadeIn(duration: 600.ms)
                     .slideY(begin: 0.3, duration: 600.ms),
@@ -145,15 +149,17 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
 
                 // Tagline Animation - Using localized text
                 Text(
-                  AppLocalizations.of(context)!.translate('tagline'),
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: themeProvider.isDarkMode ? AppColors.darkText.withAlpha((0.8 * 255).round()) : AppColors.white,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: 'Cursive',
-                  ),
-                  textAlign: TextAlign.center,
-                )
+                      AppLocalizations.of(context)!.translate('tagline'),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText.withAlpha((0.8 * 255).round())
+                            : AppColors.white,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Cursive',
+                      ),
+                      textAlign: TextAlign.center,
+                    )
                     .animate()
                     .fadeIn(duration: 800.ms)
                     .slideY(begin: 0.2, duration: 800.ms),
@@ -163,24 +169,23 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                 // Loading Indicator with localized text
                 Column(
                   children: [
-                    LoadingAnimationWidget.inkDrop(
+                    CircularProgressIndicator(
                       color: themeProvider.isDarkMode
-                          ? AppColors.darkText.withOpacity(0.9)
-                          : Colors.white.withOpacity(0.9),
-                      size: 50.w,
-                    ),
+                          ? AppColors.darkText
+                          : AppColors.white,
+                    ).animate().fadeIn(duration: 400.ms),
                     const SizedBox(height: 20),
                     Text(
                       AppLocalizations.of(context)!.translate('loading'),
                       style: TextStyle(
-                          fontSize: 17,
-                          color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.white,
-                          fontFamily: 'Cursive',
-                          fontWeight: FontWeight.bold
+                        fontSize: 14,
+                        color: themeProvider.isDarkMode
+                            ? AppColors.darkText
+                            : AppColors.white,
+                        fontFamily: 'Cursive',
+                        fontWeight: FontWeight.bold,
                       ),
-                    )
-                        .animate()
-                        .fadeIn(duration: 600.ms),
+                    ).animate().fadeIn(duration: 600.ms),
                   ],
                 ),
               ],

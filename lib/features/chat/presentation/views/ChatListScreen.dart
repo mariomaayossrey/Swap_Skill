@@ -134,17 +134,17 @@ class _ChatListScreenContentState extends State<ChatListScreenContent> {
     _initializeUser();
   }
 
-  @override
-  void didUpdateWidget(covariant ChatListScreenContent oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.userId != widget.userId) {
-      try {
-        context.read<ChatCubit>().loadChatRooms();
-      } catch (e) {
-        print('⚠️ Error reloading chat rooms after user change: $e');
-      }
-    }
-  }
+  // @override
+  // void didUpdateWidget(covariant ChatListScreenContent oldWidget) {
+  //   super.didUpdateWidget(oldWidget);
+  //   if (oldWidget.userId != widget.userId) {
+  //     try {
+  //       context.read<ChatCubit>().loadChatRooms();
+  //     } catch (e) {
+  //       print('⚠️ Error reloading chat rooms after user change: $e');
+  //     }
+  //   }
+  // }
 
   void _onScroll() {
     setState(() {

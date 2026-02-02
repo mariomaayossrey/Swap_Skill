@@ -301,6 +301,7 @@ class _RegisterScreenState extends State<RegisterScreen>
           LoginSection(),
 
           SizedBox(height: _keyboardVisible ? 20.h : 25.h),
+
         ],
       ),
     );
@@ -407,75 +408,78 @@ class _RegisterScreenState extends State<RegisterScreen>
                     },
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        return Stack(
-                          children: [
-                            // Background gradient
-                            Positioned.fill(
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  gradient: themeProvider.isDarkMode
-                                      ? LinearGradient(
-                                    colors: [
-                                      Color(0xFF0A0F1C),
-                                      Color(0xFF1A1F2C),
-                                      Color(0xFF2A2F3C),
-                                    ],
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    stops: [0.0, 0.6, 1.0],
-                                  )
-                                      : LinearGradient(
-                                    colors: [
-                                      AppColors.primaryColor,
-                                      Color(0xFF4A8FB9),
-                                      AppColors.secondaryColor,
-                                    ],
-                                    begin: Alignment.topCenter,
-                                    end: Alignment.bottomCenter,
-                                    stops: [0.0, 0.7, 1.0],
+                        return SingleChildScrollView(
+                          child: Stack(
+                            children: [
+                              // Background gradient
+                              Positioned.fill(
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    gradient: themeProvider.isDarkMode
+                                        ? LinearGradient(
+                                      colors: [
+                                        Color(0xFF0A0F1C),
+                                        Color(0xFF1A1F2C),
+                                        Color(0xFF2A2F3C),
+                                      ],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: [0.0, 0.6, 1.0],
+                                    )
+                                        : LinearGradient(
+                                      colors: [
+                                        AppColors.primaryColor,
+                                        Color(0xFF4A8FB9),
+                                        AppColors.secondaryColor,
+                                      ],
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      stops: [0.0, 0.7, 1.0],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
+                          
+                              // Main content
+                              SingleChildScrollView(
+                                physics: _keyboardVisible
+                                    ? const ClampingScrollPhysics()
+                                    : const NeverScrollableScrollPhysics(),
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    minHeight: constraints.maxHeight,
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      // Header Section
+                                      Column(
+                                        children: [
+                                          SizedBox(height: 20.h),
+                                          RegisterHeader(),
+                                        ],
+                                      ),
+                          
+                                      // Form Section - FIXED: This ensures form is fully visible
+                                      Column(
+                                        children: [
+                                          // Add some space before form
+                                          SizedBox(height: _keyboardVisible ? 0 : 20.h),
+                          
+                                          // Form Container
+                                          RegisterFormContainer(
+                                            isKeyboardVisible: _keyboardVisible,
+                                            child: _buildRegisterForm(),
+                                          ),
 
-                            // Main content
-                            SingleChildScrollView(
-                              physics: _keyboardVisible
-                                  ? const ClampingScrollPhysics()
-                                  : const NeverScrollableScrollPhysics(),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  minHeight: constraints.maxHeight,
-                                ),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    // Header Section
-                                    Column(
-                                      children: [
-                                        SizedBox(height: 20.h),
-                                        RegisterHeader(),
-                                      ],
-                                    ),
-
-                                    // Form Section - FIXED: This ensures form is fully visible
-                                    Column(
-                                      children: [
-                                        // Add some space before form
-                                        SizedBox(height: _keyboardVisible ? 0 : 20.h),
-
-                                        // Form Container
-                                        RegisterFormContainer(
-                                          isKeyboardVisible: _keyboardVisible,
-                                          child: _buildRegisterForm(),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         );
                       },
                     ),

@@ -49,6 +49,7 @@ class AuthRepositoryImpl implements AuthRepositoryInterface {
           name: _getNameFromEmail(email),
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
+          deviceToken: userModel!.deviceToken
         );
 
         await _userService.createUser(newUser);
@@ -89,7 +90,7 @@ class AuthRepositoryImpl implements AuthRepositoryInterface {
         name: name.isNotEmpty ? name : _getNameFromEmail(email),
         createdAt: DateTime.now(),
         updatedAt: DateTime.now(),
-        deviceToken: deviceToken,
+        deviceToken: deviceToken!,
       );
 
       await _userService.createUser(userEntity);
@@ -121,6 +122,7 @@ class AuthRepositoryImpl implements AuthRepositoryInterface {
           name: user.displayName ?? _getNameFromEmail(user.email!),
           createdAt: DateTime.now(),
           updatedAt: DateTime.now(),
+          deviceToken: userModel!.deviceToken
         );
 
         await _userService.createUser(newUser);

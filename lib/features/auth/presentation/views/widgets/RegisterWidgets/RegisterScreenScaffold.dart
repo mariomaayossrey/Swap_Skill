@@ -41,81 +41,85 @@ class RegisterScreenScaffold extends StatelessWidget {
       canPop: false,
       child: Scaffold(
         resizeToAvoidBottomInset: true,
-        body: Consumer<AppThemeProvider>(
-          builder: (context, themeProvider, child) {
-            return Container(
-              width: double.infinity,
-              height: double.infinity,
-              decoration: BoxDecoration(
-                gradient: themeProvider.isDarkMode
-                    ? LinearGradient(
-                  colors: [
-                    Color(0xFF0A0F1C),
-                    Color(0xFF1A1F2C),
-                    Color(0xFF2A2F3C),
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.0, 0.6, 1.0],
-                )
-                    : LinearGradient(
-                  colors: [
-                    AppColors.primaryColor,
-                    Color(0xFF4A8FB9),
-                    AppColors.secondaryColor,
-                  ],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [0.0, 0.7, 1.0],
-                ),
-              ),
-              child: SafeArea(
-                bottom: false,
-                child: KeyboardListener(
-                  focusNode: FocusNode(),
-                  onKeyEvent: (KeyEvent event) {
-                    if (event is KeyDownEvent) {
-                      if (event.logicalKey == LogicalKeyboardKey.enter ||
-                          event.logicalKey == LogicalKeyboardKey.numpadEnter) {
-                        _handleEnterKey(context);
-                      }
-                    }
-                  },
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      return SingleChildScrollView(
-                        controller: scrollController,
-                        physics: keyboardVisible
-                            ? const ClampingScrollPhysics()
-                            : const NeverScrollableScrollPhysics(),
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight: constraints.maxHeight,
-                          ),
-                          child: IntrinsicHeight(
-                            child: Column(
-                              children: [
-                                SizedBox(height: 20.h),
-                                header,
-
-                                // Spacer to push form to bottom when no keyboard
-                                if (!keyboardVisible)
-                                  Expanded(child: SizedBox()),
-
-                                // Form at the bottom
-                                registerForm,
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+        body: SingleChildScrollView(
+          child: Consumer<AppThemeProvider>(
+            builder: (context, themeProvider, child) {
+              return Container(
+                width: double.infinity,
+                height: double.infinity,
+                decoration: BoxDecoration(
+                  gradient: themeProvider.isDarkMode
+                      ? LinearGradient(
+                    colors: [
+                      Color(0xFF0A0F1C),
+                      Color(0xFF1A1F2C),
+                      Color(0xFF2A2F3C),
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.0, 0.6, 1.0],
+                  )
+                      : LinearGradient(
+                    colors: [
+                      AppColors.primaryColor,
+                      Color(0xFF4A8FB9),
+                      AppColors.secondaryColor,
+                    ],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.0, 0.7, 1.0],
                   ),
                 ),
-              ),
-            );
-          },
-        ),
+                child: SafeArea(
+                  bottom: false,
+                  child: KeyboardListener(
+                    focusNode: FocusNode(),
+                    onKeyEvent: (KeyEvent event) {
+                      if (event is KeyDownEvent) {
+                        if (event.logicalKey == LogicalKeyboardKey.enter ||
+                            event.logicalKey == LogicalKeyboardKey.numpadEnter) {
+                          _handleEnterKey(context);
+                        }
+                      }
+                    },
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return SingleChildScrollView(
+                          controller: scrollController,
+                          physics: keyboardVisible
+                              ? const ClampingScrollPhysics()
+                              : const NeverScrollableScrollPhysics(),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
+                            ),
+                            child: IntrinsicHeight(
+                              child: SingleChildScrollView(
+                                child: Column(
+                                  children: [
+                                    SizedBox(height: 20.h),
+                                    header,
+
+                                    // Spacer to push form to bottom when no keyboard
+                                    if (!keyboardVisible)
+                                      Expanded(child: SizedBox()),
+
+                                    // Form at the bottom
+                                    registerForm,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        )
       ),
     );
   }

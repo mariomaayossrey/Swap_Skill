@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../../../core/utils/notifications.dart';
 import '../../domain/repositories/ChatRepositoryInterface.dart';
 import '../models/ChatRoom.dart';
 import '../models/ChatUser.dart';
@@ -135,6 +136,7 @@ class ChatRepository implements ChatRepositoryInterface {
         .snapshots();
   }
 
+
   @override
   Future<void> sendMessage({
     required String roomId,
@@ -143,6 +145,19 @@ class ChatRepository implements ChatRepositoryInterface {
     final uid = _requireUserId();
     final roomRef = _firestore.collection('chatRooms').doc(roomId);
 
+    // Get room data
+    final roomSnap = await roomRef.get();
+    if (!roomSnap.exists) return;
+
+    final data = roomSnap.data()!;
+    final participants = List<String>.from(data['participants'] ?? []);
+    final receiverId = participants.firstWhere(
+          (id) => id != uid,
+      orElse: () => '',
+    );
+    if (receiverId.isEmpty) return;
+
+    // Create message
     final message = Message(
       id: '',
       senderId: uid,
@@ -153,9 +168,9 @@ class ChatRepository implements ChatRepositoryInterface {
     );
 
     // Add message to room-specific messages subcollection
-    await roomRef.collection('messages').add(message.toFirestore());
+    final messageDocRef = await roomRef.collection('messages').add(message.toFirestore());
 
-    // Also write to top-level messages collection
+    // Also write to top-level messages collection (like in old function)
     try {
       await _firestore
           .collection('messages')
@@ -166,30 +181,54 @@ class ChatRepository implements ChatRepositoryInterface {
       print('Warning: failed to write to top-level messages: $e');
     }
 
-    // Update chat room
-    final roomSnap = await roomRef.get();
-    final data = roomSnap.data();
-    if (data == null) return;
+    // Get user data for notification
+    final receiverData = await _getUserData(receiverId);
+    final senderData = await _getUserData(uid);
 
-    final participants = List<String>.from(data['participants'] ?? []);
-    final receiverId = participants.firstWhere(
-          (id) => id != uid,
-      orElse: () => '',
-    );
-    if (receiverId.isEmpty) return;
+    // Store these for notification to avoid affecting main transaction
+    String? receiverToken;
+    bool receiverIsOnline = false;
+    String senderName = 'Someone';
 
+    if (receiverData != null && senderData != null) {
+      receiverToken = receiverData['deviceToken'];
+      receiverIsOnline = receiverData['isOnline'] ?? false;
+      senderName = senderData['name'] ?? 'Someone';
+    }
+
+    // Update chat room with all necessary fields (like in old function)
     await roomRef.update({
       'updatedAt': Timestamp.now(),
       'lastMessage': {
         'text': text,
         'senderId': uid,
-        'timestamp': Timestamp.fromDate(message.timestamp),
+        'timestamp': Timestamp.now(),
       },
       'unreadCount.$receiverId': FieldValue.increment(1),
       'deletedFor.$uid': false,
       'deletedFor.$receiverId': false,
     });
+
+    // Send notification ONLY if offline (run in separate microtask to avoid blocking)
+    if (receiverToken != null && receiverToken.isNotEmpty && !receiverIsOnline) {
+      Future.microtask(() async {
+        try {
+          await FCMServices().sendTokenNotification(
+            token: receiverToken!,
+            title: senderName,
+            body: 'Message: ${text.length > 30 ? '${text.substring(0, 30)}...' : text}',
+          );
+        } catch (e) {
+          print('Notification error: $e');
+        }
+      });
+    }
+
+    print('Message sent successfully to room: $roomId');
   }
+
+
+
 
   @override
   Future<void> markMessagesAsRead(String roomId) async {
@@ -380,44 +419,65 @@ class ChatRepository implements ChatRepositoryInterface {
 
   Future<Map<String, dynamic>?> _getUserData(String userId) async {
     try {
-      final doc = await _firestore.collection('users').doc(userId).get();
-      if (doc.exists) {
-        final data = Map<String, dynamic>.from(doc.data() ?? {});
+      // Get user data from 'users' collection
+      final userDoc = await _firestore.collection('users').doc(userId).get();
+      if (!userDoc.exists) return null;
 
-        DateTime? lastSeenDate;
-        final lastSeenData = data['lastSeen'];
-        if (lastSeenData is Timestamp) {
-          lastSeenDate = lastSeenData.toDate();
-        } else if (lastSeenData is DateTime) {
-          lastSeenDate = lastSeenData;
-        } else {
-          lastSeenDate = null;
+      final data = userDoc.data()!;
+
+      // Try to get device token from multiple sources
+      String? deviceToken;
+
+      // 1. Check if token is in users collection
+      deviceToken = data['deviceToken'];
+
+      // 2. If not in users, check user_devices
+      if (deviceToken == null || deviceToken.isEmpty) {
+        final deviceDoc = await _firestore.collection('user_devices').doc(userId).get();
+        if (deviceDoc.exists) {
+          deviceToken = deviceDoc.data()?['deviceToken'];
         }
-
-        return {
-          'id': doc.id,
-          'email': data['email'] ?? '',
-          'name': data['username'] ?? 'Unknown User',
-          'bio': data['bio'],
-          'skills': List<String>.from(data['skills'] ?? []),
-          'skillsWantToLearn': List<String>.from(data['skillsWantToLearn'] ?? []),
-          'profileImageBase64': data['profileImageBase64'],
-          'createdAt': (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-          'updatedAt': (data['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-          'connections': List<String>.from(data['connections'] ?? []),
-          'lastSeen': lastSeenDate,
-          'isOnline': data['isOnline'] ?? false,
-        };
       }
-    } catch (e) {
-      print('Error getting user data for $userId: $e');
-    }
 
-    return null;
+      // Parse lastSeen
+      DateTime? lastSeen;
+      if (data['lastSeen'] is Timestamp) {
+        lastSeen = (data['lastSeen'] as Timestamp).toDate();
+      }
+
+      return {
+        'id': userId,
+        'name': data['username'] ?? data['name'] ?? 'Unknown',
+        'email': data['email'] ?? '',
+        'isOnline': data['isOnline'] ?? false,
+        'lastSeen': lastSeen,
+        'deviceToken': deviceToken, // Include token
+        'profileImageBase64': data['profileImageBase64'],
+        'skillsToTeach': List<String>.from(data['skillsToTeach'] ?? []),
+        'skillsToLearn': List<String>.from(data['skillsToLearn'] ?? []),
+      };
+    } catch (e) {
+      print('❌ Error getting user data: $e');
+      return null;
+    }
   }
+
 
   @override
   String? getCurrentUserId() {
     return _auth.currentUser?.uid;
   }
+
+  // In ChatRepository.dart or create a separate UserRepository
+  Future<void> updateDeviceToken(String userId, String deviceToken) async {
+    try {
+      await _firestore.collection('users').doc(userId).update({
+        'deviceToken': deviceToken,
+        'updatedAt': Timestamp.now(),
+      });
+    } catch (e) {
+      print('Error updating device token: $e');
+    }
+  }
+
 }
