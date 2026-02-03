@@ -13,8 +13,14 @@
       "JavaScript",
       "Webpack",
       "Vite",
-      "ESLint",
-      "Prettier"
+      "Micro Frontends",
+      "Monorepos",
+      "Turborepo",
+      "Nx",
+      "Bun",
+      "Deno",
+      "Rollup",
+      "Parcel"
     ]
   },
   {
@@ -27,11 +33,12 @@
       "ar": "أدوات لإنشاء تطبيقات سطح المكتب باستخدام تقنيات الويب."
     },
     "skills": [
-      "Electron",
+      "Electron.js",
       "Tauri",
       "Flutter",
       "Qt",
-      "C#"
+      "C#",
+      "WebAssembly (Wasm)"
     ]
   },
   {
@@ -44,11 +51,16 @@
       "ar": "مكتبات وأنظمة تصميم لتنسيق الواجهات وبناء UI احترافي."
     },
     "skills": [
-      "CSS",
-      "Sass",
       "Tailwind CSS",
       "Bootstrap",
-      "Material UI"
+      "Sass",
+      "Material UI",
+      "Less",
+      "Styled Components",
+      "Chakra UI",
+      "Ant Design",
+      "Design Systems",
+      "Accessibility (A11y)"
     ]
   },
   {
@@ -63,9 +75,11 @@
     "skills": [
       "GSAP",
       "Three.js",
-      "WebGL",
       "Framer Motion",
-      "Lottie"
+      "Babylon.js",
+      "UI Animation",
+      "3D Rendering",
+      "Shader Programming"
     ]
   },
   {
@@ -78,11 +92,11 @@
       "ar": "منصات لبناء التطبيقات بدون أو بقليل من البرمجة."
     },
     "skills": [
-      "Bubble",
+      "Bubble.io",
       "Webflow",
-      "FlutterFlow",
-      "OutSystems",
-      "Power Apps"
+      "Low-Code Development",
+      "No-Code Development",
+      "Wix Studio"
     ]
   },
   {
@@ -95,11 +109,12 @@
       "ar": "أنظمة إدارة المحتوى ومنصات التجارة الإلكترونية."
     },
     "skills": [
-      "WordPress",
-      "Shopify",
-      "Magento",
-      "Strapi",
-      "Contentful"
+      "WordPress Development",
+      "Shopify Development",
+      "WooCommerce Development",
+      "Joomla",
+      "Drupal",
+      "Strapi"
     ]
   },
   {
@@ -112,11 +127,11 @@
       "ar": "بروتوكولات ومعايير تأمين الـ APIs والهوية."
     },
     "skills": [
-      "OAuth 2.0",
-      "JWT",
+      "OAuth",
       "OpenID Connect",
-      "Auth0",
-      "Firebase Auth"
+      "API Security",
+      "SAML",
+      "Zero Trust Security"
     ]
   },
   {
@@ -129,11 +144,13 @@
       "ar": "بنية تحتية سحابية وتشغيل الخدمات بدون سيرفرات."
     },
     "skills": [
-      "AWS",
-      "Azure",
-      "Google Cloud",
-      "Firebase",
-      "Cloudflare Workers"
+      "Cloud Architecture",
+      "Serverless Computing",
+      "AWS Lambda",
+      "API Gateway",
+      "CloudFront",
+      "Azure Functions",
+      "Google Cloud Functions"
     ]
   },
   {
@@ -146,11 +163,12 @@
       "ar": "أدوات أتمتة النشر وإدارة البنية التحتية."
     },
     "skills": [
-      "Docker",
-      "Kubernetes",
       "Terraform",
       "Ansible",
-      "Helm"
+      "Puppet",
+      "Chef",
+      "Container Security",
+      "DevSecOps"
     ]
   },
   {
@@ -167,7 +185,8 @@
       "Grafana",
       "Datadog",
       "New Relic",
-      "OpenTelemetry"
+      "Monitoring",
+      "Sentry"
     ]
   },
   {
@@ -181,10 +200,10 @@
     },
     "skills": [
       "ELK Stack",
+      "Kibana",
       "Logstash",
-      "Fluentd",
-      "Graylog",
-      "Splunk"
+      "Log Management",
+      "SIEM"
     ]
   },
   {
@@ -200,8 +219,8 @@
       "GitHub Actions",
       "GitLab CI",
       "Jenkins",
-      "CircleCI",
-      "Bitbucket Pipelines"
+      "Bitbucket Pipelines",
+      "CI Systems"
     ]
   },
   {
@@ -215,9 +234,11 @@
     },
     "skills": [
       "Bash",
-      "Shell Script",
+      "Shell Scripting",
       "Python",
-      "PowerShell"
+      "PowerShell",
+      "Zsh",
+      "Fish"
     ]
   },
   {
@@ -230,11 +251,16 @@
       "ar": "تصميم الأنظمة الكبيرة وتحسين الأداء والتوسع."
     },
     "skills": [
-      "Microservices",
+      "Systems Design",
       "Load Balancing",
       "Caching",
-      "Distributed Systems",
-      "CAP Theorem"
+      "High Availability",
+      "Reverse Proxy",
+      "CDN",
+      "Performance Optimization",
+      "Scalability Engineering",
+      "Service-Oriented Architecture",
+      "Distributed Systems"
     ]
   },
   {
@@ -247,11 +273,14 @@
       "ar": "إدارة وتحليل البيانات الضخمة."
     },
     "skills": [
-      "Apache Spark",
-      "Hadoop",
-      "Airflow",
+      "Data Warehousing",
+      "Snowflake",
       "BigQuery",
-      "Snowflake"
+      "Apache Airflow",
+      "Redshift",
+      "ETL",
+      "dbt",
+      "Data Lakes"
     ]
   },
   {
@@ -265,10 +294,11 @@
     },
     "skills": [
       "WebSockets",
-      "Socket.IO",
-      "Kafka",
+      "Apache Kafka",
       "RabbitMQ",
-      "Redis Pub/Sub"
+      "MQTT",
+      "Event-Driven Architecture",
+      "Realtime Databases"
     ]
   },
   {
@@ -284,8 +314,14 @@
       "Python",
       "TensorFlow",
       "PyTorch",
-      "Scikit-learn",
-      "OpenAI APIs"
+      "OpenAI API",
+      "AI Prompt Engineering",
+      "LLM Integration",
+      "Chatbot Development",
+      "AI Agents",
+      "LangChain",
+      "Vector Databases",
+      "Keras"
     ]
   },
   {
@@ -304,7 +340,39 @@
       "Java",
       "C++",
       "Go",
-      "Dart"
+      "Dart",
+      "C",
+      "C#",
+      "Kotlin",
+      "Scala",
+      "Groovy",
+      "Ruby",
+      "Perl",
+      "PHP",
+      "Hack",
+      "Rust",
+      "Swift",
+      "Objective-C",
+      "R",
+      "MATLAB",
+      "Julia",
+      "Assembly",
+      "Haskell",
+      "Elixir",
+      "Erlang",
+      "OCaml",
+      "F#",
+      "Lisp",
+      "Scheme",
+      "Prolog",
+      "SQL",
+      "Solidity",
+      "GDScript",
+      "Lua",
+      "COBOL",
+      "Fortran",
+      "Scratch",
+      "Blockly"
     ]
   },
   {
@@ -322,7 +390,40 @@
       "Vue.js",
       "Flutter",
       "Next.js",
-      "NestJS"
+      "NestJS",
+      "Svelte",
+      "Nuxt.js",
+      "Remix",
+      "React Native",
+      "Expo",
+      "Ionic",
+      "Spring Boot",
+      "Spring Framework",
+      "Quarkus",
+      "Micronaut",
+      ".NET",
+      "ASP.NET Core",
+      "Blazor",
+      "Django",
+      "Flask",
+      "FastAPI",
+      "Ruby on Rails",
+      "Sinatra",
+      "Laravel",
+      "Symfony",
+      "CodeIgniter",
+      "Express.js",
+      "Koa.js",
+      "Gin",
+      "Fiber",
+      "Phoenix",
+      "Unity",
+      "Unreal Engine",
+      "Godot",
+      "Xamarin",
+      ".NET MAUI",
+      "Sails.js",
+      "Meteor"
     ]
   }
 ]

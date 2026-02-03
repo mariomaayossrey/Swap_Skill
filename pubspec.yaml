@@ -99,7 +99,6 @@ flutter:
   assets:
      - assets/images/
      - assets/lang/
-     - assets/data/skills.json
      - assets/data/tech_groups.json
      - assets/notification/swapskill-aae85-e10204300092.json
 
