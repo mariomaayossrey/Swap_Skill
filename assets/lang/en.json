@@ -496,6 +496,34 @@
     "tutorial_home": "Your home feed and latest updates",
     "tutorial_explore": "Discover and explore new skills",
     "tutorial_chat": "Chat and connect with others",
-    "tutorial_profile": "Your profile and settings"
+    "tutorial_profile": "Your profile and settings",
+
+
+    "challenge_progress": "Challenge Progress",
+    "skills_technologies": "Skills & Technologies",
+    "skills_completed": "Skills Completed",
+    "start_quiz": "Start Quiz",
+    "excellent": "Excellent",
+    "good": "Good",
+    "needs_improvement": "Needs Improvement",
+    "start": "Start",
+    "challenge_tip": "Get 70% or more on each skill to complete the challenge and win bonus points!",
+    "challenge_points": "Challenge Points",
+    "points": "points",
+    "your_score": "Your Score",
+    "points_added_to_profile": "These points have been added to your profile!",
+    "failed_to_load_questions": "Failed to load questions",
+
+
+    "challenge_completed": "Challenge Completed!",
+    "congrats_challenge_complete": "Congratulations! You've completed the challenge.",
+    "bonus_points": "Bonus Points",
+    "completed": "Completed",
+    "not_completed": "Not Completed",
+    "challenge_score": "Challenge Score",
+    "challenges": "Challenges"
+
+
+
 
 }

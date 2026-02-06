@@ -74,8 +74,8 @@ class FirebaseUserService {
     required String techGroupName,
     required Map<String, int> skillsProgress,
     required bool isCompleted,
-    required int totalScore,
-    required int bonusPoints,
+    required int challengeScore, // من 10 نقاط (الجديد)
+    required int totalScore, // من 100% (للتوثيق)
   }) async {
     try {
       final challengeData = {
@@ -83,34 +83,29 @@ class FirebaseUserService {
         'techGroupName': techGroupName,
         'skillsProgress': skillsProgress,
         'isCompleted': isCompleted,
-        'totalScore': totalScore,
-        'bonusPoints': bonusPoints,
+        'totalScore': totalScore, // من 100% (للحفظ فقط)
+        'challengeScore': challengeScore, // من 10 نقاط (المهم)
         'lastUpdated': FieldValue.serverTimestamp(),
         if (isCompleted) 'completedAt': FieldValue.serverTimestamp(),
       };
 
-      // Update in challenges subcollection
-      await _userChallengesCollection(userId)
-          .doc(techGroupId)
-          .set(challengeData, SetOptions(merge: true));
-
-      // Update in user's challengeProgress field
+      // تحديث التقدم في أي حال
       await _usersCollection.doc(userId).update({
         'challengeProgress.$techGroupId': challengeData,
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
-      // If challenge is completed, update user's bonus points and completed challenges list
       if (isCompleted) {
         await _usersCollection.doc(userId).update({
           'completedChallenges': FieldValue.arrayUnion([techGroupId]),
-          'bonusPoints': FieldValue.increment(bonusPoints),
-          'totalPoints': FieldValue.increment(bonusPoints),
+          'bonusPoints': FieldValue.increment(challengeScore),
           'updatedAt': FieldValue.serverTimestamp(),
         });
+
+        print('✅ Challenge completed! Added $challengeScore points to bonusPoints');
       }
     } catch (e) {
-      print('Error updating challenge progress: $e');
+      print('❌ Error updating challenge progress: $e');
       rethrow;
     }
   }
@@ -301,7 +296,7 @@ class FirebaseUserService {
 
       return {
         'totalChallenges': completedChallenges.length,
-        'totalBonusPoints': user.bonusPoints,
+        'totalBonusPoints':user.completedChallengesCount,
         'averageScore': averageScore,
         'totalSkillsTested': completedChallenges.fold(0, (sum, challenge) {
           final progress = challenge['skillsProgress'] as Map<String, dynamic>? ?? {};
@@ -314,7 +309,7 @@ class FirebaseUserService {
     }
   }
 
-  // Batch Operations for Challenges
+
   Future<void> initializeUserChallenges(String userId, List<String> techGroupIds) async {
     try {
       final batch = _firestore.batch();

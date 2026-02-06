@@ -1101,6 +1101,13 @@ class _ProfileScreenContent extends StatelessWidget {
           count: _countSkills(skillsWant).toString(),
           color: Colors.blue,
         ),
+        _buildMiniCard(
+          context: context,
+          icon: Icons.star,
+          labelKey: 'challenge_points',
+          count: user.bonusPoints.toString(),
+          color: Colors.amber,
+        ),
       ],
     );
   }
