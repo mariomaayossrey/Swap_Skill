@@ -1082,7 +1082,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     )
                   else
-                  // زر بدء الكويز للـ Skills Have فقط
                     GestureDetector(
                       onTap: () {
                         if (skillId != null && skillId.isNotEmpty) {
@@ -1112,7 +1111,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     color: color.withOpacity(0.7),
                   ),
 
-                // زر الحذف للإنجليزية
                 if (!isArabic) SizedBox(width: 8.w),
                 if (!isArabic) _buildDeleteButton(skill, skillList, type),
               ],
@@ -1147,7 +1145,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       setState(() => _isSubmitting = true);
 
-      // 1. جمع الدرجات للمهارات Have
       final Map<String, double> skillScores = {};
 
       for (int i = 0; i < _selectedSkillsHave.length; i++) {
@@ -1156,18 +1153,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (i < _selectedSkillsHaveIds.length) {
           final skillId = _selectedSkillsHaveIds[i];
 
-          // تحقق من وجود نتيجة في _quizResults
           if (_quizResults.containsKey(skillId)) {
             skillScores[skillName] = _quizResults[skillId]!;
             print('✅ Quiz score found for $skillName: ${_quizResults[skillId]}%');
           } else {
-            // تحقق من الدرجات المخزنة مسبقاً في المستخدم
             final userScores = context.read<ProfileCubit>().getUserSkillScores();
             if (userScores != null && userScores.containsKey(skillName)) {
               skillScores[skillName] = userScores[skillName]!;
               print('✅ Using stored score for $skillName: ${userScores[skillName]}%');
             } else {
-              // إذا لم توجد نتيجة نهائياً
               print('⚠️ No score found for $skillName');
             }
           }
@@ -1176,7 +1170,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // 2. تحقق من أن المهارات التي أملكها لديها درجات
       final skillsWithoutScores = <String>[];
       for (var skill in _selectedSkillsHave) {
         if (!skillScores.containsKey(skill)) {
@@ -1184,7 +1177,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // 3. إذا كان هناك مهارات بدون درجات
       if (skillsWithoutScores.isNotEmpty) {
         setState(() => _isSubmitting = false);
 
@@ -1221,7 +1213,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               TextButton(
                 onPressed: () {
-                  // تعيين 0% للمهارات بدون درجات
                   for (var skill in skillsWithoutScores) {
                     skillScores[skill] = 0.0;
                   }
@@ -1239,7 +1230,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // 4. طباعة ملخص النتائج
       print('📊 Final Skill Scores Summary:');
       if (skillScores.isEmpty) {
         print('   No skill scores to save');
@@ -1256,12 +1246,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         print('📈 Pass Rate: $passedCount/${skillScores.length} (${passRate.toStringAsFixed(1)}%)');
       }
 
-      // 5. إرسال البيانات مع الدرجات
       final imageBase64 = _selectedImage != null
           ? await _convertImageToBase64(_selectedImage!.path)
           : _profileImageBase64;
 
-      // استخدم الدالة الجديدة في ProfileCubit
       print('🚀 Calling updateProfileWithScores...');
       await context.read<ProfileCubit>().updateProfileWithScores(
         username: _usernameController.text.trim(),
@@ -1272,7 +1260,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         profileImageBase64: imageBase64,
       );
 
-      // 6. إظهار رسالة نجاح مع التفاصيل
       _showSuccessFeedback(
         'Profile saved successfully!',
         Icons.check_circle,
@@ -1293,10 +1280,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-// دالة مساعدة لحفظ المهارات الناجحة فقط
   void _saveOnlyPassedSkills() {
     setState(() {
-      // تصفية قائمة Have
       final newHaveSkills = <String>[];
       final newHaveIds = <String>[];
 
@@ -1310,7 +1295,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // تصفية قائمة Want
       final newWantSkills = <String>[];
       final newWantIds = <String>[];
 
@@ -1324,14 +1308,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // تحديث القوائم
       _selectedSkillsHave = newHaveSkills;
       _selectedSkillsHaveIds = newHaveIds;
       _selectedSkillsWant = newWantSkills;
       _selectedSkillsWantIds = newWantIds;
     });
-
-    // استدعاء دالة الحفظ
     _saveSkillsToServer();
   }
 
@@ -1339,7 +1320,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       print('🎯 Starting quiz for: $skillName');
 
-      // 1. التحقق إذا كان المستخدم قد نجح من قبل
       if (_quizResults.containsKey(skillId) && _quizResults[skillId]! >= 50.0) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

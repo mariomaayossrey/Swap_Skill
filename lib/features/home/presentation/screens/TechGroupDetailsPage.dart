@@ -4,6 +4,7 @@ import 'package:swapskill/features/profile/screens/QuizScreen.dart';
 import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/services/SkillsApiService.dart';
+import '../../../../core/services/ChallengeService.dart';
 import '../../../../core/services/firebase_user_service.dart';
 import '../../data/mappers/TechGroup.dart';
 
@@ -22,8 +23,8 @@ class TechGroupDetailsPage extends StatefulWidget {
 }
 
 class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
+  late final ChallengeService _challengeService;
   late final SkillsApiService _skillsApi;
-  late final FirebaseUserService _firebaseService;
 
   Map<String, int>? _skillsProgress;
   bool _isLoading = true;
@@ -31,38 +32,23 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
   int _totalScore = 0;
   int _bonusPoints = 0;
 
-
   @override
   void initState() {
     super.initState();
     _skillsApi = SkillsApiService(
       baseUrl: 'https://swapskillapi-production.up.railway.app',
     );
-    _firebaseService = FirebaseUserService();
+    _challengeService = ChallengeService();
     _loadChallengeProgress();
   }
 
-  String get _langCode{
-    return Localizations.localeOf(context).languageCode;
-  }
-
-  bool get _isArabic {
-    return _langCode == 'ar';
-  }
+  String get _langCode => Localizations.localeOf(context).languageCode;
+  bool get _isArabic => _langCode == 'ar';
 
   Future<void> _loadChallengeProgress() async {
     try {
-      final currentUser = await _firebaseService.getCurrentUser();
-      if (currentUser == null) {
-        setState(() {
-          _isLoading = false;
-        });
-        return;
-      }
-
-      final progress = await _firebaseService.getChallengeProgress(
-        userId: currentUser.id,
-        techGroupId: widget.techGroup.header['en']!,
+      final progress = await _challengeService.getChallengeProgress(
+        widget.techGroup.header['en']!,
       );
 
       if (progress != null) {
@@ -70,7 +56,7 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
           _skillsProgress = Map<String, int>.from(progress['skillsProgress'] ?? {});
           _challengeCompleted = progress['isCompleted'] == true;
           _totalScore = progress['totalScore'] ?? 0;
-          _bonusPoints = progress['bonusPoints'] ?? 0;
+          _bonusPoints = progress['challengeScore'] ?? 0;
         });
       }
     } catch (e) {
@@ -104,67 +90,71 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to load questions: $e')),
+          SnackBar(content: Text(AppLocalizations.of(context)!.translate('failed_to_load_questions'))),
         );
       }
     }
   }
 
+  int _calculateChallengeScore(int percentage) {
+    if (percentage >= 90) return 10;
+    if (percentage >= 80) return 9;
+    if (percentage >= 70) return 8;
+    if (percentage >= 60) return 7;
+    if (percentage >= 50) return 6;
+    if (percentage >= 40) return 5;
+    if (percentage >= 30) return 4;
+    if (percentage >= 20) return 3;
+    if (percentage >= 10) return 2;
+    return 1;
+  }
+
   Future<void> _updateSkillProgress(String skill, int score) async {
-    final currentUser = await _firebaseService.getCurrentUser();
-    if (currentUser == null) return;
+    final user = await FirebaseUserService().getCurrentUser();
+    if (user == null) return;
 
-    if (_skillsProgress == null) {
-      _skillsProgress = {};
-    }
-
-    // تحديث نتيجة المهارة
+    _skillsProgress ??= {};
     _skillsProgress![skill] = score;
 
-    // تحديث skillScore في الملف الشخصي
-    await _firebaseService.updateSkillScore(
-      userId: currentUser.id,
-      skillName: skill,
-      score: score.toDouble(),
-    );
-
-    // حساب إحصائيات التحدي
     final allCompleted = widget.techGroup.skills.every(
-            (s) => (_skillsProgress?[s] ?? 0) >= 70
+          (s) => (_skillsProgress?[s] ?? 0) >= 0,
     );
 
-    final totalScore = _skillsProgress!.values.fold(0, (sum, s) => sum + s);
-    final averageScore = totalScore ~/ widget.techGroup.skills.length;
-    final bonusPoints = allCompleted ? _calculateBonus(averageScore) : 0;
+    if (allCompleted) {
+      final totalFrom100 = _skillsProgress!.values.fold(0, (sum, s) => sum + s);
+      final averageFrom100 = totalFrom100 ~/ widget.techGroup.skills.length;
+      final challengeScoreFrom10 = _calculateChallengeScore(score);
 
-    // حفظ تقدم التحدي
-    await _firebaseService.updateChallengeProgress(
-      userId: currentUser.id,
-      techGroupId: widget.techGroup.header['en']!,
-      techGroupName: widget.techGroup.getHeader(_langCode),
-      skillsProgress: _skillsProgress!,
-      isCompleted: allCompleted,
-      totalScore: averageScore,
-      bonusPoints: bonusPoints,
-    );
+      await _challengeService.updateChallengeProgress(
+        challengeId: widget.techGroup.header['en']!,
+        challengeName: widget.techGroup.getHeader(_langCode),
+        skillsProgress: _skillsProgress!,
+        totalScore: averageFrom100,
+        challengeScore: challengeScoreFrom10,
+      );
 
-    // إعادة تحميل البيانات
-    await _loadChallengeProgress();
+      await _loadChallengeProgress();
 
-    // عرض رسالة إكمال التحدي
-    if (allCompleted && mounted) {
-      _showChallengeCompletionDialog(bonusPoints);
+      if (mounted) {
+        _showChallengeCompletionDialog(score, challengeScoreFrom10);
+      }
+    } else {
+      _skillsProgress![skill] = score;
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              '${AppLocalizations.of(context)!.translate('you_scored')} $score% ${AppLocalizations.of(context)!.translate('in')} $skill',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      }
     }
   }
 
-  int _calculateBonus(int averageScore) {
-    if (averageScore >= 90) return 150;
-    if (averageScore >= 80) return 100;
-    if (averageScore >= 70) return 50;
-    return 0;
-  }
-
-  void _showChallengeCompletionDialog(int bonusPoints) {
+  void _showChallengeCompletionDialog(int score, int challengeScore) {
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -173,18 +163,42 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
           children: [
             Icon(Icons.emoji_events, color: Colors.amber),
             SizedBox(width: 10),
-            Text(AppLocalizations.of(context)!.translate('challenge_completed')),
+            Text(AppLocalizations.of(context)!.translate('skill_completed')),
           ],
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              AppLocalizations.of(context)!.translate('congrats_challenge_complete'),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 16),
+            Container(
+              padding: EdgeInsets.all(12),
+              margin: EdgeInsets.only(bottom: 12),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.blue),
+              ),
+              child: Column(
+                children: [
+                  Text(
+                    AppLocalizations.of(context)!.translate('your_score'),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    '$score%',
+                    style: TextStyle(
+                      fontSize: 32,
+                      fontWeight: FontWeight.bold,
+                      color: _getScoreColor(score),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            SizedBox(height: 20),
+
             Container(
               padding: EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -195,31 +209,79 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
               child: Column(
                 children: [
                   Text(
-                    '+$bonusPoints',
+                    AppLocalizations.of(context)!.translate('bonus_earned'),
                     style: TextStyle(
-                      fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: Colors.green,
+                      fontSize: 16,
+                      color: Colors.green[800],
                     ),
                   ),
+                  SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '+',
+                        style: TextStyle(
+                          fontSize: 32,
+                          color: Colors.green,
+                        ),
+                      ),
+                      Text(
+                        '$challengeScore',
+                        style: TextStyle(
+                          fontSize: 48,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.green,
+                        ),
+                      ),
+                      Text(
+                        '/10',
+                        style: TextStyle(
+                          fontSize: 20,
+                          color: Colors.green[700],
+                        ),
+                      ),
+                    ],
+                  ),
                   Text(
-                    AppLocalizations.of(context)!.translate('bonus_points'),
-                    style: TextStyle(color: Colors.green),
+                    AppLocalizations.of(context)!.translate('challenge_points'),
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: Colors.green[700],
+                    ),
                   ),
                 ],
               ),
             ),
+
+
           ],
         ),
         actions: [
-          TextButton(
+          ElevatedButton(
             onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context)!.translate('ok')),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: Text(
+              AppLocalizations.of(context)!.translate('close'),
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
+
+
 
   Widget _buildChallengeHeader() {
     if (_isLoading) {
@@ -228,7 +290,9 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
 
     final completedCount = _skillsProgress?.length ?? 0;
     final totalCount = widget.techGroup.skills.length;
-    final progress = completedCount / totalCount;
+
+    final bool isFullyCompleted = completedCount == totalCount;
+    final double progress = totalCount == 0 ? 0 : completedCount / totalCount;
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -245,95 +309,108 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                _isArabic ? 'تقدم التحدي' : 'Challenge Progress',
+                AppLocalizations.of(context)!
+                    .translate('challenge_progress'),
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.bold,
                   color: widget.isDarkMode ? Colors.white : Colors.black,
                 ),
               ),
-              if (_challengeCompleted)
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: Colors.green.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.green),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.verified, color: Colors.green, size: 14.sp),
-                      SizedBox(width: 4.w),
-                      Text(
-                        AppLocalizations.of(context)!.translate('completed'),
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          color: Colors.green,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
+
+              Container(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12.w,
+                  vertical: 4.h,
+                ),
+                decoration: BoxDecoration(
+                  color: isFullyCompleted
+                      ? Colors.green.withOpacity(0.1)
+                      : Colors.orange.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color:
+                    isFullyCompleted ? Colors.green : Colors.orange,
                   ),
                 ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isFullyCompleted
+                          ? Icons.verified
+                          : Icons.hourglass_empty,
+                      color: isFullyCompleted
+                          ? Colors.green
+                          : Colors.orange,
+                      size: 14.sp,
+                    ),
+                    SizedBox(width: 4.w),
+                    Text(
+                      isFullyCompleted
+                          ? AppLocalizations.of(context)!
+                          .translate('completed')
+                          : AppLocalizations.of(context)!
+                          .translate('not_completed'),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.bold,
+                        color: isFullyCompleted
+                            ? Colors.green
+                            : Colors.orange,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
+
           SizedBox(height: 12.h),
 
-          // شريط التقدم
           LinearProgressIndicator(
             value: progress,
             backgroundColor: Colors.grey[300],
-            color: _challengeCompleted ? Colors.green : AppColors.primaryColor,
+            color: isFullyCompleted
+                ? Colors.green
+                : AppColors.primaryColor,
             minHeight: 8.h,
           ),
+
           SizedBox(height: 8.h),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '$completedCount/$totalCount ${_isArabic ? 'مهارة مكتملة' : 'Skills Completed'}',
+                '$completedCount/$totalCount ${AppLocalizations.of(context)!.translate('skills_completed')}',
                 style: TextStyle(
                   fontSize: 14.sp,
                   color: Colors.grey,
                 ),
               ),
               if (_totalScore > 0)
-                Text(
-                  '${_totalScore}%',
-                  style: TextStyle(
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.bold,
-                    color: _getScoreColor(_totalScore),
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$_totalScore%',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.bold,
+                        color: _getScoreColor(_totalScore),
+                      ),
+                    ),
+
+                  ],
                 ),
             ],
           ),
-
-          // عرض البونص إذا كان هناك
-          if (_bonusPoints > 0)
-            Padding(
-              padding: EdgeInsets.only(top: 12.h),
-              child: Row(
-                children: [
-                  Icon(Icons.star, color: Colors.amber, size: 16.sp),
-                  SizedBox(width: 8.w),
-                  Text(
-                    '+$_bonusPoints ${_isArabic ? 'نقطة بونص' : 'Bonus Points'}',
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      color: Colors.amber,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
         ],
       ),
     );
   }
+
 
   Color _getScoreColor(int score) {
     if (score >= 80) return Colors.green;
@@ -341,23 +418,11 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
     return Colors.red;
   }
 
-  List<Color> _getSkillGradient(int? score) {
-    if (score == null) {
-      return [AppColors.primaryColor, AppColors.secondaryColor];
-    } else if (score >= 70) {
-      return [Colors.green, Colors.green.shade700];
-    } else if (score >= 50) {
-      return [Colors.orange, Colors.orange.shade700];
-    } else {
-      return [Colors.red, Colors.red.shade700];
-    }
-  }
-
   String _getSkillStatusText(int? score) {
-    if (score == null) return _isArabic ? 'ابدأ الكويز' : 'Start Quiz';
-    if (score >= 70) return _isArabic ? 'ممتاز' : 'Excellent';
-    if (score >= 50) return _isArabic ? 'جيد' : 'Good';
-    return _isArabic ? 'تحتاج تحسين' : 'Needs Improvement';
+    if (score == null) return AppLocalizations.of(context)!.translate('start_quiz');
+    if (score >= 70) return AppLocalizations.of(context)!.translate('excellent');
+    if (score >= 50) return AppLocalizations.of(context)!.translate('good');
+    return AppLocalizations.of(context)!.translate('needs_improvement');
   }
 
   Color _getSkillStatusColor(int? score) {
@@ -401,7 +466,6 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // وصف المجموعة
               Container(
                 padding: EdgeInsets.all(18.w),
                 decoration: BoxDecoration(
@@ -424,17 +488,13 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
                   ),
                 ),
               ),
-
               SizedBox(height: 24.h),
 
-              // تقدم التحدي
               _buildChallengeHeader(),
-
               SizedBox(height: 24.h),
 
-              // المهارات
               Text(
-                _isArabic ? "المهارات والتقنيات" : "Skills & Technologies",
+                AppLocalizations.of(context)!.translate('skills_technologies'),
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w600,
@@ -497,7 +557,6 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
                             ),
                           ),
 
-                          // عرض النتيجة إذا كانت موجودة
                           if (score != null)
                             Container(
                               padding: EdgeInsets.symmetric(
@@ -533,7 +592,7 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
                                 borderRadius: BorderRadius.circular(20),
                               ),
                               child: Text(
-                                _isArabic ? 'ابدأ' : 'Start',
+                                AppLocalizations.of(context)!.translate('start'),
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.bold,
@@ -550,7 +609,6 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
 
               SizedBox(height: 30.h),
 
-              // نصيحة لاستكمال التحدي
               if (!_challengeCompleted && (_skillsProgress?.isNotEmpty ?? false))
                 Container(
                   padding: EdgeInsets.all(16.w),
@@ -565,9 +623,7 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
                       SizedBox(width: 12.w),
                       Expanded(
                         child: Text(
-                          _isArabic
-                              ? 'احصل على 70% أو أكثر في كل مهارة لإكمال التحدي والفوز بنقاط البونص!'
-                              : 'Get 70% or more on each skill to complete the challenge and win bonus points!',
+                          AppLocalizations.of(context)!.translate('challenge_tip'),
                           style: TextStyle(
                             fontSize: 14.sp,
                             color: Colors.blue.shade800,

@@ -79,7 +79,6 @@ class _QuizScreenState extends State<QuizScreen> {
           _secondsRemaining--;
         });
       } else {
-        // انتهى الوقت
         timer.cancel();
         _handleTimeout();
       }
@@ -88,7 +87,6 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _handleTimeout() {
     if (!_isAnswered && current < questions.length) {
-      // إذا انتهى الوقت ولم يتم الإجابة، تحسب الإجابة خاطئة
       userAnswers[current] = false;
 
       if (current < questions.length - 1) {
@@ -258,7 +256,6 @@ class _QuizScreenState extends State<QuizScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // شريط التقدم والوقت
             Column(
               children: [
                 LinearProgressIndicator(

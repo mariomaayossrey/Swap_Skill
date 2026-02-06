@@ -15,11 +15,8 @@ class UserEntity {
   final List<String> connections;
   final String? deviceToken;
 
-  // حقول جديدة للتحديات والـ Bonus
-  final int bonusPoints; // إجمالي نقاط البونص
-  final int totalPoints; // إجمالي النقاط (بما في ذلك البونص)
-  final Map<String, dynamic>? challengeProgress; // تقدم التحديات
-  final List<String> completedChallenges; // التحديات المكتملة
+  final int bonusPoints;
+  final List<String> completedChallenges;
 
   const UserEntity({
     required this.id,
@@ -34,10 +31,8 @@ class UserEntity {
     required this.updatedAt,
     this.connections = const [],
     this.deviceToken,
-    this.bonusPoints = 0, // جديد: إجمالي نقاط البونص
-    this.totalPoints = 0, // جديد: إجمالي النقاط
-    this.challengeProgress, // جديد: تقدم التحديات
-    this.completedChallenges = const [], // جديد: التحديات المكتملة
+    this.bonusPoints = 0,
+    this.completedChallenges = const [],
   });
 
   factory UserEntity.fromDocument(DocumentSnapshot doc) {
@@ -49,100 +44,43 @@ class UserEntity {
   }
 
   factory UserEntity.fromMap(Map<String, dynamic> map) {
-    List<String>? skillsList;
-    List<String>? skillsWantToLearn;
-    List<String> connections = [];
-    Map<String, double>? skillScores;
-    Map<String, dynamic>? challengeProgress; // جديد
-    List<String> completedChallenges = []; // جديد
-
-    // Parse skillsList
-    if (map['skills'] != null) {
-      if (map['skills'] is String) {
-        skillsList = (map['skills'] as String)
-            .split(',')
-            .map((s) => s.trim())
-            .toList();
-      } else if (map['skills'] is List) {
-        skillsList = List<String>.from(map['skills']);
+    // Helper function to parse lists
+    List<String>? parseList(dynamic value) {
+      if (value == null) return null;
+      if (value is List) return List<String>.from(value);
+      if (value is String) {
+        return value.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
       }
-    }
-
-    // Parse skillsWantToLearn
-    if (map['skillsWantToLearn'] != null) {
-      if (map['skillsWantToLearn'] is String) {
-        skillsWantToLearn = (map['skillsWantToLearn'] as String)
-            .split(',')
-            .map((s) => s.trim())
-            .toList();
-      } else if (map['skillsWantToLearn'] is List) {
-        skillsWantToLearn = List<String>.from(map['skillsWantToLearn']);
-      }
+      return null;
     }
 
     // Parse skillScores
-    if (map['skillScores'] != null) {
-      if (map['skillScores'] is Map) {
-        skillScores = {};
-        map['skillScores'].forEach((key, value) {
-          if (key is String && (value is int || value is double)) {
-            skillScores![key] = value.toDouble();
-          }
-        });
-      }
-    }
-
-    // Parse challengeProgress
-    if (map['challengeProgress'] != null && map['challengeProgress'] is Map) {
-      challengeProgress = Map<String, dynamic>.from(map['challengeProgress']);
-    }
-
-    // Parse completedChallenges
-    if (map['completedChallenges'] != null) {
-      if (map['completedChallenges'] is List) {
-        completedChallenges = List<String>.from(map['completedChallenges']);
-      } else if (map['completedChallenges'] is String) {
-        completedChallenges = (map['completedChallenges'] as String)
-            .split(',')
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty)
-            .toList();
-      }
-    }
-
-    // Parse connections
-    if (map['connections'] != null) {
-      if (map['connections'] is List) {
-        connections = List<String>.from(map['connections']);
-      } else if (map['connections'] is String) {
-        connections = (map['connections'] as String)
-            .split(',')
-            .map((s) => s.trim())
-            .where((s) => s.isNotEmpty)
-            .toList();
-      }
+    Map<String, double>? skillScores;
+    if (map['skillScores'] != null && map['skillScores'] is Map) {
+      skillScores = {};
+      map['skillScores'].forEach((key, value) {
+        if (key is String) {
+          if (value is int) skillScores![key] = value.toDouble();
+          if (value is double) skillScores![key] = value;
+        }
+      });
     }
 
     return UserEntity(
-      id: map['id'] ?? '',
-      email: map['email'] ?? '',
-      name: map['username'] ?? map['name'],
-      bio: map['bio'],
-      skillsList: skillsList,
-      skillsWantToLearn: skillsWantToLearn,
+      id: map['id']?.toString() ?? '',
+      email: map['email']?.toString() ?? '',
+      name: map['username']?.toString() ?? map['name']?.toString(),
+      bio: map['bio']?.toString(),
+      skillsList: parseList(map['skills']),
+      skillsWantToLearn: parseList(map['skillsWantToLearn']),
       skillScores: skillScores,
-      profileImageBase64: map['profileImageBase64'],
-      createdAt:
-      (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      updatedAt:
-      (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      connections: connections,
-      deviceToken: map['deviceToken']?.toString() ??
-          map['device_token']?.toString(),
-      bonusPoints: (map['bonusPoints'] as int?) ?? 0, // جديد
-      totalPoints: (map['totalPoints'] as int?) ?? 0, // جديد
-      challengeProgress: challengeProgress, // جديد
-      completedChallenges: completedChallenges, // جديد
+      profileImageBase64: map['profileImageBase64']?.toString(),
+      createdAt: (map['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      updatedAt: (map['updatedAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      connections: parseList(map['connections']) ?? [],
+      deviceToken: map['deviceToken']?.toString() ?? map['device_token']?.toString(),
+      bonusPoints: (map['bonusPoints'] as int?) ?? 0,
+      completedChallenges: parseList(map['completedChallenges']) ?? [],
     );
   }
 
@@ -160,10 +98,8 @@ class UserEntity {
       'updatedAt': Timestamp.fromDate(updatedAt),
       'connections': connections,
       'device_token': deviceToken,
-      'bonusPoints': bonusPoints, // جديد
-      'totalPoints': totalPoints, // جديد
-      'challengeProgress': challengeProgress, // جديد
-      'completedChallenges': completedChallenges, // جديد
+      'bonusPoints': bonusPoints,
+      'completedChallenges': completedChallenges,
     };
   }
 
@@ -180,10 +116,8 @@ class UserEntity {
     DateTime? updatedAt,
     List<String>? connections,
     String? deviceToken,
-    int? bonusPoints, // جديد
-    int? totalPoints, // جديد
-    Map<String, dynamic>? challengeProgress, // جديد
-    List<String>? completedChallenges, // جديد
+    int? bonusPoints,
+    List<String>? completedChallenges,
   }) {
     return UserEntity(
       id: id ?? this.id,
@@ -198,53 +132,13 @@ class UserEntity {
       updatedAt: updatedAt ?? this.updatedAt,
       connections: connections ?? this.connections,
       deviceToken: deviceToken ?? this.deviceToken,
-      bonusPoints: bonusPoints ?? this.bonusPoints, // جديد
-      totalPoints: totalPoints ?? this.totalPoints, // جديد
-      challengeProgress: challengeProgress ?? this.challengeProgress, // جديد
-      completedChallenges: completedChallenges ?? this.completedChallenges, // جديد
+      bonusPoints: bonusPoints ?? this.bonusPoints,
+      completedChallenges: completedChallenges ?? this.completedChallenges,
     );
   }
 
-  // Helper methods for challenges
-  UserEntity addBonusPoints(int points) {
-    return copyWith(
-      bonusPoints: bonusPoints + points,
-      totalPoints: totalPoints + points,
-      updatedAt: DateTime.now(),
-    );
-  }
-
-  UserEntity updateChallengeProgress(String techGroupId, Map<String, dynamic> progress) {
-    final newProgress = Map<String, dynamic>.from(challengeProgress ?? {});
-    newProgress[techGroupId] = progress;
-
-    final isCompleted = progress['isCompleted'] == true;
-    final completedList = List<String>.from(completedChallenges);
-
-    if (isCompleted && !completedList.contains(techGroupId)) {
-      completedList.add(techGroupId);
-    }
-
-    return copyWith(
-      challengeProgress: newProgress,
-      completedChallenges: completedList,
-      updatedAt: DateTime.now(),
-    );
-  }
-
-  bool hasCompletedChallenge(String techGroupId) {
-    return completedChallenges.contains(techGroupId);
-  }
-
-  Map<String, dynamic>? getChallengeProgress(String techGroupId) {
-    if (challengeProgress == null) return null;
-    return challengeProgress![techGroupId];
-  }
-
-  // Helper methods for connections
-  bool isConnectedWith(String userId) {
-    return connections.contains(userId);
-  }
+  // Helper methods
+  bool isConnectedWith(String userId) => connections.contains(userId);
 
   UserEntity addConnection(String userId) {
     if (connections.contains(userId)) return this;
@@ -262,62 +156,32 @@ class UserEntity {
     );
   }
 
-  factory UserEntity.defaultEntity({
-    required String id,
-    String? email,
-    String? username,
-  }) {
-    return UserEntity(
-      id: id,
-      email: email ?? 'Unknown',
-      name: username ?? 'User',
-      bio: null,
-      skillsList: const [],
-      skillsWantToLearn: const [],
-      profileImageBase64: null,
-      createdAt: DateTime.now(),
+  UserEntity addBonusPoints(int points) {
+    return copyWith(
+      bonusPoints: bonusPoints + points,
       updatedAt: DateTime.now(),
-      bonusPoints: 0,
-      totalPoints: 0,
-      challengeProgress: {},
-      completedChallenges: [],
     );
   }
 
+  bool hasCompletedChallenge(String challengeId) {
+    return completedChallenges.contains(challengeId);
+  }
+
+  // Getters
   int get connectionCount => connections.length;
   bool get hasConnections => connections.isNotEmpty;
   int get skillsHaveCount => skillsList?.length ?? 0;
   int get skillsWantCount => skillsWantToLearn?.length ?? 0;
-  bool get hasProfileImage => (profileImageBase64 != null && profileImageBase64!.isNotEmpty);
-
-  // جديد: إحصائيات التحديات
+  bool get hasProfileImage => profileImageBase64 != null && profileImageBase64!.isNotEmpty;
   int get completedChallengesCount => completedChallenges.length;
-  double get averageChallengeScore {
-    if (challengeProgress == null || challengeProgress!.isEmpty) return 0.0;
-
-    double total = 0;
-    int count = 0;
-
-    challengeProgress!.forEach((key, value) {
-      if (value is Map && value['totalScore'] != null) {
-        total += (value['totalScore'] as num).toDouble();
-        count++;
-      }
-    });
-
-    return count > 0 ? total / count : 0.0;
-  }
 
   @override
   String toString() {
-    return 'UserEntity(id: $id, name: $name, email: $email, bonusPoints: $bonusPoints, completedChallenges: $completedChallengesCount)';
+    return 'UserEntity(id: $id, name: $name, bonusPoints: $bonusPoints)';
   }
 
   @override
-  bool operator ==(Object other) {
-    if (identical(this, other)) return true;
-    return other is UserEntity && other.id == id;
-  }
+  bool operator ==(Object other) => identical(this, other) || other is UserEntity && other.id == id;
 
   @override
   int get hashCode => id.hashCode;

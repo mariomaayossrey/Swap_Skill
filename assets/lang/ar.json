@@ -498,5 +498,32 @@
         "tutorial_get_started": "ابدأ الآن",
         "tutorial_completed": "تم إكمال الشرح! أنت مستعد للاستكشاف.",
         "tutorial_skipped": "لقد تخطيت الشرح التوضيحي",
-        "tutorial_show_again": "عرض مرة أخرى"
+        "tutorial_show_again": "عرض مرة أخرى",
+
+
+        "challenge_progress": "تقدم التحدي",
+        "skills_technologies": "المهارات والتقنيات",
+        "skills_completed": "مهارة مكتملة",
+        "start_quiz": "ابدأ الكويز",
+        "excellent": "ممتاز",
+        "good": "جيد",
+        "needs_improvement": "تحتاج تحسين",
+        "start": "ابدأ",
+        "challenge_tip": "احصل على 70% أو أكثر في كل مهارة لإكمال التحدي والفوز بنقاط البونص!",
+        "challenge_points": "نقاط التحدي",
+        "points": "نقطة",
+        "your_score": "نتيجتك",
+        "points_added_to_profile": "تمت إضافة هذه النقاط إلى بروفايلك!",
+        "failed_to_load_questions": "فشل تحميل الأسئلة",
+
+
+        "challenge_completed": "اكتمل التحدي!",
+        "congrats_challenge_complete": "مبروك! لقد أكملت التحدي بنجاح.",
+        "bonus_points": "نقطة بونص",
+        "completed": "مكتمل",
+        "not_completed": "غير مكتمل",
+        "challenge_score": "نتيجة التحدي",
+        "challenges": "التحديات"
+
+
 }
