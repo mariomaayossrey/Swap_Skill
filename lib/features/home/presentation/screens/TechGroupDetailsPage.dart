@@ -290,7 +290,6 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
 
     final completedCount = _skillsProgress?.length ?? 0;
     final totalCount = widget.techGroup.skills.length;
-
     final bool isFullyCompleted = completedCount == totalCount;
     final double progress = totalCount == 0 ? 0 : completedCount / totalCount;
 
@@ -305,63 +304,81 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          // Use Column for better layout on small screens
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                AppLocalizations.of(context)!
-                    .translate('challenge_progress'),
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.bold,
-                  color: widget.isDarkMode ? Colors.white : Colors.black,
-                ),
-              ),
-
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12.w,
-                  vertical: 4.h,
-                ),
-                decoration: BoxDecoration(
-                  color: isFullyCompleted
-                      ? Colors.green.withOpacity(0.1)
-                      : Colors.orange.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color:
-                    isFullyCompleted ? Colors.green : Colors.orange,
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      isFullyCompleted
-                          ? Icons.verified
-                          : Icons.hourglass_empty,
-                      color: isFullyCompleted
-                          ? Colors.green
-                          : Colors.orange,
-                      size: 14.sp,
-                    ),
-                    SizedBox(width: 4.w),
-                    Text(
-                      isFullyCompleted
-                          ? AppLocalizations.of(context)!
-                          .translate('completed')
-                          : AppLocalizations.of(context)!
-                          .translate('not_completed'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(
+                      AppLocalizations.of(context)!
+                          .translate('challenge_progress'),
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 16.sp, // Reduced font size
                         fontWeight: FontWeight.bold,
+                        color: widget.isDarkMode ? Colors.white : Colors.black,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+
+                  SizedBox(width: 8.w), // Add spacing
+
+                  Flexible(
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w, // Reduced padding
+                        vertical: 4.h,
+                      ),
+                      decoration: BoxDecoration(
                         color: isFullyCompleted
-                            ? Colors.green
-                            : Colors.orange,
+                            ? Colors.green.withOpacity(0.1)
+                            : Colors.orange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isFullyCompleted ? Colors.green : Colors.orange,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            isFullyCompleted
+                                ? Icons.verified
+                                : Icons.hourglass_empty,
+                            color: isFullyCompleted
+                                ? Colors.green
+                                : Colors.orange,
+                            size: 12.sp, // Reduced icon size
+                          ),
+                          SizedBox(width: 4.w),
+                          Flexible(
+                            child: Text(
+                              isFullyCompleted
+                                  ? AppLocalizations.of(context)!
+                                  .translate('completed')
+                                  : AppLocalizations.of(context)!
+                                  .translate('not_completed'),
+                              style: TextStyle(
+                                fontSize: 10.sp, // Reduced font size
+                                fontWeight: FontWeight.bold,
+                                color: isFullyCompleted
+                                    ? Colors.green
+                                    : Colors.orange,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -382,27 +399,34 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                '$completedCount/$totalCount ${AppLocalizations.of(context)!.translate('skills_completed')}',
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  color: Colors.grey,
+              Flexible(
+                child: Text(
+                  '$completedCount/$totalCount ${AppLocalizations.of(context)!.translate('skills_completed')}',
+                  style: TextStyle(
+                    fontSize: 12.sp, // Reduced font size
+                    color: Colors.grey,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               if (_totalScore > 0)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '$_totalScore%',
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.bold,
-                        color: _getScoreColor(_totalScore),
+                Flexible(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '$_totalScore%',
+                        style: TextStyle(
+                          fontSize: 14.sp, // Reduced font size
+                          fontWeight: FontWeight.bold,
+                          color: _getScoreColor(_totalScore),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-
-                  ],
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -540,27 +564,36 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
                                 Text(
                                   skill,
                                   style: TextStyle(
-                                    fontSize: 18.sp,
+                                    fontSize: 16.sp, // Reduced font size
                                     fontWeight: FontWeight.w600,
                                     color: widget.isDarkMode ? Colors.white : Colors.black,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 SizedBox(height: 4.h),
                                 Text(
                                   _getSkillStatusText(score),
                                   style: TextStyle(
-                                    fontSize: 14.sp,
+                                    fontSize: 12.sp, // Reduced font size
                                     color: _getSkillStatusColor(score),
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
                             ),
                           ),
 
+                          SizedBox(width: 8.w), // Add spacing between text and button
+
                           if (score != null)
                             Container(
+                              constraints: BoxConstraints(
+                                minWidth: 60.w, // Minimum width for consistency
+                              ),
                               padding: EdgeInsets.symmetric(
-                                horizontal: 12.w,
+                                horizontal: 8.w, // Reduced padding
                                 vertical: 6.h,
                               ),
                               decoration: BoxDecoration(
@@ -573,16 +606,20 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
                               child: Text(
                                 '$score%',
                                 style: TextStyle(
-                                  fontSize: 16.sp,
+                                  fontSize: 14.sp, // Reduced font size
                                   fontWeight: FontWeight.bold,
                                   color: _getSkillStatusColor(score),
                                 ),
+                                textAlign: TextAlign.center,
                               ),
                             )
                           else
                             Container(
+                              constraints: BoxConstraints(
+                                minWidth: 70.w, // Minimum width for consistency
+                              ),
                               padding: EdgeInsets.symmetric(
-                                horizontal: 16.w,
+                                horizontal: 12.w, // Reduced padding
                                 vertical: 8.h,
                               ),
                               decoration: BoxDecoration(
@@ -594,10 +631,11 @@ class _TechGroupDetailsPageState extends State<TechGroupDetailsPage> {
                               child: Text(
                                 AppLocalizations.of(context)!.translate('start'),
                                 style: TextStyle(
-                                  fontSize: 14.sp,
+                                  fontSize: 12.sp, // Reduced font size
                                   fontWeight: FontWeight.bold,
                                   color: Colors.white,
                                 ),
+                                textAlign: TextAlign.center,
                               ),
                             ),
                         ],

@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:awesome_dialog/awesome_dialog.dart';
@@ -38,12 +37,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _scrollController = ScrollController();
   AwesomeDialog? _currentDialog;
 
-  // Image picker
   final ImagePicker _imagePicker = ImagePicker();
   XFile? _selectedImage;
   String? _profileImageBase64;
 
-  // Skills management
   final TextEditingController _skillHaveController = TextEditingController();
   final TextEditingController _skillWantController = TextEditingController();
   late List<String> _selectedSkillsHave = [];
@@ -60,9 +57,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   List<String> _selectedSkillsHaveIds = [];
   List<String> _selectedSkillsWantIds = [];
 
-
-
-  // Animation and UI state
   bool _isImageLoading = false;
   bool _isSubmitting = false;
   final _skillHaveFocusNode = FocusNode();
@@ -70,8 +64,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _showSkillHaveSuggestions = false;
   bool _showSkillWantSuggestions = false;
 
-  // Track which skill input is currently active
-  String _activeSkillInput = 'have'; // 'have' or 'want'
+  String _activeSkillInput = 'have';
 
   @override
   void initState() {
@@ -98,22 +91,26 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     int convertedCount = 0;
 
     widget.user.skillScores!.forEach((skillName, score) {
-      // البحث عن الـ ID المقابل في allSkills
-      final matchingSkill = allSkills.firstWhere(
-            (skill) => skill.name.toLowerCase() == skillName.toLowerCase(),
-        orElse: () => Skill(id: '', name: skillName),
-      );
+      try {
+        // استخدام firstWhereOrNull أو التحقق بدلاً من firstWhere
+        final matchingSkill = allSkills.firstWhere(
+              (skill) => skill.name.toLowerCase() == skillName.toLowerCase(),
+        );
 
-      if (matchingSkill.id.isNotEmpty) {
-        _quizResults[matchingSkill.id] = score;
-        convertedCount++;
-        print('   ✅ Converted: $skillName → ID: ${matchingSkill.id}, Score: ${score}%');
-      } else {
-        print('   ❌ Could not find ID for: $skillName');
+        if (matchingSkill.id.isNotEmpty) {
+          _quizResults[matchingSkill.id] = score;
+          convertedCount++;
+          print(
+              '   ✅ Converted: $skillName → ID: ${matchingSkill.id}, Score: ${score}%');
+        }
+      } catch (e) {
+        // إذا لم نجد المهارة في القائمة
+        print('   ⚠️ Could not find skill in list: $skillName');
       }
     });
 
-    print('✅ Successfully converted $convertedCount/${widget.user.skillScores!.length} skill scores');
+    print(
+        '✅ Successfully converted $convertedCount/${widget.user.skillScores!.length} skill scores');
   }
 
   void _setupListeners() {
@@ -123,9 +120,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _activeSkillInput = 'have';
           _showSkillHaveSuggestions = true;
           _showSkillWantSuggestions = false;
-          _filteredSkillsHave = _availableSkills; // نعرض كل الـ skills
+          _filteredSkillsHave = _availableSkills;
         });
-      } else if (!_skillHaveFocusNode.hasFocus && _skillHaveController.text.isEmpty) {
+      } else if (!_skillHaveFocusNode.hasFocus &&
+          _skillHaveController.text.isEmpty) {
         setState(() => _showSkillHaveSuggestions = false);
       }
     });
@@ -136,9 +134,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           _activeSkillInput = 'want';
           _showSkillWantSuggestions = true;
           _showSkillHaveSuggestions = false;
-          _filteredSkillsWant = _availableSkills; // نعرض كل الـ skills
+          _filteredSkillsWant = _availableSkills;
         });
-      } else if (!_skillWantFocusNode.hasFocus && _skillWantController.text.isEmpty) {
+      } else if (!_skillWantFocusNode.hasFocus &&
+          _skillWantController.text.isEmpty) {
         setState(() => _showSkillWantSuggestions = false);
       }
     });
@@ -154,7 +153,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       } else if (_skillHaveFocusNode.hasFocus) {
         setState(() {
           _showSkillHaveSuggestions = true;
-          _filteredSkillsHave = _availableSkills; // إذا الحقل فاضي نعرض كل الـ skills
+          _filteredSkillsHave = _availableSkills;
         });
       }
     });
@@ -170,7 +169,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       } else if (_skillWantFocusNode.hasFocus) {
         setState(() {
           _showSkillWantSuggestions = true;
-          _filteredSkillsWant = _availableSkills; // إذا الحقل فاضي نعرض كل الـ skills
+          _filteredSkillsWant = _availableSkills;
         });
       }
     });
@@ -183,7 +182,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       print('✅ Loaded ${allSkills.length} skills from API');
 
-      // ⭐ بعد تحميل الـ skills، قم بتحويل النتائج
       _convertUserSkillScoresToQuizResults();
 
       setState(() {
@@ -194,9 +192,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     } catch (e) {
       print('❌ Error loading skills: $e');
 
-      // Fallback data
       setState(() {
-        _availableSkills = ['Flutter', 'Dart', 'Java', 'Spring Boot', 'API', 'UI/UX', 'Database', 'Mobile Development'];
+        _availableSkills = [
+          'Flutter',
+          'Dart',
+          'Java',
+          'Spring Boot',
+          'API',
+          'UI/UX',
+          'Database',
+          'Mobile Development'
+        ];
         _filteredSkillsHave = List.from(_availableSkills);
         _filteredSkillsWant = List.from(_availableSkills);
       });
@@ -205,33 +211,37 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _loadSkillIdsForExistingSkills() async {
     try {
-      // للمهارات الحالية (I Have)
       _selectedSkillsHaveIds.clear();
       for (var skillName in _selectedSkillsHave) {
-        final skill = allSkills.firstWhere(
-              (s) => s.name.toLowerCase() == skillName.toLowerCase(),
-          orElse: () => Skill(id: '', name: skillName),
-        );
-        if (skill.id.isNotEmpty) {
-          _selectedSkillsHaveIds.add(skill.id);
-          print('✅ Found ID for have skill: $skillName -> ${skill.id}');
-        } else {
-          print('⚠️ No ID found for have skill: $skillName');
+        try {
+          final skill = allSkills.firstWhere(
+                (s) => s.name.toLowerCase() == skillName.toLowerCase(),
+          );
+          if (skill.id.isNotEmpty) {
+            _selectedSkillsHaveIds.add(skill.id);
+            print('✅ Found ID for have skill: $skillName -> ${skill.id}');
+          } else {
+            print('⚠️ No ID found for have skill: $skillName');
+          }
+        } catch (e) {
+          print('⚠️ Skill not found in list: $skillName');
         }
       }
 
-      // للمهارات المطلوبة (I Want)
       _selectedSkillsWantIds.clear();
       for (var skillName in _selectedSkillsWant) {
-        final skill = allSkills.firstWhere(
-              (s) => s.name.toLowerCase() == skillName.toLowerCase(),
-          orElse: () => Skill(id: '', name: skillName),
-        );
-        if (skill.id.isNotEmpty) {
-          _selectedSkillsWantIds.add(skill.id);
-          print('✅ Found ID for want skill: $skillName -> ${skill.id}');
-        } else {
-          print('⚠️ No ID found for want skill: $skillName');
+        try {
+          final skill = allSkills.firstWhere(
+                (s) => s.name.toLowerCase() == skillName.toLowerCase(),
+          );
+          if (skill.id.isNotEmpty) {
+            _selectedSkillsWantIds.add(skill.id);
+            print('✅ Found ID for want skill: $skillName -> ${skill.id}');
+          } else {
+            print('⚠️ No ID found for want skill: $skillName');
+          }
+        } catch (e) {
+          print('⚠️ Skill not found in list: $skillName');
         }
       }
     } catch (e) {
@@ -252,21 +262,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         ? List.from(widget.user.skillsWantToLearn!)
         : [];
 
-    print('📝 Initialized with ${_selectedSkillsHave.length} have skills and ${_selectedSkillsWant.length} want skills');
+    print(
+        '📝 Initialized with ${_selectedSkillsHave.length} have skills and ${_selectedSkillsWant.length} want skills');
   }
-
 
   void _filterSkills(String query, String type) {
     setState(() {
       if (query.isEmpty) {
-        // إذا البحث فاضي نعرض كل الـ skills
         if (type == 'have') {
           _filteredSkillsHave = List.from(_availableSkills);
         } else {
           _filteredSkillsWant = List.from(_availableSkills);
         }
       } else {
-        // إذا فيه كلمة بحث نعمل filter
         final filtered = _availableSkills
             .where((skill) => skill.toLowerCase().contains(query.toLowerCase()))
             .toList();
@@ -282,11 +290,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   void _addSkill(String skill, List<String> targetList, String type) {
     try {
-      final Skill? skillObj = allSkills.firstWhere(
+      final skillObj = allSkills.firstWhere(
             (s) => s.name.toLowerCase() == skill.toLowerCase(),
       );
 
-      if (skillObj == null || skillObj.id.isEmpty) {
+      if (skillObj.id.isEmpty) {
         _showErrorDialog(
           'Invalid Skill',
           'Could not find skill ID for "$skill". Please select from suggestions.',
@@ -296,8 +304,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       print('➕ Adding skill: $skill');
       print('🆔 Skill ID: ${skillObj.id}');
-      print('🆔 Skill ID length: ${skillObj.id.length}');
-      print('🆔 Skill ID valid: ${skillObj.id.isNotEmpty && skillObj.id.length >= 3}');
 
       if (targetList.contains(skill)) {
         _showSuccessFeedback(
@@ -313,10 +319,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
         if (type == 'have') {
           _selectedSkillsHaveIds.add(skillObj.id);
-          print('📝 Added to have list. Total: ${_selectedSkillsHave.length} skills, ${_selectedSkillsHaveIds.length} IDs');
+          print(
+              '📝 Added to have list. Total: ${_selectedSkillsHave.length} skills, ${_selectedSkillsHaveIds.length} IDs');
         } else {
           _selectedSkillsWantIds.add(skillObj.id);
-          print('📝 Added to want list. Total: ${_selectedSkillsWant.length} skills, ${_selectedSkillsWantIds.length} IDs');
+          print(
+              '📝 Added to want list. Total: ${_selectedSkillsWant.length} skills, ${_selectedSkillsWantIds.length} IDs');
         }
 
         if (type == 'have') {
@@ -333,7 +341,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Icons.check_circle,
         type == 'have' ? AppColors.primaryColor : AppColors.accentColor,
       );
-
     } catch (e) {
       print('❌ Error adding skill: $e');
       _showErrorDialog(
@@ -344,10 +351,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _removeSkill(String skill, List<String> targetList, String type) {
-    final skillObj = allSkills.firstWhere((s) => s.name == skill);
-    if (skillObj != null) {
-      if (type == 'have') _selectedSkillsHaveIds.remove(skillObj.id);
-      else _selectedSkillsWantIds.remove(skillObj.id);
+    try {
+      final skillObj = allSkills.firstWhere((s) => s.name == skill);
+      if (type == 'have') {
+        _selectedSkillsHaveIds.remove(skillObj.id);
+      } else {
+        _selectedSkillsWantIds.remove(skillObj.id);
+      }
+    } catch (e) {
+      print('⚠️ Could not find skill to remove ID: $skill');
     }
 
     setState(() {
@@ -355,15 +367,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
 
     _showSuccessFeedback(
-      AppLocalizations.of(context)!.translate('skill_removed') ,
+      AppLocalizations.of(context)!.translate('skill_removed'),
       Icons.remove_circle_outline,
-      type == 'have' ? AppColors.primaryColor.withOpacity(0.8) : AppColors.accentColor.withOpacity(0.8),
+      type == 'have'
+          ? AppColors.primaryColor.withOpacity(0.8)
+          : AppColors.accentColor.withOpacity(0.8),
     );
   }
-
-
-
-
 
   Future<String?> _convertImageToBase64(String imagePath) async {
     try {
@@ -387,7 +397,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           : await Permission.photos.request();
 
       if (!status.isGranted) {
-        _showPermissionDeniedDialog(source == ImageSource.camera ? 'Camera' : 'Gallery');
+        _showPermissionDeniedDialog(
+            source == ImageSource.camera ? 'Camera' : 'Gallery');
         return;
       }
 
@@ -405,7 +416,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           compressQuality: 85,
           uiSettings: [
             AndroidUiSettings(
-              toolbarTitle: AppLocalizations.of(context)!.translate('crop_image') ?? 'Crop Image',
+              toolbarTitle: AppLocalizations.of(context)!
+                  .translate('crop_image') ??
+                  'Crop Image',
               toolbarColor: AppColors.primaryColor,
               toolbarWidgetColor: Colors.white,
               initAspectRatio: CropAspectRatioPreset.original,
@@ -414,7 +427,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               hideBottomControls: false,
             ),
             IOSUiSettings(
-              title: AppLocalizations.of(context)!.translate('crop_image') ?? 'Crop Image',
+              title: AppLocalizations.of(context)!
+                  .translate('crop_image') ??
+                  'Crop Image',
               aspectRatioLockEnabled: false,
               resetButtonHidden: false,
               rotateButtonsHidden: false,
@@ -429,7 +444,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           });
 
           _showSuccessFeedback(
-            AppLocalizations.of(context)!.translate('image_cropped') ?? 'Image cropped successfully',
+            AppLocalizations.of(context)!
+                .translate('image_cropped') ??
+                'Image cropped successfully',
             Icons.crop,
             AppColors.primaryColor,
           );
@@ -455,7 +472,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
 
       _showErrorDialog(
-        AppLocalizations.of(context)!.translate('failed_to_pick_image') ?? 'Failed to pick image',
+        AppLocalizations.of(context)!
+            .translate('failed_to_pick_image') ??
+            'Failed to pick image',
         e.toString(),
       );
     } finally {
@@ -470,7 +489,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     showDialog(
       context: context,
       builder: (context) {
-        final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
+        final themeProvider =
+        Provider.of<AppThemeProvider>(context, listen: false);
         final isDarkMode = themeProvider.isDarkMode;
 
         return Dialog(
@@ -486,7 +506,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Header
                 Container(
                   padding: EdgeInsets.all(16.w),
                   decoration: BoxDecoration(
@@ -500,23 +519,25 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        AppLocalizations.of(context)!.translate('profile_picture') ?? 'Profile Picture',
+                        AppLocalizations.of(context)!
+                            .translate('profile_picture') ??
+                            'Profile Picture',
                         style: TextStyle(
                           fontSize: 18.sp,
                           fontWeight: FontWeight.bold,
-                          color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                          color:
+                          isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                           fontFamily: 'Tajawal',
                         ),
                       ),
                       IconButton(
-                        icon: Icon(Icons.close, color: AppColors.primaryColor),
+                        icon:
+                        Icon(Icons.close, color: AppColors.primaryColor),
                         onPressed: () => Navigator.pop(context),
                       ),
                     ],
                   ),
                 ),
-
-                // Zoomable Image
                 Expanded(
                   child: PhotoView(
                     imageProvider: imageProvider,
@@ -524,7 +545,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     maxScale: PhotoViewComputedScale.covered * 3,
                     initialScale: PhotoViewComputedScale.contained,
                     backgroundDecoration: BoxDecoration(
-                      color: isDarkMode ? AppColors.darkBackground : Colors.white,
+                      color:
+                      isDarkMode ? AppColors.darkBackground : Colors.white,
                     ),
                     loadingBuilder: (context, event) => Center(
                       child: CircularProgressIndicator(
@@ -533,8 +555,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                   ),
                 ),
-
-                // Instructions
                 Container(
                   padding: EdgeInsets.all(12.w),
                   decoration: BoxDecoration(
@@ -554,10 +574,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                       SizedBox(width: 8.w),
                       Text(
-                        AppLocalizations.of(context)!.translate('pinch_to_zoom') ?? 'Pinch to zoom',
+                        AppLocalizations.of(context)!
+                            .translate('pinch_to_zoom') ??
+                            'Pinch to zoom',
                         style: TextStyle(
                           fontSize: 14.sp,
-                          color: isDarkMode ? AppColors.darkGrey : AppColors.grey,
+                          color:
+                          isDarkMode ? AppColors.darkGrey : AppColors.grey,
                           fontFamily: 'Tajawal',
                         ),
                       ),
@@ -573,25 +596,66 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _showPermissionDeniedDialog(String permission) {
-    _showAwesomeDialog(
-      type: DialogType.warning,
-      title: AppLocalizations.of(context)!.translate('permission_required'),
-      desc: AppLocalizations.of(context)!.translate('${permission.toLowerCase()}_permission_denied_desc')  ,
-      okText: AppLocalizations.of(context)!.translate('open_settings') ,
-      onOk: openAppSettings,
-      cancelText: AppLocalizations.of(context)!.translate('cancel') ,
-      okColor: AppColors.primaryColor,
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.perm_camera_mic, color: Colors.blue),
+            SizedBox(width: 8),
+            Text('Permission Required'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('To use your $permission, we need your permission.'),
+            const SizedBox(height: 8),
+            const Text('This helps you:'),
+            const SizedBox(height: 4),
+            const Row(
+              children: [
+                Icon(Icons.check_circle, size: 16, color: Colors.green),
+                SizedBox(width: 4),
+                Text('Take profile pictures'),
+              ],
+            ),
+            const Row(
+              children: [
+                Icon(Icons.check_circle, size: 16, color: Colors.green),
+                SizedBox(width: 4),
+                Text('Choose photos from gallery'),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Not Now'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              openAppSettings();
+            },
+            child: const Text('Open Settings'),
+          ),
+        ],
+      ),
     );
   }
 
   void _showImagePickerDialog() {
     _showAwesomeDialog(
       type: DialogType.info,
-      title: AppLocalizations.of(context)!.translate('update_profile_picture') ,
-      desc: AppLocalizations.of(context)!.translate('choose_update_method') ,
-      okText: AppLocalizations.of(context)!.translate('camera') ,
+      title: AppLocalizations.of(context)!.translate('update_profile_picture'),
+      desc:
+      AppLocalizations.of(context)!.translate('choose_update_method'),
+      okText: AppLocalizations.of(context)!.translate('camera'),
       onOk: () => _pickImage(ImageSource.camera),
-      cancelText: AppLocalizations.of(context)!.translate('gallery') ,
+      cancelText: AppLocalizations.of(context)!.translate('gallery'),
       onCancel: () => _pickImage(ImageSource.gallery),
       okColor: AppColors.primaryColor,
     );
@@ -602,90 +666,156 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       type: DialogType.error,
       title: title,
       desc: message,
-      okText: AppLocalizations.of(context)!.translate('try_again') ,
+      okText: AppLocalizations.of(context)!.translate('try_again'),
       okColor: Colors.red,
     );
   }
 
   void _showUnsavedChangesDialog() {
-    _showAwesomeDialog(
-      type: DialogType.warning,
-      title: AppLocalizations.of(context)!.translate('unsaved_changes') ,
-      desc: AppLocalizations.of(context)!.translate('unsaved_changes_desc') ,
-      okText: AppLocalizations.of(context)!.translate('discard') ,
-      onOk: () => Navigator.pop(context),
-      cancelText: AppLocalizations.of(context)!.translate('continue_editing') ?? 'Continue Editing',
-      okColor: AppColors.accentColor,
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.amber),
+            SizedBox(width: 8),
+            Text('Wait! You have unsaved changes'),
+          ],
+        ),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('You\'ve made changes that haven\'t been saved yet.'),
+            SizedBox(height: 8),
+            Text('Would you like to save your progress or leave without saving?'),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Keep Editing',
+                style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.grey[300],
+              foregroundColor: Colors.grey[800],
+            ),
+            child: const Text('Leave Anyway'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _showConfirmUpdateDialog();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryColor,
+            ),
+            child: const Text('Save & Exit'),
+          ),
+        ],
+      ),
     );
   }
 
   void _showConfirmUpdateDialog() {
-    final List<String> skillsToVerify = [];
-    // التحقق من مهارات Have فقط
+    final skillsNeedingQuiz = <String>[];
     for (int i = 0; i < _selectedSkillsHave.length; i++) {
       if (i < _selectedSkillsHaveIds.length) {
         final skillId = _selectedSkillsHaveIds[i];
-        if (!_quizResults.containsKey(skillId) || _quizResults[skillId]! < 50.0) {
-          skillsToVerify.add('${_selectedSkillsHave[i]}');
+        if (!_quizResults.containsKey(skillId) ||
+            _quizResults[skillId]! < 50.0) {
+          skillsNeedingQuiz.add('${_selectedSkillsHave[i]}');
         }
       }
     }
 
-    // إذا كانت هناك مهارات تحتاج للتحقق
-    if (skillsToVerify.isNotEmpty) {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('Complete Quizzes Required'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('You must pass the quiz (≥50%) for these skills:'),
-                SizedBox(height: 12),
-                ...skillsToVerify.take(5).map((skill) =>
-                    Text('• $skill', style: TextStyle(color: Colors.red))
-                ).toList(),
-                if (skillsToVerify.length > 5)
-                  Text('... and ${skillsToVerify.length - 5} more'),
-                SizedBox(height: 12),
-                Text('Note: "Skills I Want to Learn" don\'t require a quiz.'),
-                SizedBox(height: 8),
-                Text('Do you want to remove these skills and save the rest?'),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _saveOnlyPassedSkills();
-              },
-              child: Text('Remove & Save'),
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-            ),
-          ],
-        ),
-      );
-      return;
+    String? message;
+    if (skillsNeedingQuiz.isNotEmpty) {
+      final skillList = skillsNeedingQuiz
+          .take(3)
+          .map((skill) => '• $skill')
+          .join('\n');
+      final extraCount = skillsNeedingQuiz.length > 3
+          ? '\n... and ${skillsNeedingQuiz.length - 3} more'
+          : '';
+
+      message = 'To showcase these skills, you\'ll need to pass their quizzes (≥50%):\n\n'
+          '$skillList$extraCount\n\n'
+          '💡 Tips:\n'
+          '1. You can take quizzes later\n'
+          '2. "Skills I Want to Learn" don\'t require quizzes\n'
+          '3. You can still save and update your profile';
+    } else {
+      message = 'Ready to update your profile? All skills look good! 🎉\n\n'
+          'Remember: "Skills I Want to Learn" don\'t require quizzes.';
     }
 
-    // إذا اجتاز جميع الكويزات
-    _showAwesomeDialog(
-      type: DialogType.question,
-      title: 'Update Profile',
-      desc: 'Are you sure you want to update your profile?\n\nNote: "Skills I Want to Learn" don\'t require a quiz.',
-      okText: 'Yes, Update',
-      onOk: _saveSkillsToServer,
-      cancelText: 'Review',
-      okColor: AppColors.primaryColor,
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: skillsNeedingQuiz.isNotEmpty
+            ? const Row(
+          children: [
+            Icon(Icons.quiz_outlined, color: Colors.amber),
+            SizedBox(width: 8),
+            Text('Complete Your Skills Profile'),
+          ],
+        )
+            : const Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green),
+            SizedBox(width: 8),
+            Text('Ready to Update!'),
+          ],
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text("message"),
+              const SizedBox(height: 16),
+              if (skillsNeedingQuiz.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.amber.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                  ),
+                  child: const Text(
+                    'You can always take quizzes later from your profile.',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Review Profile'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(context);
+              _saveSkillsToServer();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: skillsNeedingQuiz.isEmpty
+                  ? Colors.green
+                  : AppColors.primaryColor,
+            ),
+            child: Text(skillsNeedingQuiz.isEmpty
+                ? 'Update Profile 🎉'
+                : 'Save & Update Anyway'),
+          ),
+        ],
+      ),
     );
   }
-
 
   void _showAwesomeDialog({
     required DialogType type,
@@ -756,7 +886,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       } catch (e) {
         setState(() => _isSubmitting = false);
         _showErrorDialog(
-          AppLocalizations.of(context)!.translate('update_failed') ?? 'Update Failed',
+          AppLocalizations.of(context)!.translate('update_failed') ??
+              'Update Failed',
           e.toString(),
         );
       }
@@ -774,8 +905,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _hasChanges() {
     return _usernameController.text != widget.user.name ||
         _bioController.text != widget.user.bio ||
-        _selectedSkillsHave.join(',') != (widget.user.skillsList?.join(',') ?? '') ||
-        _selectedSkillsWant.join(',') != (widget.user.skillsWantToLearn?.join(',') ?? '') ||
+        _selectedSkillsHave.join(',') !=
+            (widget.user.skillsList?.join(',') ?? '') ||
+        _selectedSkillsWant.join(',') !=
+            (widget.user.skillsWantToLearn?.join(',') ?? '') ||
         _selectedImage != null ||
         _profileImageBase64 != widget.user.profileImageBase64;
   }
@@ -783,7 +916,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   ImageProvider? _buildProfileImageProvider() {
     if (_selectedImage != null) {
       return FileImage(File(_selectedImage!.path));
-    } else if (_profileImageBase64 != null && _profileImageBase64!.isNotEmpty) {
+    } else if (_profileImageBase64 != null &&
+        _profileImageBase64!.isNotEmpty) {
       try {
         final bytes = base64Decode(_profileImageBase64!);
         return MemoryImage(bytes);
@@ -808,12 +942,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDarkMode
-              ? [AppColors.darkPrimaryColor.withOpacity(0.3), AppColors.darkAccentColor.withOpacity(0.2)]
-              : [AppColors.primaryColor.withOpacity(0.2), AppColors.secondaryColor.withOpacity(0.1)],
+              ? [
+            AppColors.darkPrimaryColor.withOpacity(0.3),
+            AppColors.darkAccentColor.withOpacity(0.2)
+          ]
+              : [
+            AppColors.primaryColor.withOpacity(0.2),
+            AppColors.secondaryColor.withOpacity(0.1)
+          ],
         ),
         boxShadow: [
           BoxShadow(
-            color: (isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor).withOpacity(0.3),
+            color: (isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor)
+                .withOpacity(0.3),
             blurRadius: 20.r,
             spreadRadius: 2.r,
           ),
@@ -822,7 +963,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          // Profile image container
           Container(
             width: 120.r,
             height: 120.r,
@@ -845,7 +985,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ? Center(
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor,
+                  color: isDarkMode
+                      ? AppColors.darkPrimaryColor
+                      : AppColors.primaryColor,
                 ),
               )
                   : imageProvider != null
@@ -862,21 +1004,29 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: isDarkMode
-                        ? [AppColors.darkPrimaryColor.withOpacity(0.3), AppColors.darkAccentColor.withOpacity(0.1)]
-                        : [AppColors.primaryColor.withOpacity(0.3), AppColors.accentColor.withOpacity(0.1)],
+                        ? [
+                      AppColors.darkPrimaryColor
+                          .withOpacity(0.3),
+                      AppColors.darkAccentColor
+                          .withOpacity(0.1)
+                    ]
+                        : [
+                      AppColors.primaryColor.withOpacity(0.3),
+                      AppColors.accentColor.withOpacity(0.1)
+                    ],
                   ),
                 ),
                 child: Icon(
                   Icons.person,
                   size: 50.sp,
-                  color: (isDarkMode ? AppColors.darkPrimaryColor : AppColors.primaryColor).withOpacity(0.5),
+                  color: (isDarkMode
+                      ? AppColors.darkPrimaryColor
+                      : AppColors.primaryColor)
+                      .withOpacity(0.5),
                 ),
-
               ),
             ),
           ),
-
-          // Camera icon overlay
           Positioned.fill(
             child: Material(
               color: Colors.transparent,
@@ -899,8 +1049,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
             ),
           ),
-
-          // Loading overlay
           if (_isImageLoading)
             Container(
               width: 120.r,
@@ -909,14 +1057,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 shape: BoxShape.circle,
                 color: Colors.black.withOpacity(0.5),
               ),
-              child: Center(
+              child: const Center(
                 child: CircularProgressIndicator(
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               ),
             ),
-
-          // Edit indicator
           Positioned(
             bottom: 0,
             right: 0,
@@ -924,7 +1070,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               width: 36.r,
               height: 36.r,
               decoration: BoxDecoration(
-                gradient: LinearGradient(
+                gradient: const LinearGradient(
                   colors: [AppColors.primaryColor, AppColors.accentColor],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -954,7 +1100,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-  Widget _buildSkillChip(String skill, List<String> skillList, Color color, String type) {
+  Widget _buildSkillChip(
+      String skill, List<String> skillList, Color color, String type) {
     final locale = Localizations.localeOf(context);
     final isArabic = locale.languageCode == 'ar';
 
@@ -971,24 +1118,23 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     }
 
-    // ⭐ FIX: استخدام null-aware operator بدلاً من !
     if (skillId == null || skillId.isEmpty) {
-      final skillObj = allSkills.firstWhere(
-            (s) => s.name == skill,
-        orElse: () => Skill(id: '', name: skill),
-      );
-      skillId = skillObj.id;
+      try {
+        final skillObj = allSkills.firstWhere((s) => s.name == skill);
+        skillId = skillObj.id;
+      } catch (e) {
+        skillId = '';
+      }
     }
 
-    // التحقق من نتيجة الكويز فقط لـ Skills Have
     bool hasQuizResult = false;
     bool quizPassed = false;
-    double? quizScore; // ⭐ إضافة متغير لتخزين الدرجة
+    double? quizScore;
 
     if (type == 'have' && skillId != null && skillId.isNotEmpty) {
-      quizScore = _quizResults[skillId]; // ⭐ استخدام متغير بدلاً من مباشرة
+      quizScore = _quizResults[skillId];
       hasQuizResult = quizScore != null;
-      quizPassed = hasQuizResult && quizScore! >= 50.0; // ⭐ هنا فقط نستخدم !
+      quizPassed = hasQuizResult && quizScore! >= 50.0;
     }
 
     return Container(
@@ -1011,7 +1157,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: type == 'have' && quizPassed
-                    ? [Colors.green.withOpacity(0.1), Colors.green.withOpacity(0.05)]
+                    ? [
+                  Colors.green.withOpacity(0.1),
+                  Colors.green.withOpacity(0.05)
+                ]
                     : [color.withOpacity(0.15), color.withOpacity(0.05)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
@@ -1029,7 +1178,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               children: [
                 if (isArabic) _buildDeleteButton(skill, skillList, type),
                 if (isArabic) SizedBox(width: 6.w),
-
                 if (!isArabic)
                   Icon(
                     type == 'have' && quizPassed
@@ -1038,19 +1186,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ? Icons.check_circle_outline
                         : Icons.school_outlined,
                     size: 16.sp,
-                    color: type == 'have' && quizPassed
-                        ? Colors.green
-                        : color,
+                    color: type == 'have' && quizPassed ? Colors.green : color,
                   ),
                 if (!isArabic) SizedBox(width: 6.w),
-
                 Flexible(
                   child: Text(
                     skill,
                     style: TextStyle(
-                      color: type == 'have' && quizPassed
-                          ? Colors.green
-                          : color,
+                      color: type == 'have' && quizPassed ? Colors.green : color,
                       fontWeight: FontWeight.w600,
                       fontSize: 13.sp,
                     ),
@@ -1058,14 +1201,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-
                 SizedBox(width: 8.w),
-
-                // للـ Skills Have: عرض نتيجة الكويز أو زر الكويز
                 if (type == 'have')
-                  if (hasQuizResult && quizScore != null) // ⭐ تحقق إضافي
+                  if (hasQuizResult && quizScore != null)
                     Container(
-                      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      padding:
+                      EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                       decoration: BoxDecoration(
                         color: quizPassed
                             ? Colors.green.withOpacity(0.1)
@@ -1073,7 +1214,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         borderRadius: BorderRadius.circular(12.r),
                       ),
                       child: Text(
-                        '${quizScore.toStringAsFixed(0)}%', // ⭐ هنا نستخدم quizScore بدلاً من _quizResults[skillId]
+                        '${quizScore.toStringAsFixed(0)}%',
                         style: TextStyle(
                           fontSize: 11.sp,
                           color: quizPassed ? Colors.green : Colors.red,
@@ -1102,15 +1243,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                       ),
                     ),
-
-                // للـ Skills Want: لا يوجد كويز
                 if (type == 'want')
                   Icon(
                     Icons.lightbulb_outline,
                     size: 20.sp,
                     color: color.withOpacity(0.7),
                   ),
-
                 if (!isArabic) SizedBox(width: 8.w),
                 if (!isArabic) _buildDeleteButton(skill, skillList, type),
               ],
@@ -1121,8 +1259,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     );
   }
 
-// دالة مساعدة لزر الحذف
-  Widget _buildDeleteButton(String skill, List<String> skillList, String type) {
+  Widget _buildDeleteButton(
+      String skill, List<String> skillList, String type) {
     return GestureDetector(
       onTap: () => _removeSkill(skill, skillList, type),
       child: Container(
@@ -1155,12 +1293,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           if (_quizResults.containsKey(skillId)) {
             skillScores[skillName] = _quizResults[skillId]!;
-            print('✅ Quiz score found for $skillName: ${_quizResults[skillId]}%');
+            print(
+                '✅ Quiz score found for $skillName: ${_quizResults[skillId]}%');
           } else {
-            final userScores = context.read<ProfileCubit>().getUserSkillScores();
+            final userScores =
+            context.read<ProfileCubit>().getUserSkillScores();
             if (userScores != null && userScores.containsKey(skillName)) {
               skillScores[skillName] = userScores[skillName]!;
-              print('✅ Using stored score for $skillName: ${userScores[skillName]}%');
+              print(
+                  '✅ Using stored score for $skillName: ${userScores[skillName]}%');
             } else {
               print('⚠️ No score found for $skillName');
             }
@@ -1183,33 +1324,33 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         final shouldContinue = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text('Skills Need Quizzes'),
+            title: const Text('Skills Need Quizzes'),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('These skills have no quiz scores:'),
-                  SizedBox(height: 12),
-                  ...skillsWithoutScores.map((skill) =>
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2),
-                        child: Text('• $skill', style: TextStyle(color: Colors.orange)),
-                      )
-                  ).toList(),
-                  SizedBox(height: 12),
-                  Text('Without quiz scores, they will be saved with 0%.\n\nDo you want to:'),
-                  SizedBox(height: 8),
-                  Text('1. Go back and take quizzes'),
-                  Text('2. Save with 0% scores'),
-                  Text('3. Remove these skills'),
+                  const Text('These skills have no quiz scores:'),
+                  const SizedBox(height: 12),
+                  ...skillsWithoutScores.map((skill) => Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
+                    child: Text('• $skill',
+                        style: const TextStyle(color: Colors.orange)),
+                  )).toList(),
+                  const SizedBox(height: 12),
+                  const Text(
+                      'Without quiz scores, they will be saved with 0%.\n\nDo you want to:'),
+                  const SizedBox(height: 8),
+                  const Text('1. Go back and take quizzes'),
+                  const Text('2. Save with 0% scores'),
+                  const Text('3. Remove these skills'),
                 ],
               ),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: Text('Go Back'),
+                child: const Text('Go Back'),
               ),
               TextButton(
                 onPressed: () {
@@ -1218,7 +1359,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   }
                   Navigator.pop(context, true);
                 },
-                child: Text('Save with 0%'),
+                child: const Text('Save with 0%'),
                 style: TextButton.styleFrom(foregroundColor: Colors.orange),
               ),
             ],
@@ -1237,13 +1378,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         int passedCount = 0;
         skillScores.forEach((skill, score) {
           final status = score >= 50 ? '✅ PASSED' : '❌ FAILED';
-          final color = score >= 50 ? Colors.green : Colors.red;
           print('   • $skill: ${score.toStringAsFixed(1)}% - $status');
           if (score >= 50) passedCount++;
         });
 
         final passRate = (passedCount / skillScores.length * 100);
-        print('📈 Pass Rate: $passedCount/${skillScores.length} (${passRate.toStringAsFixed(1)}%)');
+        print(
+            '📈 Pass Rate: $passedCount/${skillScores.length} (${passRate.toStringAsFixed(1)}%)');
       }
 
       final imageBase64 = _selectedImage != null
@@ -1265,7 +1406,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         Icons.check_circle,
         Colors.green,
       );
-
     } catch (e, stackTrace) {
       setState(() => _isSubmitting = false);
       print('❌ Error saving profile with scores: $e');
@@ -1288,7 +1428,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       for (int i = 0; i < _selectedSkillsHave.length; i++) {
         if (i < _selectedSkillsHaveIds.length) {
           final skillId = _selectedSkillsHaveIds[i];
-          if (_quizResults.containsKey(skillId) && _quizResults[skillId]! >= 50.0) {
+          if (_quizResults.containsKey(skillId) &&
+              _quizResults[skillId]! >= 50.0) {
             newHaveSkills.add(_selectedSkillsHave[i]);
             newHaveIds.add(skillId);
           }
@@ -1301,7 +1442,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       for (int i = 0; i < _selectedSkillsWant.length; i++) {
         if (i < _selectedSkillsWantIds.length) {
           final skillId = _selectedSkillsWantIds[i];
-          if (_quizResults.containsKey(skillId) && _quizResults[skillId]! >= 50.0) {
+          if (_quizResults.containsKey(skillId) &&
+              _quizResults[skillId]! >= 50.0) {
             newWantSkills.add(_selectedSkillsWant[i]);
             newWantIds.add(skillId);
           }
@@ -1320,32 +1462,56 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     try {
       print('🎯 Starting quiz for: $skillName');
 
-      if (_quizResults.containsKey(skillId) && _quizResults[skillId]! >= 50.0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('You already passed this quiz (${_quizResults[skillId]}%)'),
-            backgroundColor: Colors.green,
-            duration: Duration(seconds: 2),
-          ),
-        );
-        return;
-      }
-
-      // 2. تحذير إذا كان قد رسب من قبل
+      // Replace this part in _takeSkillQuiz method:
       if (_quizResults.containsKey(skillId) && _quizResults[skillId]! < 50.0) {
         final shouldRetry = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: Text('Retry Quiz?'),
-            content: Text('Your previous score: ${_quizResults[skillId]}%\nYou need 50% to pass.'),
+            title: const Text('Want to Improve Your Score?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.auto_awesome, size: 48, color: Colors.amber),
+                const SizedBox(height: 12),
+                Text(
+                  'Previous attempt: ${_quizResults[skillId]!.toStringAsFixed(1)}%',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.blueGrey,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Practice makes perfect! Give it another try and see how much you can improve.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.grey),
+                ),
+              ],
+            ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: Text('Cancel'),
+                child: const Text('Maybe Later',
+                    style: TextStyle(color: Colors.grey)),
               ),
-              TextButton(
+              ElevatedButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: Text('Retry'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primaryColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.refresh, size: 18),
+                    SizedBox(width: 6),
+                    Text('Retry Quiz'),
+                  ],
+                ),
               ),
             ],
           ),
@@ -1354,22 +1520,43 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         if (shouldRetry != true) return;
       }
 
-      // 3. عرض تحميل
+      // if (_quizResults.containsKey(skillId) && _quizResults[skillId]! < 50.0) {
+      //   final shouldRetry = await showDialog<bool>(
+      //     context: context,
+      //     builder: (context) => AlertDialog(
+      //       title: const Text('Retry Quiz?'),
+      //       content: Text(
+      //           'Your previous score: ${_quizResults[skillId]}%\nYou need 50% to pass.'),
+      //       actions: [
+      //         TextButton(
+      //           onPressed: () => Navigator.pop(context, false),
+      //           child: const Text('Cancel'),
+      //         ),
+      //         TextButton(
+      //           onPressed: () => Navigator.pop(context, true),
+      //           child: const Text('Retry'),
+      //         ),
+      //       ],
+      //     ),
+      //   );
+      //
+      //   if (shouldRetry != true) return;
+      // }
+
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => Center(
+        builder: (context) => const Center(
           child: CircularProgressIndicator(),
         ),
       );
 
-      // 4. جلب الأسئلة
       final questions = await skillsApi.fetchQuestions(skillId);
-      Navigator.pop(context); // إغلاق التحميل
+      Navigator.pop(context);
 
       if (questions.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+          const SnackBar(
             content: Text('No questions available yet.'),
             backgroundColor: Colors.orange,
           ),
@@ -1377,44 +1564,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         return;
       }
 
-      // 5. فتح الكويز مع الانتظار للنتيجة
       final result = await Navigator.push<double>(
         context,
         MaterialPageRoute(
           builder: (_) => QuizScreen(
             questions: questions,
             skillName: skillName,
-            sessionId: "quiz_${skillId}_${DateTime.now().millisecondsSinceEpoch}",
+            sessionId:
+            "quiz_${skillId}_${DateTime.now().millisecondsSinceEpoch}",
           ),
         ),
       );
 
-      // 6. معالجة النتيجة
       if (result != null) {
         setState(() {
           _quizResults[skillId] = result;
         });
 
-        // إذا نجح
         if (result >= 50.0) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('🎉 Congratulations! Passed with ${result.toStringAsFixed(1)}%'),
+              content:
+              Text('🎉 Congratulations! Passed with ${result.toStringAsFixed(1)}%'),
               backgroundColor: Colors.green,
             ),
           );
-        }
-        // إذا رسب
-        else {
+        } else {
           _handleFailedQuiz(skillId, skillName, result);
         }
       }
-
     } catch (e) {
-      Navigator.of(context).pop(); // تأكد من إغلاق التحميل
+      Navigator.of(context).pop();
       print('❌ Error: $e');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        const SnackBar(
           content: Text('Failed to load quiz'),
           backgroundColor: Colors.red,
         ),
@@ -1422,47 +1605,83 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-// 7. دالة معالجة الفشل
   void _handleFailedQuiz(String skillId, String skillName, double score) async {
-    final shouldRemove = await showDialog<bool>(
+    final option = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Quiz Failed ❌'),
+        title: const Row(
+          children: [
+            Icon(Icons.quiz, color: Colors.amber),
+            SizedBox(width: 8),
+            Text('Keep Practicing!'),
+          ],
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Your score: ${score.toStringAsFixed(1)}%',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            SizedBox(height: 12),
-            Text('You need at least 50% to add "$skillName".'),
-            SizedBox(height: 8),
-            Text('Do you want to remove it from your list?'),
+            Text('You scored: ${score.toStringAsFixed(1)}%',
+                style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.orange)),
+            const SizedBox(height: 12),
+            Text('You\'re getting closer! You need 50% to demonstrate proficiency in "$skillName".'),
+            const SizedBox(height: 8),
+            const Text('Would you like to:'),
           ],
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text('Keep'),
+            onPressed: () => Navigator.pop(context, 1),
+            child: const Text('Remove Skill'),
+            style: TextButton.styleFrom(foregroundColor: Colors.grey),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text('Remove'),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, 2),
+            child: const Text('Try Again'),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.primaryColor,
+              backgroundColor: AppColors.primaryColor.withOpacity(0.1),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, 3),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primaryColor,
+            ),
+            child: const Text('Keep & Practice Later',
+                style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
     );
 
-    if (shouldRemove == true) {
-      _removeSkillFromLists(skillName);
+    switch (option) {
+      case 1:
+        _removeSkillFromLists(skillName);
+        break;
+      case 2:
+        await _takeSkillQuiz(skillId, skillName);
+        break;
+      case 3:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('"$skillName" kept. You can retry the quiz anytime!'),
+            backgroundColor: Colors.blue,
+            action: SnackBarAction(
+              label: 'Retry Now',
+              textColor: Colors.white,
+              onPressed: () => _takeSkillQuiz(skillId, skillName),
+            ),
+          ),
+        );
+        break;
     }
   }
 
-// 8. دالة إزالة المهارة
   void _removeSkillFromLists(String skillName) {
     setState(() {
-      // إزالة من قائمة Have
       final haveIndex = _selectedSkillsHave.indexOf(skillName);
       if (haveIndex != -1) {
         _selectedSkillsHave.removeAt(haveIndex);
@@ -1471,7 +1690,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // إزالة من قائمة Want
       final wantIndex = _selectedSkillsWant.indexOf(skillName);
       if (wantIndex != -1) {
         _selectedSkillsWant.removeAt(wantIndex);
@@ -1496,7 +1714,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required TextEditingController controller,
     required FocusNode focusNode,
     required Color color,
-    required String type, // 'have' or 'want'
+    required String type,
     required bool showSuggestions,
     required List<String> filteredSkills,
   }) {
@@ -1521,7 +1739,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 borderRadius: BorderRadius.circular(8.r),
               ),
               child: Icon(
-                color == AppColors.primaryColor ? Icons.check_circle_outline : Icons.school_outlined,
+                color == AppColors.primaryColor
+                    ? Icons.check_circle_outline
+                    : Icons.school_outlined,
                 color: color,
                 size: 20.sp,
               ),
@@ -1541,14 +1761,13 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ],
         ),
         SizedBox(height: 12.h),
-
-        // Selected skills chips
         if (selectedSkills.isNotEmpty)
           Wrap(
             spacing: 8.w,
             runSpacing: 8.h,
             children: selectedSkills
-                .map((skill) => _buildSkillChip(skill, selectedSkills, color, type))
+                .map((skill) =>
+                _buildSkillChip(skill, selectedSkills, color, type))
                 .toList(),
           )
         else
@@ -1579,7 +1798,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 SizedBox(width: 10.w),
                 Expanded(
                   child: Text(
-                    AppLocalizations.of(context)!.translate('add_first_skill') ?? 'Add your first skill to get started',
+                    AppLocalizations.of(context)!
+                        .translate('add_first_skill') ??
+                        'Add your first skill to get started',
                     style: TextStyle(
                       color: color.withOpacity(0.7),
                       fontSize: 14.sp,
@@ -1590,10 +1811,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ],
             ),
           ),
-
         SizedBox(height: 16.h),
-
-        // Skills input with suggestions
         Column(
           children: [
             Container(
@@ -1602,7 +1820,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 gradient: LinearGradient(
                   colors: [
                     isDarkMode ? AppColors.darkCard : Colors.white,
-                    isDarkMode ? AppColors.darkCard.withOpacity(0.9) : Colors.white.withOpacity(0.9),
+                    isDarkMode
+                        ? AppColors.darkCard.withOpacity(0.9)
+                        : Colors.white.withOpacity(0.9),
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -1638,12 +1858,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         if (type == 'have') {
                           setState(() {
                             _showSkillHaveSuggestions = true;
-                            _filteredSkillsHave = List.from(_availableSkills);
+                            _filteredSkillsHave =
+                                List.from(_availableSkills);
                           });
                         } else {
                           setState(() {
                             _showSkillWantSuggestions = true;
-                            _filteredSkillsWant = List.from(_availableSkills);
+                            _filteredSkillsWant =
+                                List.from(_availableSkills);
                           });
                         }
                       });
@@ -1651,7 +1873,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     },
                   )
                       : Container(
-                    margin: EdgeInsets.only(left: isArabic ? 0 : 16.w, right: isArabic ? 16.w : 12.w),
+                    margin: EdgeInsets.only(
+                        left: isArabic ? 0 : 16.w,
+                        right: isArabic ? 16.w : 12.w),
                     child: Icon(
                       Icons.search,
                       color: color,
@@ -1719,8 +1943,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 },
               ),
             ),
-
-            // Suggestions dropdown
             if (showSuggestions && filteredSkills.isNotEmpty)
               Container(
                 margin: EdgeInsets.only(top: 8.h),
@@ -1728,7 +1950,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   gradient: LinearGradient(
                     colors: [
                       isDarkMode ? AppColors.darkCard : Colors.white,
-                      isDarkMode ? AppColors.darkCard.withOpacity(0.9) : Colors.white.withOpacity(0.9),
+                      isDarkMode
+                          ? AppColors.darkCard.withOpacity(0.9)
+                          : Colors.white.withOpacity(0.9),
                     ],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -1764,7 +1988,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   ? Border(
                                 bottom: BorderSide(
                                   color: isDarkMode
-                                      ? AppColors.darkGrey.withOpacity(0.3)
+                                      ? AppColors.darkGrey
+                                      .withOpacity(0.3)
                                       : Colors.grey[200]!,
                                 ),
                               )
@@ -1779,7 +2004,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       style: TextStyle(
                                         fontSize: 14.sp,
                                         fontFamily: 'Tajawal',
-                                        color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                                        color: isDarkMode
+                                            ? AppColors.darkText
+                                            : AppColors.darkBlue,
                                         fontWeight: FontWeight.w500,
                                       ),
                                       textDirection: TextDirection.ltr,
@@ -1807,7 +2034,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                       style: TextStyle(
                                         fontSize: 14.sp,
                                         fontFamily: 'Tajawal',
-                                        color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                                        color: isDarkMode
+                                            ? AppColors.darkText
+                                            : AppColors.darkBlue,
                                         fontWeight: FontWeight.w500,
                                       ),
                                     ),
@@ -1919,7 +2148,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               AppLocalizations.of(context)!.translate(label) ?? label,
               style: TextStyle(
                 fontSize: isArabic ? 11.sp : 12.sp,
-                color: isDarkMode ? color.withOpacity(0.8) : color.withOpacity(0.7),
+                color: isDarkMode
+                    ? color.withOpacity(0.8)
+                    : color.withOpacity(0.7),
                 fontFamily: 'Tajawal',
                 fontWeight: FontWeight.w600,
                 height: isArabic ? 1.2 : 1.0,
@@ -1940,23 +2171,19 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     final locale = Localizations.localeOf(context);
     final isArabic = locale.languageCode == 'ar';
 
-    // حساب عدد المهارات التي اجتازت الكويز (لـ Skills Have فقط)
     int passedSkillsCount = 0;
     int haveSkillsCount = _selectedSkillsHave.length;
 
     for (int i = 0; i < _selectedSkillsHave.length; i++) {
       String? skillId;
 
-      // البحث عن الـ ID
       if (i < _selectedSkillsHaveIds.length) {
         skillId = _selectedSkillsHaveIds[i];
       } else {
-        // إذا لم نجد في القائمة، نبحث في allSkills
         final skillName = _selectedSkillsHave[i];
         try {
           final skill = allSkills.firstWhere(
                 (s) => s.name.toLowerCase() == skillName.toLowerCase(),
-            orElse: () => Skill(id: '', name: skillName),
           );
           skillId = skill.id;
         } catch (e) {
@@ -1964,7 +2191,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         }
       }
 
-      // التحقق من نتيجة الكويز
       if (skillId != null && skillId.isNotEmpty) {
         final score = _quizResults[skillId];
         if (score != null && score >= 50.0) {
@@ -1975,7 +2201,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
     return Column(
       children: [
-        // مؤشر التقدم (لـ Skills Have فقط)
         if (haveSkillsCount > 0)
           Container(
             margin: EdgeInsets.only(bottom: 16.h),
@@ -2012,7 +2237,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 14.sp,
-                          color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                          color:
+                          isDarkMode ? AppColors.darkText : AppColors.darkBlue,
                         ),
                       ),
                       SizedBox(height: 4.h),
@@ -2038,7 +2264,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ],
             ),
           ),
-        // الأزرار
         Row(
           children: [
             Expanded(
@@ -2073,12 +2298,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
-                      AppLocalizations.of(context)!.translate('cancel') ?? 'Cancel',
+                      AppLocalizations.of(context)!.translate('cancel') ??
+                          'Cancel',
                       style: TextStyle(
                         fontSize: isArabic ? 14.sp : 16.sp,
                         fontWeight: FontWeight.w600,
                         fontFamily: 'Tajawal',
-                        color: isDarkMode ? AppColors.darkText : Colors.grey[800],
+                        color:
+                        isDarkMode ? AppColors.darkText : Colors.grey[800],
                       ),
                     ),
                   ),
@@ -2112,7 +2339,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ? null
                       : () {
                     if (_formKey.currentState!.validate()) {
-                      if (_selectedSkillsHave.isEmpty && _selectedSkillsWant.isEmpty) {
+                      if (_selectedSkillsHave.isEmpty &&
+                          _selectedSkillsWant.isEmpty) {
                         _showErrorDialog(
                           'Validation Error',
                           'Please add at least one skill',
@@ -2136,7 +2364,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     height: 24.r,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      valueColor:
+                      AlwaysStoppedAnimation<Color>(Colors.white),
                     ),
                   )
                       : FittedBox(
@@ -2155,7 +2384,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         Text(
                           passedSkillsCount == haveSkillsCount
                               ? 'Save All'
-                              : (AppLocalizations.of(context)!.translate('save_changes') ?? 'Save Changes'),
+                              : (AppLocalizations.of(context)!
+                              .translate('save_changes') ??
+                              'Save Changes'),
                           style: TextStyle(
                             fontSize: isArabic ? 14.sp : 16.sp,
                             fontWeight: FontWeight.w600,
@@ -2195,7 +2426,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     width: 24.r,
                     height: 24.r,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
+                      gradient: const LinearGradient(
                         colors: [AppColors.primaryColor, AppColors.accentColor],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
@@ -2211,7 +2442,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   SizedBox(width: 12.w),
                   Expanded(
                     child: Text(
-                      AppLocalizations.of(context)!.translate('profile_updated') ?? 'Profile updated successfully!',
+                      AppLocalizations.of(context)!
+                          .translate('profile_updated') ??
+                          'Profile updated successfully!',
                       style: TextStyle(
                         fontFamily: 'Tajawal',
                         fontWeight: FontWeight.w500,
@@ -2223,82 +2456,85 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               ),
               backgroundColor: AppColors.primaryColor,
               behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15.r)),
               duration: const Duration(seconds: 3),
             ),
           );
         } else if (state is ProfileError) {
           setState(() => _isSubmitting = false);
           _showErrorDialog(
-            AppLocalizations.of(context)!.translate('update_failed') ,
+            AppLocalizations.of(context)!.translate('update_failed'),
             state.message,
           );
         }
       },
       child: Scaffold(
         backgroundColor: isDarkMode ? AppColors.darkBackground : AppColors.lightGrey,
-
-          appBar: AppBar(
-            backgroundColor: isDarkMode ? AppColors.darkSurface : AppColors.primaryColor,
-            foregroundColor: isDarkMode ? AppColors.darkText : AppColors.white,
-            elevation: 0,
-            toolbarHeight: 70.h,
-            leadingWidth: 60.w, // Reduced for smaller button area
-            leading: Container(
-              margin: EdgeInsets.only(left: isArabic ? 0 : 10.w, right: isArabic ? 10.w : 0),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.12), // Reduced opacity
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.2), // Reduced opacity
-                  width: 1.w, // Thinner border
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.1), // Reduced opacity
-                    blurRadius: 4.r, // Much smaller blur
-                    spreadRadius: 0, // No spread
-                    offset: const Offset(0, 1), // Smaller offset
-                  ),
-                ],
+        appBar: AppBar(
+          backgroundColor:
+          isDarkMode ? AppColors.darkSurface : AppColors.primaryColor,
+          foregroundColor:
+          isDarkMode ? AppColors.darkText : AppColors.white,
+          elevation: 0,
+          toolbarHeight: 70.h,
+          leadingWidth: 60.w,
+          leading: Container(
+            margin: EdgeInsets.only(
+                left: isArabic ? 0 : 10.w, right: isArabic ? 10.w : 0),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.12),
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Colors.white.withOpacity(0.2),
+                width: 1.w,
               ),
-              child: IconButton(
-                icon: Icon(
-                  Icons.arrow_back_ios_new_rounded, // Always use same icon
-                  color: Colors.white,
-                  size: 20.sp, // Slightly smaller
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.1),
+                  blurRadius: 4.r,
+                  offset: const Offset(0, 1),
                 ),
-                onPressed: () {
-                  if (_hasChanges()) {
-                    _showUnsavedChangesDialog();
-                  } else {
-                    Navigator.pop(context);
-                  }
-                },
-                padding: EdgeInsets.zero,
-                splashRadius: 20.r, // Smaller splash
-                constraints: BoxConstraints(
-                  minWidth: 40.w, // Smaller minimum width
-                  minHeight: 40.h, // Smaller minimum height
-                ),
-              ),
+              ],
             ),
-            title: Text(
-              AppLocalizations.of(context)!.translate('edit_profile') ?? 'Edit Profile',
-              style: TextStyle(
-                color: isDarkMode ? AppColors.darkText : AppColors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: 20.sp,
-                fontFamily: 'Tajawal',
+            child: IconButton(
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Colors.white,
+                size: 20.sp,
               ),
-            ),
-            centerTitle: true,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(20.r),
+              onPressed: () {
+                if (_hasChanges()) {
+                  _showUnsavedChangesDialog();
+                } else {
+                  Navigator.pop(context);
+                }
+              },
+              padding: EdgeInsets.zero,
+              splashRadius: 20.r,
+              constraints: BoxConstraints(
+                minWidth: 40.w,
+                minHeight: 40.h,
               ),
             ),
           ),
+          title: Text(
+            AppLocalizations.of(context)!.translate('edit_profile') ??
+                'Edit Profile',
+            style: TextStyle(
+              color: isDarkMode ? AppColors.darkText : AppColors.white,
+              fontWeight: FontWeight.w600,
+              fontSize: 20.sp,
+              fontFamily: 'Tajawal',
+            ),
+          ),
+          centerTitle: true,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.vertical(
+              bottom: Radius.circular(20.r),
+            ),
+          ),
+        ),
         body: Container(
           decoration: BoxDecoration(
             gradient: isDarkMode
@@ -2317,17 +2553,20 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           child: SafeArea(
             child: SingleChildScrollView(
               controller: _scrollController,
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 24.h),
+              padding:
+              EdgeInsets.symmetric(horizontal: 16.w, vertical: 24.h),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Profile Image Section
                     Center(
                       child: Column(
                         children: [
-                          _buildProfileImage().animate().scale(duration: 500.ms).fadeIn(),
+                          _buildProfileImage()
+                              .animate()
+                              .scale(duration: 500.ms)
+                              .fadeIn(),
                           SizedBox(height: 16.h),
                           Container(
                             decoration: BoxDecoration(
@@ -2353,7 +2592,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                 size: 20.sp,
                               ),
                               label: Text(
-                                AppLocalizations.of(context)!.translate('change_photo') ?? 'Change Photo',
+                                AppLocalizations.of(context)!
+                                    .translate('change_photo') ??
+                                    'Change Photo',
                                 style: TextStyle(
                                   color: AppColors.primaryColor,
                                   fontSize: isArabic ? 14.sp : 15.sp,
@@ -2375,10 +2616,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                       ),
                     ),
-
                     SizedBox(height: 32.h),
-
-                    // Stats Cards
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
@@ -2396,10 +2634,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                       ],
                     ).animate().slideY(begin: 0.2, duration: 600.ms).fadeIn(),
-
                     SizedBox(height: 32.h),
-
-                    // Basic Information Section
                     Container(
                       padding: EdgeInsets.only(
                         left: isArabic ? 0 : 8.w,
@@ -2416,11 +2651,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           SizedBox(width: 10.w),
                           Expanded(
                             child: Text(
-                              AppLocalizations.of(context)!.translate('basic_information') ?? 'Basic Information',
+                              AppLocalizations.of(context)!
+                                  .translate('basic_information') ??
+                                  'Basic Information',
                               style: TextStyle(
                                 fontSize: 20.sp,
                                 fontWeight: FontWeight.w700,
-                                color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                                color: isDarkMode
+                                    ? AppColors.darkText
+                                    : AppColors.darkBlue,
                                 fontFamily: 'Tajawal',
                                 letterSpacing: -0.3,
                               ),
@@ -2429,7 +2668,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                       ),
                     ),
-
                     Container(
                       padding: EdgeInsets.all(20.w),
                       decoration: BoxDecoration(
@@ -2447,32 +2685,45 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         children: [
                           TextFormField(
                             controller: _usernameController,
-                            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+                            textDirection:
+                            isArabic ? TextDirection.rtl : TextDirection.ltr,
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)!.translate('username') ?? 'Username',
+                              labelText: AppLocalizations.of(context)!
+                                  .translate('username') ??
+                                  'Username',
                               labelStyle: TextStyle(
-                                color: isDarkMode ? AppColors.darkGrey : AppColors.grey,
+                                color: isDarkMode
+                                    ? AppColors.darkGrey
+                                    : AppColors.grey,
                                 fontFamily: 'Tajawal',
                                 fontSize: 14.sp,
                               ),
-                              prefixIcon: isArabic ? null : Container(
-                                margin: EdgeInsets.only(left: 4.w, right: 12.w),
+                              prefixIcon: isArabic
+                                  ? null
+                                  : Container(
+                                margin: EdgeInsets.only(
+                                    left: 4.w, right: 12.w),
                                 child: Icon(
                                   Icons.person,
                                   color: AppColors.primaryColor,
                                   size: 24.sp,
                                 ),
                               ),
-                              suffixIcon: isArabic ? Container(
-                                margin: EdgeInsets.only(left: 12.w, right: 4.w),
+                              suffixIcon: isArabic
+                                  ? Container(
+                                margin: EdgeInsets.only(
+                                    left: 12.w, right: 4.w),
                                 child: Icon(
                                   Icons.person,
                                   color: AppColors.primaryColor,
                                   size: 24.sp,
                                 ),
-                              ) : null,
+                              )
+                                  : null,
                               filled: true,
-                              fillColor: isDarkMode ? AppColors.darkBackground.withOpacity(0.5) : AppColors.lightGrey,
+                              fillColor: isDarkMode
+                                  ? AppColors.darkBackground.withOpacity(0.5)
+                                  : AppColors.lightGrey,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12.r),
                                 borderSide: BorderSide.none,
@@ -2503,15 +2754,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             style: TextStyle(
                               fontFamily: 'Tajawal',
                               fontSize: 15.sp,
-                              color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                              color: isDarkMode
+                                  ? AppColors.darkText
+                                  : AppColors.darkBlue,
                               fontWeight: FontWeight.w500,
                             ),
                             validator: (value) {
                               if (value == null || value.isEmpty) {
-                                return AppLocalizations.of(context)!.translate('username_required') ?? 'Username is required';
+                                return AppLocalizations.of(context)!
+                                    .translate('username_required') ??
+                                    'Username is required';
                               }
                               if (value.length < 3) {
-                                return AppLocalizations.of(context)!.translate('username_too_short') ?? 'Username must be at least 3 characters';
+                                return AppLocalizations.of(context)!
+                                    .translate('username_too_short') ??
+                                    'Username must be at least 3 characters';
                               }
                               return null;
                             },
@@ -2520,38 +2777,55 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           TextFormField(
                             controller: _bioController,
                             maxLines: 1,
-                            textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+                            textDirection:
+                            isArabic ? TextDirection.rtl : TextDirection.ltr,
                             decoration: InputDecoration(
-                              labelText: AppLocalizations.of(context)!.translate('bio') ?? 'Bio',
-                              hintText: AppLocalizations.of(context)!.translate('bio_hint') ?? 'Tell us about yourself...',
+                              labelText: AppLocalizations.of(context)!
+                                  .translate('bio') ??
+                                  'Bio',
+                              hintText: AppLocalizations.of(context)!
+                                  .translate('bio_hint') ??
+                                  'Tell us about yourself...',
                               labelStyle: TextStyle(
-                                color: isDarkMode ? AppColors.darkGrey : AppColors.grey,
+                                color: isDarkMode
+                                    ? AppColors.darkGrey
+                                    : AppColors.grey,
                                 fontFamily: 'Tajawal',
                                 fontSize: 14.sp,
                               ),
                               hintStyle: TextStyle(
-                                color: isDarkMode ? AppColors.darkGrey : AppColors.grey,
+                                color: isDarkMode
+                                    ? AppColors.darkGrey
+                                    : AppColors.grey,
                                 fontFamily: 'Tajawal',
                                 fontSize: 14.sp,
                               ),
-                              prefixIcon: isArabic ? null : Container(
-                                margin: EdgeInsets.only(left: 4.w, right: 12.w),
+                              prefixIcon: isArabic
+                                  ? null
+                                  : Container(
+                                margin: EdgeInsets.only(
+                                    left: 4.w, right: 12.w),
                                 child: Icon(
                                   Icons.description,
                                   color: AppColors.primaryColor,
                                   size: 24.sp,
                                 ),
                               ),
-                              suffixIcon: isArabic ? Container(
-                                margin: EdgeInsets.only(left: 12.w, right: 4.w),
+                              suffixIcon: isArabic
+                                  ? Container(
+                                margin: EdgeInsets.only(
+                                    left: 12.w, right: 4.w),
                                 child: Icon(
                                   Icons.description,
                                   color: AppColors.primaryColor,
                                   size: 24.sp,
                                 ),
-                              ) : null,
+                              )
+                                  : null,
                               filled: true,
-                              fillColor: isDarkMode ? AppColors.darkBackground.withOpacity(0.5) : AppColors.lightGrey,
+                              fillColor: isDarkMode
+                                  ? AppColors.darkBackground.withOpacity(0.5)
+                                  : AppColors.lightGrey,
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12.r),
                                 borderSide: BorderSide.none,
@@ -2575,17 +2849,18 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             style: TextStyle(
                               fontFamily: 'Tajawal',
                               fontSize: 15.sp,
-                              color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                              color: isDarkMode
+                                  ? AppColors.darkText
+                                  : AppColors.darkBlue,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
                       ),
-                    ).animate().slideX(begin: isArabic ? 0.2 : -0.2, duration: 500.ms).fadeIn(),
-
+                    ).animate().slideX(
+                        begin: isArabic ? 0.2 : -0.2,
+                        duration: 500.ms).fadeIn(),
                     SizedBox(height: 32.h),
-
-                    // Skills Section Header
                     Container(
                       padding: EdgeInsets.only(
                         left: isArabic ? 0 : 8.w,
@@ -2602,11 +2877,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           SizedBox(width: 10.w),
                           Expanded(
                             child: Text(
-                              AppLocalizations.of(context)!.translate('skills') ?? 'Skills',
+                              AppLocalizations.of(context)!
+                                  .translate('skills') ??
+                                  'Skills',
                               style: TextStyle(
                                 fontSize: 20.sp,
                                 fontWeight: FontWeight.w700,
-                                color: isDarkMode ? AppColors.darkText : AppColors.darkBlue,
+                                color: isDarkMode
+                                    ? AppColors.darkText
+                                    : AppColors.darkBlue,
                                 fontFamily: 'Tajawal',
                                 letterSpacing: -0.3,
                               ),
@@ -2615,9 +2894,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                       ),
                     ),
-
                     Text(
-                      AppLocalizations.of(context)!.translate('skills_description') ?? 'Add skills you have and skills you want to learn',
+                      AppLocalizations.of(context)!
+                          .translate('skills_description') ??
+                          'Add skills you have and skills you want to learn',
                       style: TextStyle(
                         fontSize: 14.sp,
                         color: isDarkMode ? AppColors.darkGrey : AppColors.grey,
@@ -2626,10 +2906,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-
                     SizedBox(height: 20.h),
-
-                    // Skills I Have
                     Container(
                       padding: EdgeInsets.all(20.w),
                       decoration: BoxDecoration(
@@ -2642,7 +2919,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(color: AppColors.primaryColor.withOpacity(0.2), width: 2),
+                        border: Border.all(
+                            color: AppColors.primaryColor.withOpacity(0.2),
+                            width: 2),
                         boxShadow: [
                           BoxShadow(
                             color: AppColors.primaryColor.withOpacity(0.1),
@@ -2652,8 +2931,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                       ),
                       child: _buildSkillsInput(
-                        title: AppLocalizations.of(context)!.translate('skills_i_have') ?? 'Skills I Have',
-                        hint: AppLocalizations.of(context)!.translate('search_or_add_skill') ?? 'Search or add a skill...',
+                        title: AppLocalizations.of(context)!
+                            .translate('skills_i_have') ??
+                            'Skills I Have',
+                        hint: AppLocalizations.of(context)!
+                            .translate('search_or_add_skill') ??
+                            'Search or add a skill...',
                         selectedSkills: _selectedSkillsHave,
                         controller: _skillHaveController,
                         focusNode: _skillHaveFocusNode,
@@ -2662,11 +2945,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         showSuggestions: _showSkillHaveSuggestions,
                         filteredSkills: _filteredSkillsHave,
                       ),
-                    ).animate().slideX(begin: isArabic ? 0.2 : -0.2, duration: 600.ms).fadeIn(),
-
+                    ).animate().slideX(
+                        begin: isArabic ? 0.2 : -0.2,
+                        duration: 600.ms).fadeIn(),
                     SizedBox(height: 20.h),
-
-                    // Skills I Want to Learn
                     Container(
                       padding: EdgeInsets.all(20.w),
                       decoration: BoxDecoration(
@@ -2679,7 +2961,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(20.r),
-                        border: Border.all(color: AppColors.accentColor.withOpacity(0.2), width: 2),
+                        border: Border.all(
+                            color: AppColors.accentColor.withOpacity(0.2),
+                            width: 2),
                         boxShadow: [
                           BoxShadow(
                             color: AppColors.accentColor.withOpacity(0.1),
@@ -2689,8 +2973,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ],
                       ),
                       child: _buildSkillsInput(
-                        title: AppLocalizations.of(context)!.translate('skills_i_want_to_learn') ?? 'Skills I Want to Learn',
-                        hint: AppLocalizations.of(context)!.translate('search_or_add_skill') ?? 'Search or add a skill...',
+                        title: AppLocalizations.of(context)!
+                            .translate('skills_i_want_to_learn') ??
+                            'Skills I Want to Learn',
+                        hint: AppLocalizations.of(context)!
+                            .translate('search_or_add_skill') ??
+                            'Search or add a skill...',
                         selectedSkills: _selectedSkillsWant,
                         controller: _skillWantController,
                         focusNode: _skillWantFocusNode,
@@ -2699,14 +2987,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         showSuggestions: _showSkillWantSuggestions,
                         filteredSkills: _filteredSkillsWant,
                       ),
-                    ).animate().slideX(begin: isArabic ? 0.2 : -0.2, duration: 700.ms).fadeIn(),
-
+                    ).animate().slideX(
+                        begin: isArabic ? 0.2 : -0.2,
+                        duration: 700.ms).fadeIn(),
                     SizedBox(height: 40.h),
-
-                    // Action Buttons
-                    _buildActionButtons().animate().scale(duration: 500.ms).fadeIn(),
-
-                    SizedBox(height: MediaQuery.of(context).viewInsets.bottom + 20.h),
+                    _buildActionButtons()
+                        .animate()
+                        .scale(duration: 500.ms)
+                        .fadeIn(),
+                    SizedBox(
+                        height:
+                        MediaQuery.of(context).viewInsets.bottom + 20.h),
                   ],
                 ),
               ),
