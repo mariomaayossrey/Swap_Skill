@@ -22,6 +22,7 @@ import '../../auth/presentation/cubit/AuthState.dart';
 
 import '../../auth/presentation/views/LoginScreen.dart';
 import '../cubit/profile_state.dart';
+import 'ChallengePoints.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -32,19 +33,18 @@ class ProfileScreen extends StatelessWidget {
       builder: (context, authState) {
         if (authState is AuthAuthenticated) {
           return BlocProvider(
-            create: (context) =>
-            ProfileCubit(
+            create: (context) => ProfileCubit(
               userService: FirebaseUserService(),
               userId: authState.user.id,
-            )
-              ..loadProfile(),
+            )..loadProfile(),
             child: const _ProfileScreenContent(),
           );
         } else if (authState is AuthUnauthenticated) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => LoginScreen()));
+              context,
+              MaterialPageRoute(builder: (context) => LoginScreen()),
+            );
           });
         }
 
@@ -59,7 +59,14 @@ class ProfileScreen extends StatelessWidget {
 class _ProfileScreenContent extends StatelessWidget {
   const _ProfileScreenContent();
 
-
+  void _navigateToChallengePoints(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const ChallengePointsScreen(),
+      ),
+    );
+  }
 
   void _removeProfilePicture(BuildContext context) async {
     final userId = FirebaseAuth.instance.currentUser!.uid;
@@ -81,8 +88,7 @@ class _ProfileScreenContent extends StatelessWidget {
       context: context,
       dialogType: DialogType.question,
       animType: AnimType.scale,
-      title:
-      AppLocalizations.of(context)!.translate('remove_profile_picture'),
+      title: AppLocalizations.of(context)!.translate('remove_profile_picture'),
       desc: AppLocalizations.of(context)!.translate('remove_photo_confirm'),
       btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
       btnCancelColor: Colors.grey,
@@ -215,83 +221,91 @@ class _ProfileScreenContent extends StatelessWidget {
     required String labelKey,
     required String count,
     required Color color,
+    bool isTappable = false, // Add this parameter
   }) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
 
-    return Flexible(
-      child: Container(
-        constraints: BoxConstraints(minWidth: 150.w),
-        height: 110.h,
-        // Increased height to accommodate Arabic text
-        margin: EdgeInsets.symmetric(horizontal: 4.w),
-        decoration: BoxDecoration(
-          color: isDarkMode ? AppColors.darkCard : Colors.white,
-          borderRadius: BorderRadius.circular(16.r),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.15),
-              blurRadius: 12.r,
-              offset: const Offset(0, 4),
-            ),
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 4.r,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 40.r,
-              height: 40.r,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    color.withOpacity(0.2),
-                    color.withOpacity(0.1),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(12.r),
+    Widget cardContent = Container(
+      constraints: BoxConstraints(minWidth: 150.w),
+      height: 110.h,
+      margin: EdgeInsets.symmetric(horizontal: 4.w),
+      decoration: BoxDecoration(
+        color: isDarkMode ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(16.r),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.15),
+            blurRadius: 12.r,
+            offset: const Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 4.r,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 40.r,
+            height: 40.r,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  color.withOpacity(0.2),
+                  color.withOpacity(0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
-              child: Icon(icon, color: color, size: 20.sp),
+              borderRadius: BorderRadius.circular(12.r),
             ),
-            SizedBox(height: 8.h),
-            Text(
-              count,
+            child: Icon(icon, color: color, size: 20.sp),
+          ),
+          SizedBox(height: 8.h),
+          Text(
+            count,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w700,
+              fontSize: 22.sp,
+              fontFamily: 'Tajawal',
+            ),
+          ),
+          SizedBox(height: 2.h),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.w),
+            child: Text(
+              AppLocalizations.of(context)!.translate(labelKey),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w700,
-                fontSize: 22.sp,
+                color: isDarkMode
+                    ? Colors.white.withOpacity(0.7)
+                    : Colors.grey[700]!,
+                fontWeight: FontWeight.w500,
+                fontSize: 11.sp,
                 fontFamily: 'Tajawal',
+                height: 1.1,
               ),
             ),
-            SizedBox(height: 2.h),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4.w), // Reduced padding
-              child: Text(
-                AppLocalizations.of(context)!.translate(labelKey),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis, // Added overflow handling
-                style: TextStyle(
-                  color: isDarkMode ? Colors.white.withOpacity(0.7) : Colors
-                      .grey[700]!,
-                  fontWeight: FontWeight.w500,
-                  fontSize: 11.sp,
-                  fontFamily: 'Tajawal',
-                  height: 1.1, // Reduced line height for Arabic
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
+
+    if (isTappable) {
+      return GestureDetector(
+        onTap: () => _navigateToChallengePoints(context),
+        child: cardContent,
+      );
+    }
+
+    return cardContent;
   }
 
   int _countSkills(List<String>? skills) => (skills ?? []).length;
@@ -376,7 +390,6 @@ class _ProfileScreenContent extends StatelessWidget {
             ],
           ),
           SizedBox(height: 16.h),
-
           if (skills.isNotEmpty)
             Wrap(
               spacing: 8.w,
@@ -390,9 +403,8 @@ class _ProfileScreenContent extends StatelessWidget {
               width: double.infinity,
               padding: EdgeInsets.all(16.r),
               decoration: BoxDecoration(
-                color: isDarkMode
-                    ? AppColors.darkSurface
-                    : color.withOpacity(0.05),
+                color:
+                isDarkMode ? AppColors.darkSurface : color.withOpacity(0.05),
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: Center(
@@ -413,29 +425,19 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-// دالة مساعدة لعرض ملخص الدرجات
-  Widget _buildScoreSummary(Map<String, double> scores, BuildContext context) {
+  Widget _buildScoreSummary(
+      Map<String, double> scores, BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final isDarkMode = themeProvider.isDarkMode;
-
-    // حساب الإحصائيات
     final totalSkills = scores.length;
-    final passedSkills = scores.values.where((score) => score >= 50).length;
-    final averageScore = scores.values.reduce((a, b) => a + b) / totalSkills;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$totalSkills ${AppLocalizations.of(context)!.translate('skills')}',
-          style: TextStyle(
-            color: isDarkMode ? Colors.white.withOpacity(0.6) : Colors.grey[600]!,
-            fontSize: 12.sp,
-            fontFamily: 'Tajawal',
-          ),
-        ),
-
-      ],
+    return Text(
+      '$totalSkills ${AppLocalizations.of(context)!.translate('skills')}',
+      style: TextStyle(
+        color: isDarkMode ? Colors.white.withOpacity(0.6) : Colors.grey[600]!,
+        fontSize: 12.sp,
+        fontFamily: 'Tajawal',
+      ),
     );
   }
 
@@ -445,13 +447,15 @@ class _ProfileScreenContent extends StatelessWidget {
     final scores = user.skillScores;
 
     if (scores == null || scores.isEmpty) {
-      return SizedBox();
+      return const SizedBox();
     }
 
-    // تصنيف المهارات حسب الدرجات
-    final advancedSkills = scores.entries.where((e) => e.value >= 80).toList();
-    final intermediateSkills = scores.entries.where((e) => e.value >= 50 && e.value < 80).toList();
-    final beginnerSkills = scores.entries.where((e) => e.value < 50).toList();
+    final advancedSkills =
+    scores.entries.where((e) => e.value >= 80).toList();
+    final intermediateSkills =
+    scores.entries.where((e) => e.value >= 50 && e.value < 80).toList();
+    final beginnerSkills =
+    scores.entries.where((e) => e.value < 50).toList();
 
     return Container(
       width: double.infinity,
@@ -475,7 +479,6 @@ class _ProfileScreenContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // العنوان
           Row(
             children: [
               Container(
@@ -505,15 +508,12 @@ class _ProfileScreenContent extends StatelessWidget {
             ],
           ),
           SizedBox(height: 12.h),
-
-          // تصنيفات المهارات
           _buildSkillCategory(
             context: context,
             title: 'Advanced 🏆 (80-100%)',
             skills: advancedSkills,
             color: Colors.green,
           ),
-
           if (intermediateSkills.isNotEmpty) SizedBox(height: 12.h),
           _buildSkillCategory(
             context: context,
@@ -521,7 +521,6 @@ class _ProfileScreenContent extends StatelessWidget {
             skills: intermediateSkills,
             color: Colors.orange,
           ),
-
           if (beginnerSkills.isNotEmpty) SizedBox(height: 12.h),
           _buildSkillCategory(
             context: context,
@@ -529,15 +528,12 @@ class _ProfileScreenContent extends StatelessWidget {
             skills: beginnerSkills,
             color: Colors.red,
           ),
-
-          // إحصائيات إضافية
           SizedBox(height: 16.h),
           Divider(
             color: Colors.grey.withOpacity(0.3),
             height: 1,
           ),
           SizedBox(height: 12.h),
-
           _buildScoreStatistics(scores, context),
         ],
       ),
@@ -550,7 +546,7 @@ class _ProfileScreenContent extends StatelessWidget {
     required List<MapEntry<String, double>> skills,
     required Color color,
   }) {
-    if (skills.isEmpty) return SizedBox();
+    if (skills.isEmpty) return const SizedBox();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -608,16 +604,18 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-  Widget _buildScoreStatistics(Map<String, double> scores, BuildContext context) {
+  Widget _buildScoreStatistics(
+      Map<String, double> scores, BuildContext context) {
     final totalSkills = scores.length;
-    final passedSkills = scores.values.where((score) => score >= 50).length;
-    final averageScore = scores.values.reduce((a, b) => a + b) / totalSkills;
-    final highestScore = scores.values.reduce((a, b) => a > b ? a : b);
-    final lowestScore = scores.values.reduce((a, b) => a < b ? a : b);
+    final passedSkills =
+        scores.values.where((score) => score >= 50).length;
+    final averageScore =
+        scores.values.reduce((a, b) => a + b) / totalSkills;
 
-    // إيجاد المهارة بأعلى وأقل درجة
-    final highestSkill = scores.entries.reduce((a, b) => a.value > b.value ? a : b);
-    final lowestSkill = scores.entries.reduce((a, b) => a.value < b.value ? a : b);
+    final highestSkill =
+    scores.entries.reduce((a, b) => a.value > b.value ? a : b);
+    final lowestSkill =
+    scores.entries.reduce((a, b) => a.value < b.value ? a : b);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -632,8 +630,6 @@ class _ProfileScreenContent extends StatelessWidget {
           ),
         ),
         SizedBox(height: 12.h),
-
-        // إحصائيات
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -644,14 +640,13 @@ class _ProfileScreenContent extends StatelessWidget {
             ),
             _buildStatItem(
               label: 'Pass Rate',
-              value: '${(passedSkills / totalSkills * 100).toStringAsFixed(0)}%',
+              value:
+              '${(passedSkills / totalSkills * 100).toStringAsFixed(0)}%',
               color: Colors.green,
             ),
           ],
         ),
         SizedBox(height: 12.h),
-
-        // أفضل وأسوأ مهارة
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -722,7 +717,8 @@ class _ProfileScreenContent extends StatelessWidget {
     );
   }
 
-  Widget _buildSkillChip(String skill, Color color, BuildContext context, UserEntity user) {
+  Widget _buildSkillChip(
+      String skill, Color color, BuildContext context, UserEntity user) {
     final double? skillScore = user.skillScores?[skill];
     final bool hasScore = skillScore != null;
     final bool passedQuiz = hasScore && skillScore >= 50.0;
@@ -742,8 +738,7 @@ class _ProfileScreenContent extends StatelessWidget {
         borderRadius: BorderRadius.circular(20.r),
         border: Border.all(
             color: passedQuiz ? Colors.green : color.withOpacity(0.3),
-            width: passedQuiz ? 1.5 : 1.0
-        ),
+            width: passedQuiz ? 1.5 : 1.0),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -758,7 +753,6 @@ class _ProfileScreenContent extends StatelessWidget {
             color: passedQuiz ? Colors.green : color,
           ),
           SizedBox(width: 6.w),
-
           Flexible(
             child: Text(
               skill,
@@ -771,7 +765,6 @@ class _ProfileScreenContent extends StatelessWidget {
               ),
             ),
           ),
-
           if (hasScore) ...[
             SizedBox(width: 6.w),
             Container(
@@ -809,19 +802,18 @@ class _ProfileScreenContent extends StatelessWidget {
     return null;
   }
 
-
   void _showFullScreenImage(BuildContext context, UserEntity user) {
     final imageProvider = _getProfileImage(user);
     if (imageProvider == null) return;
 
     showGeneralDialog(
       context: context,
-      barrierColor: Colors.black.withOpacity(0.85), // شفافية مع لون أسود
-      barrierDismissible: true, // يسمح بالإغلاق بالضغط خارج الصورة
+      barrierColor: Colors.black.withOpacity(0.85),
+      barrierDismissible: true,
       barrierLabel: 'صورة البروفايل',
       pageBuilder: (context, animation, secondaryAnimation) {
         return BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10), // blur للخلفية
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
           child: Dialog(
             backgroundColor: Colors.transparent,
             insetPadding: EdgeInsets.zero,
@@ -830,7 +822,6 @@ class _ProfileScreenContent extends StatelessWidget {
               height: MediaQuery.of(context).size.height,
               child: Stack(
                 children: [
-                  // ========== الصورة مع الزووم ==========
                   Center(
                     child: Container(
                       constraints: BoxConstraints(
@@ -844,9 +835,8 @@ class _ProfileScreenContent extends StatelessWidget {
                           minScale: PhotoViewComputedScale.contained * 0.8,
                           maxScale: PhotoViewComputedScale.covered * 4,
                           initialScale: PhotoViewComputedScale.contained,
-                          backgroundDecoration: BoxDecoration(
-                            color: Colors.transparent, // شفافية كاملة
-                          ),
+                          backgroundDecoration:
+                          const BoxDecoration(color: Colors.transparent),
                           loadingBuilder: (context, event) => Center(
                             child: CircularProgressIndicator(
                               color: Colors.white,
@@ -856,8 +846,6 @@ class _ProfileScreenContent extends StatelessWidget {
                       ),
                     ),
                   ),
-
-                  // ========== زر الإغلاق ==========
                   Positioned(
                     top: MediaQuery.of(context).padding.top + 10.h,
                     right: 10.w,
@@ -899,7 +887,7 @@ class _ProfileScreenContent extends StatelessWidget {
       children: [
         GestureDetector(
           onTap: imageProvider != null
-              ? () => _showFullScreenImage(context, user)  // افتح الصورة كاملة
+              ? () => _showFullScreenImage(context, user)
               : null,
           child: Container(
             decoration: BoxDecoration(
@@ -1001,24 +989,11 @@ class _ProfileScreenContent extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
-            // boxShadow: [
-            //   BoxShadow(
-            //     color: Colors.black.withOpacity(0.3),
-            //     blurRadius: 15.r,
-            //     offset: const Offset(0, 5),
-            //   ),
-            //   BoxShadow(
-            //     color: Colors.white.withOpacity(0.1),
-            //     blurRadius: 5.r,
-            //     offset: const Offset(-2, -2),
-            //   ),
-            // ],
           ),
           child: Material(
             color: Colors.transparent,
             shape: const CircleBorder(),
             child: InkWell(
-              // borderRadius: BorderRadius.circular(30.r),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -1028,20 +1003,20 @@ class _ProfileScreenContent extends StatelessWidget {
               splashColor: Colors.white.withOpacity(0.2),
               highlightColor: Colors.white.withOpacity(0.1),
               child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
-                  transitionBuilder: (child, animation) {
-                    return ScaleTransition(
-                      scale: animation,
-                      child: FadeTransition(
-                        opacity: animation,
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: Icon(Icons.settings,
-                      key: const ValueKey('settings'),
-                      size: 22.sp,
-                      color: Colors.white)
+                duration: const Duration(milliseconds: 500),
+                transitionBuilder: (child, animation) {
+                  return ScaleTransition(
+                    scale: animation,
+                    child: FadeTransition(
+                      opacity: animation,
+                      child: child,
+                    ),
+                  );
+                },
+                child: Icon(Icons.settings,
+                    key: const ValueKey('settings'),
+                    size: 22.sp,
+                    color: Colors.white),
               ),
             ),
           ),
@@ -1049,7 +1024,6 @@ class _ProfileScreenContent extends StatelessWidget {
       },
     );
   }
-
 
   Widget _buildIconButton({
     required BuildContext context,
@@ -1083,8 +1057,10 @@ class _ProfileScreenContent extends StatelessWidget {
     final skillsHave = user.skillsList ?? [];
     final skillsWant = user.skillsWantToLearn ?? [];
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+    return Wrap(
+      spacing: 12.w,
+      runSpacing: 12.h,
+      alignment: WrapAlignment.center,
       children: [
         _buildMiniCard(
           context: context,
@@ -1093,7 +1069,6 @@ class _ProfileScreenContent extends StatelessWidget {
           count: _countSkills(skillsHave).toString(),
           color: Colors.green,
         ),
-        SizedBox(width: 8.w),
         _buildMiniCard(
           context: context,
           icon: Icons.school,
@@ -1107,20 +1082,19 @@ class _ProfileScreenContent extends StatelessWidget {
           labelKey: 'challenge_points',
           count: user.bonusPoints.toString(),
           color: Colors.amber,
+          isTappable: true,
         ),
       ],
     );
   }
 
-  // Fixed button builder with proper sizing for both languages
-  Widget _buildActionButtons(BuildContext context, UserEntity user,
-      ProfileCubit cubit) {
+  Widget _buildActionButtons(
+      BuildContext context, UserEntity user, ProfileCubit cubit) {
     final locale = Localizations.localeOf(context);
     final isArabic = locale.languageCode == 'ar';
 
     return Column(
       children: [
-        // Edit Profile Button
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
@@ -1128,11 +1102,10 @@ class _ProfileScreenContent extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                      BlocProvider.value(
-                        value: cubit,
-                        child: EditProfileScreen(user: user),
-                      ),
+                  builder: (_) => BlocProvider.value(
+                    value: cubit,
+                    child: EditProfileScreen(user: user),
+                  ),
                 ),
               ).then((_) => cubit.loadProfile());
             },
@@ -1141,8 +1114,7 @@ class _ProfileScreenContent extends StatelessWidget {
               foregroundColor: Colors.white,
               padding: EdgeInsets.symmetric(
                 vertical: 16.h,
-                horizontal: isArabic ? 12.w : 24
-                    .w, // Adjust padding based on language
+                horizontal: isArabic ? 12.w : 24.w,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1151,7 +1123,6 @@ class _ProfileScreenContent extends StatelessWidget {
               shadowColor: AppColors.primaryColor.withOpacity(0.3),
               textStyle: TextStyle(
                 fontSize: isArabic ? 15.sp : 16.sp,
-                // Slightly smaller font for Arabic
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Tajawal',
               ),
@@ -1175,8 +1146,6 @@ class _ProfileScreenContent extends StatelessWidget {
           ),
         ),
         SizedBox(height: 12.h),
-
-        // Logout Button
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
@@ -1186,8 +1155,7 @@ class _ProfileScreenContent extends StatelessWidget {
               foregroundColor: Colors.white,
               padding: EdgeInsets.symmetric(
                 vertical: 16.h,
-                horizontal: isArabic ? 12.w : 24
-                    .w, // Adjust padding based on language
+                horizontal: isArabic ? 12.w : 24.w,
               ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12.r),
@@ -1196,7 +1164,6 @@ class _ProfileScreenContent extends StatelessWidget {
               shadowColor: Colors.red.withOpacity(0.3),
               textStyle: TextStyle(
                 fontSize: isArabic ? 15.sp : 16.sp,
-                // Slightly smaller font for Arabic
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Tajawal',
               ),
@@ -1245,9 +1212,9 @@ class _ProfileScreenContent extends StatelessWidget {
                 gradient: isDarkMode
                     ? LinearGradient(
                   colors: [
-                    Color(0xFF121212),
-                    Color(0xFF1E1E1E),
-                    Color(0xFF2C2C2C),
+                    const Color(0xFF121212),
+                    const Color(0xFF1E1E1E),
+                    const Color(0xFF2C2C2C),
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
@@ -1260,14 +1227,13 @@ class _ProfileScreenContent extends StatelessWidget {
                   ],
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.0, 0.6, 1.0],
+                  stops: const [0.0, 0.6, 1.0],
                 ),
               ),
               child: SafeArea(
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      // Header Section
                       Container(
                         padding: EdgeInsets.only(
                           top: 24.h,
@@ -1294,11 +1260,8 @@ class _ProfileScreenContent extends StatelessWidget {
                           children: [
                             Row(
                               mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                            _buildIconSettingToggle(context)
-                              ],
+                              children: [_buildIconSettingToggle(context)],
                             ),
-
                             _buildProfileImage(user, context)
                                 .animate()
                                 .scale(duration: 500.ms)
@@ -1334,8 +1297,6 @@ class _ProfileScreenContent extends StatelessWidget {
                           ],
                         ),
                       ),
-
-                      // Main Content
                       Container(
                         padding: EdgeInsets.only(
                           top: 24.h,
@@ -1352,14 +1313,11 @@ class _ProfileScreenContent extends StatelessWidget {
                         ),
                         child: Column(
                           children: [
-                            // Stats Cards
                             _buildStatsSection(user, context)
                                 .animate()
                                 .slideY(begin: 0.1, duration: 400.ms)
                                 .fadeIn(delay: 300.ms),
                             SizedBox(height: 24.h),
-
-                            // Profile Info Section
                             Container(
                               padding: EdgeInsets.all(16.w),
                               decoration: BoxDecoration(
@@ -1375,8 +1333,8 @@ class _ProfileScreenContent extends StatelessWidget {
                               child: Column(
                                 children: [
                                   Text(
-                                    AppLocalizations.of(context)!.translate(
-                                        'profile_info') ??
+                                    AppLocalizations.of(context)!
+                                        .translate('profile_info') ??
                                         'Profile Information',
                                     style: TextStyle(
                                       fontSize: 18.sp,
@@ -1384,8 +1342,7 @@ class _ProfileScreenContent extends StatelessWidget {
                                       fontFamily: 'Tajawal',
                                       color: isDarkMode
                                           ? Colors.white
-                                          : Color(0xFF2D3748),
-                                      // Elegant dark gray
+                                          : const Color(0xFF2D3748),
                                       shadows: [
                                         Shadow(
                                           color: Colors.black.withOpacity(0.1),
@@ -1395,10 +1352,7 @@ class _ProfileScreenContent extends StatelessWidget {
                                       ],
                                     ),
                                   ),
-
                                   SizedBox(height: 16.h),
-
-                                  // Bio field
                                   _buildProfileField(
                                     context: context,
                                     icon: Icons.description_outlined,
@@ -1407,8 +1361,6 @@ class _ProfileScreenContent extends StatelessWidget {
                                     maxLines: 3,
                                   ).animate().fadeIn(delay: 400.ms),
                                   SizedBox(height: 12.h),
-
-                                  // Email field
                                   _buildProfileField(
                                     context: context,
                                     icon: Icons.email_outlined,
@@ -1419,8 +1371,6 @@ class _ProfileScreenContent extends StatelessWidget {
                               ),
                             ),
                             SizedBox(height: 24.h),
-
-                            // Skills Sections
                             Column(
                               children: [
                                 _buildSkillsChipsSection(
@@ -1443,14 +1393,10 @@ class _ProfileScreenContent extends StatelessWidget {
                               ],
                             ),
                             SizedBox(height: 24.h),
-
-                            // Action Buttons
                             _buildActionButtons(context, user, cubit)
                                 .animate()
                                 .fadeIn(delay: 600.ms),
-
-                            // Bottom padding
-                            SizedBox(height: 20.h), // Increased bottom padding
+                            SizedBox(height: 20.h),
                           ],
                         ),
                       ),
@@ -1462,15 +1408,14 @@ class _ProfileScreenContent extends StatelessWidget {
           );
         }
 
-        // Loading state
         return Scaffold(
           body: Container(
             decoration: BoxDecoration(
               gradient: isDarkMode
                   ? LinearGradient(
                 colors: [
-                  Color(0xFF121212),
-                  Color(0xFF1E1E1E),
+                  const Color(0xFF121212),
+                  const Color(0xFF1E1E1E),
                 ],
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
@@ -1502,8 +1447,9 @@ class _ProfileScreenContent extends StatelessWidget {
                   ),
                   SizedBox(height: 20.h),
                   Text(
-                    AppLocalizations.of(context)!.translate(
-                        'loading_profile') ?? 'Loading Profile...',
+                    AppLocalizations.of(context)!
+                        .translate('loading_profile') ??
+                        'Loading Profile...',
                     style: TextStyle(
                       color: Colors.white.withOpacity(0.8),
                       fontSize: 16.sp,

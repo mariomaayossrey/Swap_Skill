@@ -480,7 +480,7 @@
         "pinch_to_zoom": "اسحب للتكبير",
         "rotate": "تدوير",
         "flip": "عكس",
-        "reset": "إعادة تعيين",
+
         "tutorial_skip": "تخطي",
         "tutorial_next": "التالي",
         "tutorial_done": "تم",
@@ -523,7 +523,31 @@
         "completed": "مكتمل",
         "not_completed": "غير مكتمل",
         "challenge_score": "نتيجة التحدي",
-        "challenges": "التحديات"
+        "challenges": "التحديات",
+        "challenge_points_history": "سجل النقاط التحدي",
+        "no_challenges_yet": "لا توجد تحديات حتى الآن",
+        "start_quizzes_to_earn_points": "ابدأ إجراء الاختبارات لكسب نقاط التحدي وتتبع تقدمك هنا!",
+        "explore_challenges": "استكشاف التحديات",
+        "total_challenges": "إجمالي التحديات",
+        "your_challenges": "تحدياتك",
+        "skills_progress": "تقدم المهارات",
+        "attempts": "محاولات",
+        "overall_score": "النقاط الإجمالية",
+
+        "completed_on": "مكتمل في",
+        "performance_analysis": "تحليل الأداء",
+        "skills_breakdown": "تفصيل المهارات",
+        "score_distribution": "توزيع النقاط",
+        "recommendations": "التوصيات",
+
+        "strengths": "نقاط القوة",
+        "excellent_keep_it_up": "أداء ممتاز! استمر في العمل الجيد!",
+        "good_practice_more": "عمل جيد! تمرن أكثر للوصول إلى التميز.",
+        "keep_practicing": "استمر في الممارسة! ركز على المهارات التي تحتاج إلى تحسين.",
+        "excellent_mastery": "إتقان ممتاز لهذه المهارة",
+        "good_understanding": "فهم جيد لهذه المهارة",
+        "basic_understanding": "فهم أساسي، يحتاج إلى ممارسة",
+        "needs_work": "يحتاج إلى مزيد من العمل والممارسة"
 
 
 }

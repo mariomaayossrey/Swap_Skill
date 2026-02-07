@@ -328,7 +328,6 @@
     "previous": "Previous",
     "skip": "Skip",
     "submit": "Submit",
-    "reset": "Reset",
     "apply": "Apply",
     "update": "Update",
     "create": "Create",
@@ -505,10 +504,10 @@
     "start_quiz": "Start Quiz",
     "excellent": "Excellent",
     "good": "Good",
-    "needs_improvement": "Needs Improvement",
+
     "start": "Start",
     "challenge_tip": "Get 70% or more on each skill to complete the challenge and win bonus points!",
-    "challenge_points": "Challenge Points",
+
     "points": "points",
     "your_score": "Your Score",
     "points_added_to_profile": "These points have been added to your profile!",
@@ -521,7 +520,33 @@
     "completed": "Completed",
     "not_completed": "Not Completed",
     "challenge_score": "Challenge Score",
-    "challenges": "Challenges"
+    "challenges": "Challenges",
+
+        "challenge_points_history": "Challenge Points History",
+        "no_challenges_yet": "No Challenges Yet",
+        "start_quizzes_to_earn_points": "Start taking quizzes to earn challenge points and track your progress here!",
+        "explore_challenges": "Explore Challenges",
+        "total_challenges": "Total Challenges",
+        "your_challenges": "Your Challenges",
+        "skills_progress": "Skills Progress",
+        "attempts": "attempts",
+        "overall_score": "Overall Score",
+        "challenge_points": "Points",
+        "completed_on": "Completed",
+        "performance_analysis": "Performance Analysis",
+        "skills_breakdown": "Skills Breakdown",
+        "score_distribution": "Score Distribution",
+        "recommendations": "Recommendations",
+        "needs_improvement": "Needs improvement",
+        "strengths": "Strengths",
+        "excellent_keep_it_up": "Excellent performance! Keep up the good work!",
+        "good_practice_more": "Good job! Practice more to reach excellence.",
+        "keep_practicing": "Keep practicing! Focus on the skills that need improvement.",
+        "excellent_mastery": "Excellent mastery of this skill",
+        "good_understanding": "Good understanding of this skill",
+        "basic_understanding": "Basic understanding, needs practice",
+        "needs_work": "Needs more work and practice"
+
 
 
 
