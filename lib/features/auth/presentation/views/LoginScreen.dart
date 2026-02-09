@@ -582,7 +582,7 @@ class _LoginScreenState extends State<LoginScreen>
       desc: userFriendlyMessage,
       btnOkText: AppLocalizations.of(context)!.translate('ok') ?? 'OK',
       btnOkOnPress: () {
-        _currentDialog!.autoHide;
+        Navigator.pop(context);
       },
       titleTextStyle: TextStyle(
         fontSize: 16.sp,
