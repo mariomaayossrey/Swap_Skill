@@ -809,7 +809,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   : AppColors.primaryColor,
             ),
             child: Text(skillsNeedingQuiz.isEmpty
-                ? 'Update Profile 🎉'
+                ? 'Update Profile '
                 : 'Save & Update Anyway'),
           ),
         ],

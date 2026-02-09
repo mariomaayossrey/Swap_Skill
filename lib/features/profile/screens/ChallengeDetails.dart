@@ -169,12 +169,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _buildCompactStatItem(
-                        icon: Icons.star,
-                        label: 'Points',
-                        value: '${widget.challengeScore}/10',
-                        color: Colors.white,
-                      ),
-                      _buildCompactStatItem(
                         icon: Icons.calendar_today,
                         label: 'Date',
                         value: _formatDate(widget.completedDate),
@@ -192,61 +186,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               ),
             ),
 
-            // Performance Card - Compact
-            _buildCompactSectionCard(
-              title: 'Performance',
-              icon: Icons.assessment,
-              iconColor: overallScoreColor, // Use same color as overall score
-              child: Column(
-                children: [
-                  _buildCompactPerformanceIndicator(widget.totalScore),
-                  SizedBox(height: 12.h),
-                  Container(
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: overallScoreColor.withOpacity(0.08),
-                      borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(
-                        color: overallScoreColor.withOpacity(0.2),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: EdgeInsets.all(6.w),
-                          decoration: BoxDecoration(
-                            color: overallScoreColor.withOpacity(0.2),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            _getPerformanceIcon(widget.totalScore),
-                            color: overallScoreColor,
-                            size: 18.sp,
-                          ),
-                        ),
-                        SizedBox(width: 10.w),
-                        Expanded(
-                          child: Text(
-                            _getPerformanceMessage(widget.totalScore),
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              color: widget.isDarkMode
-                                  ? Colors.white70
-                                  : overallScoreColor.withOpacity(0.9),
-                              fontFamily: 'Tajawal',
-                              height: 1.3,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Skills Breakdown Card - Compact
             _buildCompactSectionCard(
               title: 'Skills',
               icon: Icons.library_books,
@@ -343,54 +282,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
               ),
             ),
 
-            // Recommendations Card - Compact
-            _buildCompactSectionCard(
-              title: 'Tips',
-              icon: Icons.lightbulb_outline,
-              iconColor: Colors.amber,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildCompactRecommendations(),
-                  SizedBox(height: 12.h),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(12.w),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withOpacity(0.05),
-                      borderRadius: BorderRadius.circular(12.r),
-                      border: Border.all(
-                        color: Colors.amber.withOpacity(0.2),
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Next Steps',
-                          style: TextStyle(
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w600,
-                            color: widget.isDarkMode ? Colors.white : Colors.amber,
-                            fontFamily: 'Tajawal',
-                          ),
-                        ),
-                        SizedBox(height: 6.h),
-                        Text(
-                          _getNextSteps(),
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            color: widget.isDarkMode ? Colors.white70 : Colors.grey[700],
-                            fontFamily: 'Tajawal',
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
 
             SizedBox(height: 24.h),
           ],
@@ -590,74 +481,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     );
   }
 
-  Widget _buildCompactPerformanceIndicator(int score) {
-    final scoreColor = _getOverallScoreCardColor(score);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Your Score',
-              style: TextStyle(
-                fontSize: 15.sp,
-                color: widget.isDarkMode ? Colors.white : Colors.black,
-                fontFamily: 'Tajawal',
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
-              decoration: BoxDecoration(
-                color: scoreColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(
-                  color: scoreColor.withOpacity(0.2),
-                ),
-              ),
-              child: Text(
-                '$score%',
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.bold,
-                  color: scoreColor,
-                  fontFamily: 'Tajawal',
-                ),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: 10.h),
-        Container(
-          height: 8.h,
-          decoration: BoxDecoration(
-            color: widget.isDarkMode
-                ? Colors.white.withOpacity(0.1)
-                : Colors.grey[200],
-            borderRadius: BorderRadius.circular(4.r),
-          ),
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: score / 100,
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    scoreColor,
-                    scoreColor.withOpacity(0.7),
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-                borderRadius: BorderRadius.circular(4.r),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 
   Widget _buildCompactSkillProgressItem(String skill, int score) {
     final scoreColor = _getOverallScoreCardColor(score);
@@ -970,15 +793,6 @@ class _ChallengeDetailsScreenState extends State<ChallengeDetailsScreen> {
     }
   }
 
-  String _getNextSteps() {
-    if (widget.totalScore >= 80) {
-      return 'Try advanced challenges to push further.';
-    } else if (widget.totalScore >= 60) {
-      return 'Review lower-scoring areas and practice.';
-    } else {
-      return 'Start with basics and build gradually.';
-    }
-  }
 
   String _formatDate(DateTime date) {
     return '${date.day}/${date.month}/${date.year}';

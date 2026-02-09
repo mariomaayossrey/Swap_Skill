@@ -490,7 +490,6 @@
         "tutorial_chat": "تواصل مع الناس من هنا",
         "tutorial_profile": "بروفايلك والإعدادات",
 
-
         "tutorial_home_desc": "اكتشف المحتوى المخصص والإجراءات السريعة",
         "tutorial_explore_desc": "ابحث عن محتوى جديد واكتشف المجتمعات",
         "tutorial_chat_desc": "تواصل مع الأصدقاء وأرسل الرسائل",
@@ -499,7 +498,6 @@
         "tutorial_completed": "تم إكمال الشرح! أنت مستعد للاستكشاف.",
         "tutorial_skipped": "لقد تخطيت الشرح التوضيحي",
         "tutorial_show_again": "عرض مرة أخرى",
-
 
         "challenge_progress": "تقدم التحدي",
         "skills_technologies": "المهارات والتقنيات",
@@ -515,7 +513,6 @@
         "your_score": "نتيجتك",
         "points_added_to_profile": "تمت إضافة هذه النقاط إلى بروفايلك!",
         "failed_to_load_questions": "فشل تحميل الأسئلة",
-
 
         "challenge_completed": "اكتمل التحدي!",
         "congrats_challenge_complete": "مبروك! لقد أكملت التحدي بنجاح.",
@@ -547,7 +544,29 @@
         "excellent_mastery": "إتقان ممتاز لهذه المهارة",
         "good_understanding": "فهم جيد لهذه المهارة",
         "basic_understanding": "فهم أساسي، يحتاج إلى ممارسة",
-        "needs_work": "يحتاج إلى مزيد من العمل والممارسة"
+        "needs_work": "يحتاج إلى مزيد من العمل والممارسة",
 
-
+        "complete_profile": "أكمل ملفك الشخصي",
+        "quizzes_required_subtitle": "اختبارات مطلوبة لبعض المهارات",
+        "ready_to_update": "جاهز للتحديث!",
+        "all_requirements_met": "تم استيفاء جميع المتطلبات",
+        "quizzes_required": "اختبارات مطلوبة",
+        "all_set": "جاهز تماماً!",
+        "quizzes_required_desc": "لعرض هذه المهارات، تحتاج إلى اجتياز اختباراتها (النتيجة ≥ 50%):",
+        "ready_desc": "جاهز لتحديث ملفك الشخصي! جميع المهارات تبدو رائعة. ",
+        "skills_needing_quiz": "المهارات التي تحتاج إلى إكمال الاختبار:",
+        "quiz_required": "اختبار مطلوب",
+        "and_x_more": "... و {count} أخرى",
+        "and_x_more_skills": "... و {count} مهارة أخرى",
+        "and_x_more_skills_plural": "... و {count} مهارات أخرى",
+        "all_quizzes_completed": "تم إكمال جميع الاختبارات بنجاح",
+        "quick_tips": "نصائح سريعة",
+        "tip1": "يمكنك أداء الاختبارات في أي وقت من ملفك الشخصي",
+        "tip2": "مهارات \"أريد تعلمها\" لا تتطلب اختبارات",
+        "tip3_incomplete": "يمكنك الحفظ والتحديث الآن، وإضافة الاختبارات لاحقاً",
+        "tip3_complete": "سيعرض ملفك الشخصي جميع المهارات المكتملة",
+        "review_profile": "مراجعة الملف الشخصي",
+        "save_update_anyway": "حفظ وتحديث على أي حال",
+        "profile_update_success": "تم تحديث الملف الشخصي بنجاح",
+        "profile_update_failed": "فشل التحديث"
 }

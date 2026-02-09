@@ -183,63 +183,7 @@ class _ChallengePointsScreenState extends State<ChallengePointsScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(width: 8.w),
-                  Flexible(
-                    flex: 1,
-                    child: Container(
-                      constraints: BoxConstraints(
-                        minWidth: 70.w * (isSmallScreen ? 0.9 : 1.0),
-                      ),
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.w * (isSmallScreen ? 0.9 : 1.0),
-                        vertical: 8.h,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            _getScoreColor(challengeScore).withOpacity(0.9),
-                            _getScoreColor(challengeScore).withOpacity(0.7),
-                          ],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(25.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _getScoreColor(challengeScore).withOpacity(0.3),
-                            blurRadius: 10.r,
-                            spreadRadius: 1.r,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.star,
-                            color: Colors.white,
-                            size: 16.sp * fontSizeMultiplier,
-                          ),
-                          SizedBox(width: 6.w),
-                          Flexible(
-                            child: Text(
-                              '$challengeScore/10',
-                              style: TextStyle(
-                                fontSize: 14.sp * fontSizeMultiplier,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                fontFamily: 'Tajawal',
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+
                 ],
               ),
 
