@@ -359,7 +359,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _selectedSkillsWantIds.remove(skillObj.id);
       }
     } catch (e) {
-      print('⚠️ Could not find skill to remove ID: $skill');
+      print('Could not find skill to remove ID: $skill');
     }
 
     setState(() {
@@ -417,8 +417,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           uiSettings: [
             AndroidUiSettings(
               toolbarTitle: AppLocalizations.of(context)!
-                  .translate('crop_image') ??
-                  'Crop Image',
+                  .translate('crop_image'),
               toolbarColor: AppColors.primaryColor,
               toolbarWidgetColor: Colors.white,
               initAspectRatio: CropAspectRatioPreset.original,
@@ -428,8 +427,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
             IOSUiSettings(
               title: AppLocalizations.of(context)!
-                  .translate('crop_image') ??
-                  'Crop Image',
+                  .translate('crop_image'),
               aspectRatioLockEnabled: false,
               resetButtonHidden: false,
               rotateButtonsHidden: false,
@@ -445,8 +443,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
           _showSuccessFeedback(
             AppLocalizations.of(context)!
-                .translate('image_cropped') ??
-                'Image cropped successfully',
+                .translate('image_cropped') ,
             Icons.crop,
             AppColors.primaryColor,
           );
@@ -473,8 +470,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       _showErrorDialog(
         AppLocalizations.of(context)!
-            .translate('failed_to_pick_image') ??
-            'Failed to pick image',
+            .translate('failed_to_pick_image') ,
         e.toString(),
       );
     } finally {
@@ -520,8 +516,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     children: [
                       Text(
                         AppLocalizations.of(context)!
-                            .translate('profile_picture') ??
-                            'Profile Picture',
+                            .translate('profile_picture'),
                         style: TextStyle(
                           fontSize: 18.sp,
                           fontWeight: FontWeight.bold,
@@ -575,8 +570,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       SizedBox(width: 8.w),
                       Text(
                         AppLocalizations.of(context)!
-                            .translate('pinch_to_zoom') ??
-                            'Pinch to zoom',
+                            .translate('pinch_to_zoom') ,
                         style: TextStyle(
                           fontSize: 14.sp,
                           color:
@@ -672,150 +666,127 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   void _showUnsavedChangesDialog() {
-    showDialog(
+    AwesomeDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Row(
-          children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.amber),
-            SizedBox(width: 8),
-            Text('Wait! You have unsaved changes'),
-          ],
-        ),
-        content: const Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('You\'ve made changes that haven\'t been saved yet.'),
-            SizedBox(height: 8),
-            Text('Would you like to save your progress or leave without saving?'),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Keep Editing',
-                style: TextStyle(color: Colors.grey)),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.grey[300],
-              foregroundColor: Colors.grey[800],
-            ),
-            child: const Text('Leave Anyway'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _showConfirmUpdateDialog();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primaryColor,
-            ),
-            child: const Text('Save & Exit'),
-          ),
-        ],
+      dialogType: DialogType.warning,
+      animType: AnimType.scale,
+      title: 'Unsaved Changes',
+      titleTextStyle: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+      desc:
+      'You\'ve made changes that haven\'t been saved yet.\n\n'
+          'Would you like to save your progress or leave without saving?',
+      descTextStyle: TextStyle(fontSize: 14.sp),
+      btnCancelText: 'Keep Editing',
+      btnCancelOnPress: () {},
+      btnCancelColor: Colors.grey,
+      btnOkText: 'Leave Anyway',
+      btnOkColor: Colors.grey[400],
+      btnOkOnPress: () {},
+      buttonsTextStyle: TextStyle(fontSize: 13.sp),
+      customHeader: Icon(
+        Icons.warning_amber_rounded,
+        size: 50.sp,
+        color: Colors.amber,
       ),
-    );
+      showCloseIcon: true,
+      dialogBorderRadius: BorderRadius.circular(16.r),
+      padding: EdgeInsets.all(16.w),
+      onDismissCallback: (_) {},
+      btnOk: ElevatedButton(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primaryColor,
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 10.h),
+        ),
+        onPressed: () {
+          Navigator.pop(context);
+          _showConfirmUpdateDialog();
+        },
+        child: Text(
+          'Save & Exit',
+          style: TextStyle(fontSize: 13.sp),
+        ),
+      ),
+    ).show();
   }
+
+
 
   void _showConfirmUpdateDialog() {
     final skillsNeedingQuiz = <String>[];
+
     for (int i = 0; i < _selectedSkillsHave.length; i++) {
       if (i < _selectedSkillsHaveIds.length) {
         final skillId = _selectedSkillsHaveIds[i];
         if (!_quizResults.containsKey(skillId) ||
             _quizResults[skillId]! < 50.0) {
-          skillsNeedingQuiz.add('${_selectedSkillsHave[i]}');
+          skillsNeedingQuiz.add(_selectedSkillsHave[i]);
         }
       }
     }
 
-    String? message;
+    String message;
     if (skillsNeedingQuiz.isNotEmpty) {
       final skillList = skillsNeedingQuiz
           .take(3)
           .map((skill) => '• $skill')
           .join('\n');
+
       final extraCount = skillsNeedingQuiz.length > 3
           ? '\n... and ${skillsNeedingQuiz.length - 3} more'
           : '';
 
-      message = 'To showcase these skills, you\'ll need to pass their quizzes (≥50%):\n\n'
+      message =
+      'To showcase these skills, you\'ll need to pass their quizzes (≥50%):\n\n'
           '$skillList$extraCount\n\n'
-          '💡 Tips:\n'
+          ' Tips:\n'
           '1. You can take quizzes later\n'
           '2. "Skills I Want to Learn" don\'t require quizzes\n'
           '3. You can still save and update your profile';
     } else {
-      message = 'Ready to update your profile? All skills look good! 🎉\n\n'
+      message =
+      'Ready to update your profile? All skills look good! \n\n'
           'Remember: "Skills I Want to Learn" don\'t require quizzes.';
     }
 
-    showDialog(
+    AwesomeDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: skillsNeedingQuiz.isNotEmpty
-            ? const Row(
-          children: [
-            Icon(Icons.quiz_outlined, color: Colors.amber),
-            SizedBox(width: 8),
-            Text('Complete Your Skills Profile'),
-          ],
-        )
-            : const Row(
-          children: [
-            Icon(Icons.check_circle, color: Colors.green),
-            SizedBox(width: 8),
-            Text('Ready to Update!'),
-          ],
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text("message"),
-              const SizedBox(height: 16),
-              if (skillsNeedingQuiz.isNotEmpty)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.amber.withOpacity(0.3)),
-                  ),
-                  child: const Text(
-                    'You can always take quizzes later from your profile.',
-                    style: TextStyle(fontSize: 13),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Review Profile'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              _saveSkillsToServer();
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: skillsNeedingQuiz.isEmpty
-                  ? Colors.green
-                  : AppColors.primaryColor,
-            ),
-            child: Text(skillsNeedingQuiz.isEmpty
-                ? 'Update Profile '
-                : 'Save & Update Anyway'),
-          ),
-        ],
+      dialogType: skillsNeedingQuiz.isNotEmpty
+          ? DialogType.info
+          : DialogType.success,
+      animType: AnimType.scale,
+      title: skillsNeedingQuiz.isNotEmpty
+          ? 'Complete Your Skills Profile'
+          : 'Ready to Update!',
+      titleTextStyle: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.bold),
+      desc: message,
+      descTextStyle: TextStyle(fontSize: 14.sp),
+      dialogBorderRadius: BorderRadius.circular(16.r),
+      padding: EdgeInsets.all(16.w),
+      btnCancelText: 'Review Profile',
+      btnCancelOnPress: () {},
+      btnCancelColor: Colors.grey,
+      btnOkText: skillsNeedingQuiz.isEmpty
+          ? 'Update Profile'
+          : 'Save & Update Anyway',
+      btnOkColor: skillsNeedingQuiz.isEmpty
+          ? Colors.green
+          : AppColors.primaryColor,
+      btnOkOnPress: () {
+        _saveSkillsToServer();
+      },
+      buttonsTextStyle: TextStyle(fontSize: 13.sp),
+      customHeader: Icon(
+        skillsNeedingQuiz.isNotEmpty
+            ? Icons.quiz_outlined
+            : Icons.check_circle,
+        size: 50.sp,
+        color: skillsNeedingQuiz.isNotEmpty
+            ? Colors.amber
+            : Colors.green,
       ),
-    );
+    ).show();
   }
+
 
   void _showAwesomeDialog({
     required DialogType type,
