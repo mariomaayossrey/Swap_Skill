@@ -2,7 +2,6 @@
         "app_title": "تبادل المهارات",
         "slogan": "تبادل مهاراتك وتطور مع أصدقائك",
         "tagline": "أهلاً وسهلاً\nتسجيل الدخول",
-        "loading": "جاري التحميل...",
         "welcome_to_app": "مرحباً بك في تبادل المهارات!",
         "welcome_user": "أهلاً يا {{name}}!",
         "test_button": "جرب الترجمة",
@@ -568,5 +567,9 @@
         "review_profile": "مراجعة الملف الشخصي",
         "save_update_anyway": "حفظ وتحديث على أي حال",
         "profile_update_success": "تم تحديث الملف الشخصي بنجاح",
-        "profile_update_failed": "فشل التحديث"
+        "profile_update_failed": "فشل التحديث",
+
+        "loading_quiz": "جاري تحضير الاختبار",
+        "please_wait": "يرجى الانتظار جاري تحميل الأسئلة...",
+        "loading": "جاري التحميل..."
 }
