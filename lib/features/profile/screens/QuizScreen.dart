@@ -166,7 +166,6 @@ class _QuizScreenState extends State<QuizScreen> {
     int notAnswered = 0;
     int totalQuestions = questions.length;
 
-    // Calculate statistics
     for (int i = 0; i < userAnswers.length; i++) {
       if (userAnswers[i] == true) {
         correctAnswers++;
@@ -189,13 +188,11 @@ class _QuizScreenState extends State<QuizScreen> {
     Color performanceColor = _getPerformanceColor(percentage);
     IconData performanceIcon = _getPerformanceIcon(percentage);
 
-    // Show the enhanced results dialog
     showDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.5),
       builder: (_) {
-        // Trigger a little animation after dialog appears
         Future.delayed(Duration(milliseconds: 300), () {
           // You could trigger confetti or other animations here
         });
@@ -277,7 +274,6 @@ class _QuizScreenState extends State<QuizScreen> {
 
                         SizedBox(height: 20),
 
-                        // Result title with animation
                         Column(
                           children: [
                             Text(
@@ -321,7 +317,6 @@ class _QuizScreenState extends State<QuizScreen> {
 
                   SizedBox(height: 32),
 
-                  // Score Summary Cards
                   Container(
                     padding: EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -370,44 +365,6 @@ class _QuizScreenState extends State<QuizScreen> {
 
                   SizedBox(height: 32),
 
-                  // Detailed Statistics
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Detailed Statistics",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.grey[900],
-                        ),
-                      ),
-                      SizedBox(height: 16),
-
-                      _buildStatRow(
-                        label: "Accuracy",
-                        value: "${percentage.toStringAsFixed(1)}%",
-                        icon: Icons.bar_chart,
-                        color: performanceColor,
-                      ),
-                      _buildStatRow(
-                        label: "Time Per Question",
-                        value: "10s",
-                        icon: Icons.schedule,
-                        color: Colors.blue,
-                      ),
-                      _buildStatRow(
-                        label: "Completion",
-                        value: "${((current + 1) / totalQuestions * 100).toStringAsFixed(0)}%",
-                        icon: Icons.assignment_turned_in,
-                        color: Colors.purple,
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 32),
-
-                  // Performance Insights
                   Container(
                     padding: EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -461,35 +418,9 @@ class _QuizScreenState extends State<QuizScreen> {
                       ],
                     ),
                   ),
-
                   SizedBox(height: 32),
-
-                  // Action Buttons
                   Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            Navigator.pop(context);
-                          },
-                          style: OutlinedButton.styleFrom(
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            side: BorderSide(color: Colors.grey[300]!),
-                          ),
-                          child: Text(
-                            "Review Answers",
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.grey[700],
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 12),
                       Expanded(
                         child: ElevatedButton(
                           onPressed: () {
@@ -524,29 +455,6 @@ class _QuizScreenState extends State<QuizScreen> {
                       ),
                     ],
                   ),
-
-                  SizedBox(height: 16),
-
-                  // Retry option for low scores
-                  if (percentage < 60)
-                    Center(
-                      child: TextButton.icon(
-                        onPressed: () {
-                          Navigator.pop(context);
-                          setState(() {
-                            current = 0;
-                            score = 0;
-                            userAnswers = List<bool?>.filled(questions.length, null);
-                            _startTimer();
-                          });
-                        },
-                        icon: Icon(Icons.refresh, size: 18),
-                        label: Text(
-                          "Try Again for Better Score",
-                          style: TextStyle(color: performanceColor),
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -556,7 +464,6 @@ class _QuizScreenState extends State<QuizScreen> {
     );
   }
 
-// Helper methods for the enhanced dialog
   Widget _buildScoreCard({
     required String title,
     required int value,
@@ -594,46 +501,6 @@ class _QuizScreenState extends State<QuizScreen> {
     );
   }
 
-  Widget _buildStatRow({
-    required String label,
-    required String value,
-    required IconData icon,
-    required Color color,
-  }) {
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Container(
-            padding: EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 15,
-                color: Colors.grey[700],
-              ),
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildInsightItem({
     required String title,

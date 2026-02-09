@@ -545,7 +545,32 @@
         "excellent_mastery": "Excellent mastery of this skill",
         "good_understanding": "Good understanding of this skill",
         "basic_understanding": "Basic understanding, needs practice",
-        "needs_work": "Needs more work and practice"
+        "needs_work": "Needs more work and practice",
+
+    "complete_profile": "Complete Your Profile",
+    "quizzes_required_subtitle": "Quizzes required for some skills",
+    "ready_to_update": "Ready to Update!",
+    "all_requirements_met": "All requirements are met",
+    "quizzes_required": "Quizzes Required",
+    "all_set": "All Set!",
+    "quizzes_required_desc": "To showcase these skills, you need to pass their quizzes (score ≥ 50%):",
+    "ready_desc": "Ready to update your profile! All skills look great. ",
+    "skills_needing_quiz": "Skills needing quiz completion:",
+    "quiz_required": "Quiz Required",
+    "and_x_more": "... and {count} more",
+    "and_x_more_skills": "... and {count} more skill",
+    "and_x_more_skills_plural": "... and {count} more skills",
+    "all_quizzes_completed": "All quizzes completed successfully",
+    "quick_tips": "Quick Tips",
+    "tip1": "Quizzes can be taken anytime from your profile",
+    "tip2": "\"Skills I Want to Learn\" don't require quizzes",
+    "tip3_incomplete": "You can save and update now, add quizzes later",
+    "tip3_complete": "Your profile will showcase all completed skills",
+    "review_profile": "Review Profile",
+    "save_update_anyway": "Save & Update Anyway",
+    "profile_update_success": "Profile Updated Successfully",
+    "profile_update_failed": "Update Failed"
+
 
 
 
