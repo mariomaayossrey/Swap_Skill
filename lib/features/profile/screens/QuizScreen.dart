@@ -31,6 +31,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Random _random = Random();
   List<int> _questionOrder = [];
   int? _selectedOptionIndex;
+  List<bool> _manualAnswers = []; // Track if user manually answered each question
 
   @override
   void initState() {
@@ -40,6 +41,7 @@ class _QuizScreenState extends State<QuizScreen> {
     _initializeQuestionOrder();
 
     userAnswers = List<bool?>.filled(questions.length, null);
+    _manualAnswers = List<bool>.filled(questions.length, false);
 
     _startTimer();
 
@@ -91,6 +93,8 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _handleTimeout() {
     if (!_isAnswered && current < questions.length) {
+      // Mark as timeout (not manually answered)
+      _manualAnswers[current] = false;
       userAnswers[current] = false;
 
       if (current < questions.length - 1) {
@@ -129,6 +133,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
     _isAnswered = true;
     _selectedOptionIndex = index;
+    _manualAnswers[current] = true; // Mark as manually answered
     _timer?.cancel();
 
     final currentQuestion = questions[current];
@@ -163,24 +168,20 @@ class _QuizScreenState extends State<QuizScreen> {
     int correctAnswers = 0;
     int wrongAnswers = 0;
     int timeOutAnswers = 0;
-    int notAnswered = 0;
     int totalQuestions = questions.length;
 
-    for (int i = 0; i < userAnswers.length; i++) {
+    for (int i = 0; i < totalQuestions; i++) {
       if (userAnswers[i] == true) {
         correctAnswers++;
       } else if (userAnswers[i] == false) {
-        wrongAnswers++;
-      } else {
-        notAnswered++;
+        // Check if it was a timeout or wrong answer
+        if (_manualAnswers[i] == true) {
+          wrongAnswers++; // User selected wrong answer manually
+        } else {
+          timeOutAnswers++; // Timeout occurred
+        }
       }
-    }
-
-    // Count timeout questions
-    for (int i = 0; i < current; i++) {
-      if (userAnswers[i] == false && !_isAnsweredForQuestion(i)) {
-        timeOutAnswers++;
-      }
+      // userAnswers[i] == null means not attempted
     }
 
     double percentage = ((correctAnswers / totalQuestions) * 100);
@@ -399,9 +400,9 @@ class _QuizScreenState extends State<QuizScreen> {
                         SizedBox(height: 12),
                         _buildInsightItem(
                           title: "Speed",
-                          subtitle: percentage >= 80 ? "Excellent" : percentage >= 60 ? "Good" : "Needs improvement",
+                          subtitle: timeOutAnswers == 0 ? "Good timing" : "Too many timeouts",
                           icon: Icons.flash_on,
-                          color: percentage >= 80 ? Colors.green : percentage >= 60 ? Colors.amber : Colors.red,
+                          color: timeOutAnswers == 0 ? Colors.green : Colors.orange,
                         ),
                         _buildInsightItem(
                           title: "Accuracy",
@@ -625,10 +626,6 @@ class _QuizScreenState extends State<QuizScreen> {
     if (percentage >= 60) return Colors.orange;
     if (percentage >= 50) return Colors.amber;
     return Colors.red;
-  }
-
-  bool _isAnsweredForQuestion(int index) {
-    return userAnswers[index] != false || index == current;
   }
 
   String _formatTime(int seconds) {
