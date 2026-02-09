@@ -569,11 +569,9 @@
     "review_profile": "Review Profile",
     "save_update_anyway": "Save & Update Anyway",
     "profile_update_success": "Profile Updated Successfully",
-    "profile_update_failed": "Update Failed"
+    "profile_update_failed": "Update Failed",
 
-
-
-
-
-
+    "loading_quiz": "Preparing Quiz",
+    "please_wait": "Please wait while we load the questions...",
+    "loading": "Loading..."
 }

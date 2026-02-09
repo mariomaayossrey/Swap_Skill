@@ -892,24 +892,6 @@ class _SettingsScreenState extends State<SettingsScreen>  {
                   onTap: () => _showDeleteAccountDialog(context),
                   iconColor: Colors.red,
                 ),
-
-                // Logout Button
-                SizedBox(height: 32.h),
-                Container(
-                  decoration: BoxDecoration(gradient: LinearGradient(colors: [Colors.red.withOpacity(0.8), Colors.red], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(15.r), boxShadow: [BoxShadow(color: Colors.red.withOpacity(0.4), blurRadius: 15.r, offset: const Offset(0, 5))]),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(15.r),
-                      onTap: () => _showLogoutDialog(context),
-                      child: Container(
-                        width: double.infinity,
-                        padding: EdgeInsets.symmetric(vertical: 18.h, horizontal: 24.w),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.logout, color: Colors.white, size: 20.sp), SizedBox(width: 12.w), Text(AppLocalizations.of(context)!.translate('log_out'), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Colors.white, fontFamily: 'Tajawal'))]),
-                      ),
-                    ),
-                  ),
-                ).animate().scale(duration: 400.ms).fadeIn(),
               ],
             ),
           ),
@@ -946,24 +928,7 @@ class _SettingsScreenState extends State<SettingsScreen>  {
     ).show();
   }
 
-  void _showLogoutDialog(BuildContext context) {
-    AwesomeDialog(
-      context: context,
-      dialogType: DialogType.question,
-      animType: AnimType.scale,
-      title: AppLocalizations.of(context)!.translate('log_out'),
-      desc: AppLocalizations.of(context)!.translate('log_out_confirm'),
-      btnCancelText: AppLocalizations.of(context)!.translate('cancel'),
-      btnCancelColor: AppColors.grey,
-      btnCancelOnPress: () {},
-      btnOkText: AppLocalizations.of(context)!.translate('yes_log_out'),
-      btnOkColor: Colors.red,
-      btnOkOnPress: () {
-        context.read<AuthCubit>().signOut();
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginScreen()));
-      },
-    ).show();
-  }
+
 
 }
 
