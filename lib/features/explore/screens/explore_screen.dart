@@ -1155,7 +1155,6 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
   Widget build(BuildContext context) {
     final themeProvider = Provider.of<AppThemeProvider>(context);
     final imageProvider = _cachedImageProvider ?? _getCachedImageProvider();
-
     return GestureDetector(
       onTap: _navigateToUserDetails,
       child: Container(
@@ -1178,18 +1177,23 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          widget.user?.name ?? 'Unknown User',
-                          style: TextStyle(
-                            color: themeProvider.isDarkMode
-                                ? AppColors.darkText
-                                : AppColors.darkBlue,
-                            fontSize: 15.sp,
-                            fontWeight: FontWeight.w600,
-                            fontFamily: 'Tajawal',
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        Row(
+                          children: [
+                            Text(
+                              widget.user?.name ?? 'Unknown User',
+                              style: TextStyle(
+                                color: themeProvider.isDarkMode
+                                    ? AppColors.darkText
+                                    : AppColors.darkBlue,
+                                fontSize: 15.sp,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Tajawal',
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(widget.user.bonusPoints.toString())
+                          ],
                         ),
                         SizedBox(height: 4.h),
                         _buildSkillsWidget(),

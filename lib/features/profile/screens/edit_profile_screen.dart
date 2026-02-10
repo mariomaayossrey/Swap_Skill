@@ -1391,47 +1391,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     }
   }
 
-  void _saveOnlyPassedSkills() {
-    setState(() {
-      final newHaveSkills = <String>[];
-      final newHaveIds = <String>[];
-
-      for (int i = 0; i < _selectedSkillsHave.length; i++) {
-        if (i < _selectedSkillsHaveIds.length) {
-          final skillId = _selectedSkillsHaveIds[i];
-          if (_quizResults.containsKey(skillId) &&
-              _quizResults[skillId]! >= 50.0) {
-            newHaveSkills.add(_selectedSkillsHave[i]);
-            newHaveIds.add(skillId);
-          }
-        }
-      }
-
-      final newWantSkills = <String>[];
-      final newWantIds = <String>[];
-
-      for (int i = 0; i < _selectedSkillsWant.length; i++) {
-        if (i < _selectedSkillsWantIds.length) {
-          final skillId = _selectedSkillsWantIds[i];
-          if (_quizResults.containsKey(skillId) &&
-              _quizResults[skillId]! >= 50.0) {
-            newWantSkills.add(_selectedSkillsWant[i]);
-            newWantIds.add(skillId);
-          }
-        }
-      }
-
-      _selectedSkillsHave = newHaveSkills;
-      _selectedSkillsHaveIds = newHaveIds;
-      _selectedSkillsWant = newWantSkills;
-      _selectedSkillsWantIds = newWantIds;
-    });
-    _saveSkillsToServer();
-  }
-
   Future<void> _takeSkillQuiz(String skillId, String skillName) async {
     try {
-      print('🎯 Starting quiz for: $skillName');
+      print('Starting quiz for: $skillName');
 
       // Replace this part in _takeSkillQuiz method:
       if (_quizResults.containsKey(skillId) && _quizResults[skillId]! < 50.0) {

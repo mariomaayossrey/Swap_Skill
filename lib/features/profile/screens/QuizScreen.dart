@@ -1,8 +1,8 @@
 import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'dart:math';
 import '../../../core/entities/Question.dart';
+import '../../../core/localization/app_localizations.dart';
 
 class QuizScreen extends StatefulWidget {
   final List<Question> questions;
@@ -13,7 +13,7 @@ class QuizScreen extends StatefulWidget {
     required this.questions,
     required this.skillName,
     this.sessionId,
-    super.key
+    super.key,
   });
 
   @override
@@ -31,7 +31,7 @@ class _QuizScreenState extends State<QuizScreen> {
   Random _random = Random();
   List<int> _questionOrder = [];
   int? _selectedOptionIndex;
-  List<bool> _manualAnswers = []; // Track if user manually answered each question
+  List<bool> _manualAnswers = [];
 
   @override
   void initState() {
@@ -44,14 +44,10 @@ class _QuizScreenState extends State<QuizScreen> {
     _manualAnswers = List<bool>.filled(questions.length, false);
 
     _startTimer();
-
-    _debugQuestions();
   }
 
   void _initializeQuestionOrder() {
-    int seed = widget.sessionId?.hashCode ?? DateTime
-        .now()
-        .millisecondsSinceEpoch;
+    int seed = widget.sessionId?.hashCode ?? DateTime.now().millisecondsSinceEpoch;
     _random = Random(seed);
 
     _questionOrder = List<int>.generate(questions.length, (index) => index);
@@ -59,9 +55,6 @@ class _QuizScreenState extends State<QuizScreen> {
     _shuffleList(_questionOrder);
 
     questions = _questionOrder.map((index) => widget.questions[index]).toList();
-
-    print('🔄 Question order initialized with seed: $seed');
-    print('🔀 Question order: $_questionOrder');
   }
 
   void _shuffleList(List<int> list) {
@@ -79,7 +72,7 @@ class _QuizScreenState extends State<QuizScreen> {
     _selectedOptionIndex = null;
 
     _timer?.cancel();
-    _timer = Timer.periodic(Duration(seconds: 1), (timer) {
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (_secondsRemaining > 0) {
         setState(() {
           _secondsRemaining--;
@@ -93,7 +86,6 @@ class _QuizScreenState extends State<QuizScreen> {
 
   void _handleTimeout() {
     if (!_isAnswered && current < questions.length) {
-      // Mark as timeout (not manually answered)
       _manualAnswers[current] = false;
       userAnswers[current] = false;
 
@@ -108,38 +100,17 @@ class _QuizScreenState extends State<QuizScreen> {
     }
   }
 
-  void _debugQuestions() {
-    print('🔍 === DEBUG QUESTIONS ===');
-    print('Total questions: ${questions.length}');
-    print('Skill: ${widget.skillName}');
-    print('Session ID: ${widget.sessionId}');
-    print('Question order: $_questionOrder');
-
-    for (int i = 0; i < questions.length; i++) {
-      final q = questions[i];
-      final originalIndex = _questionOrder[i];
-
-      print('\nQuestion ${i + 1} (Original: ${originalIndex + 1}):');
-      print('  ID: ${q.id}');
-      print('  Question: ${q.question}');
-      print('  Options: ${q.options}');
-      print('  Correct Index: ${q.correctIndex}');
-      print('  Level: ${q.level}');
-    }
-  }
-
   void answer(int index) {
     if (_isAnswered) return;
 
     _isAnswered = true;
     _selectedOptionIndex = index;
-    _manualAnswers[current] = true; // Mark as manually answered
+    _manualAnswers[current] = true;
     _timer?.cancel();
 
     final currentQuestion = questions[current];
 
     if (currentQuestion.correctIndex == null) {
-      print('⚠️ Warning: correctIndex is null for question ${current + 1}');
       userAnswers[current] = null;
     } else {
       userAnswers[current] = index == currentQuestion.correctIndex;
@@ -150,7 +121,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
     setState(() {});
 
-    Future.delayed(Duration(seconds: 1), () {
+    Future.delayed(const Duration(seconds: 1), () {
       if (current < questions.length - 1) {
         setState(() {
           current++;
@@ -174,68 +145,52 @@ class _QuizScreenState extends State<QuizScreen> {
       if (userAnswers[i] == true) {
         correctAnswers++;
       } else if (userAnswers[i] == false) {
-        // Check if it was a timeout or wrong answer
         if (_manualAnswers[i] == true) {
-          wrongAnswers++; // User selected wrong answer manually
+          wrongAnswers++;
         } else {
-          timeOutAnswers++; // Timeout occurred
+          timeOutAnswers++;
         }
       }
-      // userAnswers[i] == null means not attempted
     }
 
     double percentage = ((correctAnswers / totalQuestions) * 100);
     String performanceText = _getPerformanceText(percentage);
     Color performanceColor = _getPerformanceColor(percentage);
     IconData performanceIcon = _getPerformanceIcon(percentage);
+    final loc = AppLocalizations.of(context)!;
 
     showDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withOpacity(0.5),
       builder: (_) {
-        Future.delayed(Duration(milliseconds: 300), () {
-          // You could trigger confetti or other animations here
-        });
-
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-          insetPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           elevation: 10,
           child: SingleChildScrollView(
             child: Container(
-              constraints: BoxConstraints(maxWidth: 500),
-              padding: EdgeInsets.all(24),
+              constraints: const BoxConstraints(maxWidth: 500),
+              padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header with animated elements
                   Center(
                     child: Column(
                       children: [
-                        // Animated score circle
                         Container(
-                          padding: EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
                                 performanceColor.withOpacity(0.8),
                                 performanceColor.withOpacity(0.4),
                               ],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
                             ),
                             shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: performanceColor.withOpacity(0.3),
-                                blurRadius: 20,
-                                spreadRadius: 5,
-                              )
-                            ],
                           ),
                           child: Stack(
                             alignment: Alignment.center,
@@ -247,21 +202,17 @@ class _QuizScreenState extends State<QuizScreen> {
                                   value: percentage / 100,
                                   strokeWidth: 8,
                                   backgroundColor: performanceColor.withOpacity(0.2),
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                                 ),
                               ),
                               Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    performanceIcon,
-                                    size: 32,
-                                    color: Colors.white,
-                                  ),
-                                  SizedBox(height: 4),
+                                  Icon(performanceIcon, size: 32, color: Colors.white),
+                                  const SizedBox(height: 4),
                                   Text(
                                     "${percentage.toStringAsFixed(0)}%",
-                                    style: TextStyle(
+                                    style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,
                                       color: Colors.white,
@@ -272,189 +223,141 @@ class _QuizScreenState extends State<QuizScreen> {
                             ],
                           ),
                         ),
-
-                        SizedBox(height: 20),
-
-                        Column(
-                          children: [
-                            Text(
-                              "Quiz Completed!",
-                              style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey[900],
-                              ),
+                        const SizedBox(height: 20),
+                        Text(
+                          loc.translate('quiz_completed'),
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey[900],
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          widget.skillName,
+                          style: TextStyle(
+                            fontSize: 18,
+                            color: performanceColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: performanceColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            loc.translate(performanceText),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: performanceColor,
+                              fontWeight: FontWeight.w600,
                             ),
-                            SizedBox(height: 4),
-                            Text(
-                              widget.skillName,
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: performanceColor,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            SizedBox(height: 8),
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: performanceColor.withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                performanceText,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: performanceColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-
-                  SizedBox(height: 32),
-
+                  const SizedBox(height: 32),
                   Container(
-                    padding: EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: Colors.grey[50],
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Column(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            _buildScoreCard(
-                              title: "Correct",
-                              value: correctAnswers,
-                              total: totalQuestions,
-                              color: Colors.green,
-                              icon: Icons.check_circle,
-                            ),
-                            _buildScoreCard(
-                              title: "Wrong",
-                              value: wrongAnswers,
-                              total: totalQuestions,
-                              color: Colors.red,
-                              icon: Icons.cancel,
-                            ),
-                            _buildScoreCard(
-                              title: "Time Out",
-                              value: timeOutAnswers,
-                              total: totalQuestions,
-                              color: Colors.orange,
-                              icon: Icons.timer_off,
-                            ),
-                          ],
+                        _buildScoreCard(
+                          title: loc.translate('correct'),
+                          value: correctAnswers,
+                          total: totalQuestions,
+                          color: Colors.green,
+                          icon: Icons.check_circle,
                         ),
-                        SizedBox(height: 16),
-                        LinearProgressIndicator(
-                          value: (correctAnswers / totalQuestions),
-                          backgroundColor: Colors.grey[200],
-                          color: performanceColor,
-                          borderRadius: BorderRadius.circular(10),
-                          minHeight: 12,
+                        _buildScoreCard(
+                          title: loc.translate('wrong'),
+                          value: wrongAnswers,
+                          total: totalQuestions,
+                          color: Colors.red,
+                          icon: Icons.cancel,
+                        ),
+                        _buildScoreCard(
+                          title: loc.translate('time_out'),
+                          value: timeOutAnswers,
+                          total: totalQuestions,
+                          color: Colors.orange,
+                          icon: Icons.timer_off,
                         ),
                       ],
                     ),
                   ),
-
-                  SizedBox(height: 32),
-
-                  Container(
-                    padding: EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          performanceColor.withOpacity(0.05),
-                          performanceColor.withOpacity(0.02),
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: performanceColor.withOpacity(0.2)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.insights, color: performanceColor),
-                            SizedBox(width: 8),
-                            Text(
-                              "Performance Insights",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.grey[900],
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 12),
-                        _buildInsightItem(
-                          title: "Speed",
-                          subtitle: timeOutAnswers == 0 ? "Good timing" : "Too many timeouts",
-                          icon: Icons.flash_on,
-                          color: timeOutAnswers == 0 ? Colors.green : Colors.orange,
-                        ),
-                        _buildInsightItem(
-                          title: "Accuracy",
-                          subtitle: percentage >= 70 ? "High" : percentage >= 50 ? "Average" : "Low",
-                          icon: Icons.bar_chart,
-                          color: percentage >= 70 ? Colors.green : percentage >= 50 ? Colors.amber : Colors.red,
-                        ),
-                        _buildInsightItem(
-                          title: "Consistency",
-                          subtitle: timeOutAnswers == 0 ? "Consistent" : "Inconsistent timing",
-                          icon: Icons.trending_up,
-                          color: timeOutAnswers == 0 ? Colors.green : Colors.orange,
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 32),
-                  Row(
+                  const SizedBox(height: 32),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            Navigator.pop(context, percentage);
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: performanceColor,
-                            foregroundColor: Colors.white,
-                            padding: EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            elevation: 3,
-                            shadowColor: performanceColor.withOpacity(0.3),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                "Finish Quiz",
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              SizedBox(width: 8),
-                              Icon(Icons.arrow_forward, size: 20),
-                            ],
-                          ),
+                      Text(
+                        loc.translate('performance_insights'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
                         ),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildInsightItem(
+                        title: loc.translate('speed'),
+                        subtitle: timeOutAnswers == 0
+                            ? loc.translate('good_timing')
+                            : loc.translate('too_many_timeouts'),
+                        icon: Icons.flash_on,
+                        color: timeOutAnswers == 0 ? Colors.green : Colors.orange,
+                      ),
+                      _buildInsightItem(
+                        title: loc.translate('accuracy'),
+                        subtitle: percentage >= 70
+                            ? loc.translate('high')
+                            : percentage >= 50
+                            ? loc.translate('average')
+                            : loc.translate('low'),
+                        icon: Icons.bar_chart,
+                        color: percentage >= 70
+                            ? Colors.green
+                            : percentage >= 50
+                            ? Colors.amber
+                            : Colors.red,
+                      ),
+                      _buildInsightItem(
+                        title: loc.translate('consistency'),
+                        subtitle: timeOutAnswers == 0
+                            ? loc.translate('consistent')
+                            : loc.translate('inconsistent_timing'),
+                        icon: Icons.trending_up,
+                        color: timeOutAnswers == 0 ? Colors.green : Colors.orange,
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 32),
+                  ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Navigator.pop(context, percentage);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: performanceColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                    ),
+                    child: Center(
+                      child: Text(
+                        loc.translate('finish_quiz'),
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -475,14 +378,14 @@ class _QuizScreenState extends State<QuizScreen> {
     return Column(
       children: [
         Container(
-          padding: EdgeInsets.all(12),
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: color.withOpacity(0.1),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: color, size: 24),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
           "$value",
           style: TextStyle(
@@ -502,7 +405,6 @@ class _QuizScreenState extends State<QuizScreen> {
     );
   }
 
-
   Widget _buildInsightItem({
     required String title,
     required String subtitle,
@@ -510,11 +412,11 @@ class _QuizScreenState extends State<QuizScreen> {
     required Color color,
   }) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Icon(icon, size: 16, color: color),
-          SizedBox(width: 12),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -542,65 +444,6 @@ class _QuizScreenState extends State<QuizScreen> {
     );
   }
 
-  Widget _buildResultRow({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String value,
-    required String description,
-    bool showDivider = false,
-  }) {
-    return Column(
-      children: [
-        if (showDivider)
-          Divider(height: 24, color: Colors.grey[200]),
-        SizedBox(height: showDivider ? 0 : 8),
-        Row(
-          children: [
-            Container(
-              padding: EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: iconColor.withOpacity(0.1),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, size: 20, color: iconColor),
-            ),
-            SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    description,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: iconColor,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
   IconData _getPerformanceIcon(double percentage) {
     if (percentage >= 90) return Icons.emoji_events;
     if (percentage >= 80) return Icons.star;
@@ -611,12 +454,12 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   String _getPerformanceText(double percentage) {
-    if (percentage >= 90) return "Excellent! 🎉";
-    if (percentage >= 80) return "Great Job! 👍";
-    if (percentage >= 70) return "Good Work! 👏";
-    if (percentage >= 60) return "Not Bad! 🤔";
-    if (percentage >= 50) return "Keep Practicing! 📚";
-    return "Needs Improvement 💪";
+    if (percentage >= 90) return 'excellent';
+    if (percentage >= 80) return 'great_job';
+    if (percentage >= 70) return 'good_work';
+    if (percentage >= 60) return 'not_bad';
+    if (percentage >= 50) return 'keep_practicing';
+    return 'needs_improvement';
   }
 
   Color _getPerformanceColor(double percentage) {
@@ -631,9 +474,7 @@ class _QuizScreenState extends State<QuizScreen> {
   String _formatTime(int seconds) {
     int minutes = seconds ~/ 60;
     int remainingSeconds = seconds % 60;
-    return '${minutes.toString().padLeft(2, '0')}:${remainingSeconds
-        .toString()
-        .padLeft(2, '0')}';
+    return '${minutes.toString().padLeft(2, '0')}:${remainingSeconds.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -644,22 +485,22 @@ class _QuizScreenState extends State<QuizScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     final q = questions[current];
 
     return Scaffold(
       appBar: AppBar(
-        title: Text("${widget.skillName} Quiz"),
+        title: Text("${widget.skillName} ${loc.translate('quiz')}"),
         actions: [
           Padding(
-            padding: EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(8.0),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  "Question ${current + 1}/${questions.length}",
-                  style: TextStyle(fontSize: 14),
+                  "${loc.translate('question')} ${current + 1}/${questions.length}",
+                  style: const TextStyle(fontSize: 14),
                 ),
-
               ],
             ),
           ),
@@ -677,24 +518,23 @@ class _QuizScreenState extends State<QuizScreen> {
                   backgroundColor: Colors.grey[200],
                   color: Colors.blue,
                 ),
-                SizedBox(height: 8),
+                const SizedBox(height: 8),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      "Progress: ${current + 1}/${questions.length}",
+                      "${loc.translate('progress')}: ${current + 1}/${questions.length}",
                       style: TextStyle(color: Colors.grey[600]),
                     ),
                     Container(
-                      padding: EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       decoration: BoxDecoration(
-                        color: _secondsRemaining <= 5 ? Colors.red.withOpacity(
-                            0.1) : Colors.blue.withOpacity(0.1),
+                        color: _secondsRemaining <= 5
+                            ? Colors.red.withOpacity(0.1)
+                            : Colors.blue.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: _secondsRemaining <= 5 ? Colors.red : Colors
-                              .blue,
+                          color: _secondsRemaining <= 5 ? Colors.red : Colors.blue,
                         ),
                       ),
                       child: Row(
@@ -702,17 +542,14 @@ class _QuizScreenState extends State<QuizScreen> {
                           Icon(
                             Icons.timer,
                             size: 16,
-                            color: _secondsRemaining <= 5 ? Colors.red : Colors
-                                .blue,
+                            color: _secondsRemaining <= 5 ? Colors.red : Colors.blue,
                           ),
-                          SizedBox(width: 4),
+                          const SizedBox(width: 4),
                           Text(
                             _formatTime(_secondsRemaining),
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              color: _secondsRemaining <= 5
-                                  ? Colors.red
-                                  : Colors.blue,
+                              color: _secondsRemaining <= 5 ? Colors.red : Colors.blue,
                             ),
                           ),
                         ],
@@ -722,10 +559,7 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
               ],
             ),
-
-            SizedBox(height: 20),
-
-            // السؤال
+            const SizedBox(height: 20),
             Card(
               elevation: 3,
               child: Padding(
@@ -737,56 +571,59 @@ class _QuizScreenState extends State<QuizScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          "Question ${current + 1} of ${questions.length}",
-                          style: TextStyle(
+                          "${loc.translate('question')} ${current + 1} ${loc.translate('of')} ${questions.length}",
+                          style: const TextStyle(
                             color: Colors.grey,
                             fontSize: 14,
                           ),
                         ),
                         if (q.level != null)
                           Container(
-                            padding: EdgeInsets.symmetric(horizontal: 8,
-                                vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                             decoration: BoxDecoration(
-                              color: q.level == "Easy" ? Colors.green
-                                  .withOpacity(0.1) :
-                              q.level == "Medium" ? Colors.orange.withOpacity(
-                                  0.1) :
-                              Colors.red.withOpacity(0.1),
+                              color: q.level == "Easy"
+                                  ? Colors.green.withOpacity(0.1)
+                                  : q.level == "Medium"
+                                  ? Colors.orange.withOpacity(0.1)
+                                  : Colors.red.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: q.level == "Easy" ? Colors.green :
-                                q.level == "Medium" ? Colors.orange :
-                                Colors.red,
+                                color: q.level == "Easy"
+                                    ? Colors.green
+                                    : q.level == "Medium"
+                                    ? Colors.orange
+                                    : Colors.red,
                               ),
                             ),
                             child: Text(
-                              q.level ?? "",
+                              loc.translate(q.level!.toLowerCase()),
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
-                                color: q.level == "Easy" ? Colors.green :
-                                q.level == "Medium" ? Colors.orange :
-                                Colors.red,
+                                color: q.level == "Easy"
+                                    ? Colors.green
+                                    : q.level == "Medium"
+                                    ? Colors.orange
+                                    : Colors.red,
                               ),
                             ),
                           ),
                       ],
                     ),
-                    SizedBox(height: 10),
+                    const SizedBox(height: 10),
                     Text(
                       q.question,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (q.correctIndex == null)
                       Padding(
-                        padding: EdgeInsets.only(top: 8.0),
+                        padding: const EdgeInsets.only(top: 8.0),
                         child: Text(
-                          "⚠️ Note: Correct answer not specified in system",
-                          style: TextStyle(
+                          loc.translate('correct_answer_not_specified'),
+                          style: const TextStyle(
                             color: Colors.orange,
                             fontSize: 12,
                           ),
@@ -796,33 +633,26 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
               ),
             ),
-
-            SizedBox(height: 20),
-
-            // الخيارات
+            const SizedBox(height: 20),
             Expanded(
               child: ListView.builder(
                 itemCount: q.options.length,
                 itemBuilder: (context, index) {
-                  // Determine the border color for each option
                   Color borderColor = Colors.transparent;
                   double borderWidth = 1.0;
 
                   if (_isAnswered) {
                     if (index == q.correctIndex) {
-                      // Correct answer - green border
                       borderColor = Colors.green;
                       borderWidth = 2.0;
-                    } else if (index == _selectedOptionIndex &&
-                        index != q.correctIndex) {
-                      // User selected wrong answer - red border
+                    } else if (index == _selectedOptionIndex && index != q.correctIndex) {
                       borderColor = Colors.red;
                       borderWidth = 2.0;
                     }
                   }
 
                   return Card(
-                    margin: EdgeInsets.symmetric(vertical: 8),
+                    margin: const EdgeInsets.symmetric(vertical: 8),
                     shape: RoundedRectangleBorder(
                       side: BorderSide(
                         color: borderColor,
@@ -836,7 +666,7 @@ class _QuizScreenState extends State<QuizScreen> {
                             ? Colors.green.withOpacity(0.2)
                             : Colors.blue.withOpacity(0.1),
                         child: Text(
-                          String.fromCharCode(65 + index), // A, B, C, D
+                          String.fromCharCode(65 + index),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: _isAnswered && index == q.correctIndex

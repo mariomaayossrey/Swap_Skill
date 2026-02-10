@@ -78,21 +78,26 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> enableBiometric() async {
+    final AuthAuthenticated? previousAuthState =
+        state is AuthAuthenticated ? state as AuthAuthenticated : null;
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null || user.email == null) {
         emit(AuthError('You must be logged in first'));
+        if (previousAuthState != null) emit(previousAuthState);
         return;
       }
 
       if (!await _biometricService.isAvailable()) {
         emit(AuthError('Fingerprint not available on your device'));
+        if (previousAuthState != null) emit(previousAuthState);
         return;
       }
 
       final authenticated = await _biometricService.authenticate();
       if (!authenticated) {
         emit(AuthError('Fingerprint verification failed'));
+        if (previousAuthState != null) emit(previousAuthState);
         return;
       }
 
@@ -104,24 +109,32 @@ class AuthCubit extends Cubit<AuthState> {
         );
 
         await _setBiometricPreference(true);
-        emit(AuthSuccess('Fingerprint login enabled!'));
+        if (previousAuthState != null) emit(previousAuthState);
 
-        _currentPassword = null;
-        _currentEmail = null;
+        print(_currentEmail);
+        print(_currentPassword);
+
       } else {
         emit(AuthError('Cannot enable fingerprint. Please login again.'));
+        if (previousAuthState != null) emit(previousAuthState);
       }
     } catch (e) {
       emit(AuthError('Failed to enable fingerprint'));
+      if (previousAuthState != null) emit(previousAuthState);
     }
   }
 
   Future<void> disableBiometric() async {
+    final AuthAuthenticated? previousAuthState =
+        state is AuthAuthenticated ? state as AuthAuthenticated : null;
     try {
       await biometricStorage.disable();
       await _setBiometricPreference(false);
+
+      if (previousAuthState != null) emit(previousAuthState);
     } catch (e) {
       print('Failed to disable biometric: $e');
+      if (previousAuthState != null) emit(previousAuthState);
     }
   }
 
@@ -249,6 +262,8 @@ class AuthCubit extends Cubit<AuthState> {
       _currentPassword = password;
       _currentEmail = email;
       _currentUserEntity = userEntity;
+      print(_currentPassword );
+      print(_currentEmail);
 
       emit(AuthAuthenticated(userEntity));
       await _setLoggedInFlag(true);
