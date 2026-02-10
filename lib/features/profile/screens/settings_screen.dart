@@ -8,6 +8,7 @@ import 'package:swapskill/core/constants/colors.dart';
 import 'package:swapskill/core/localization/app_localizations.dart';
 import 'package:swapskill/core/providers/locale_provider.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:swapskill/features/profile/cubit/profile_cubit.dart';
 import 'package:swapskill/features/profile/screens/ChangePasswordScreen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -849,6 +850,7 @@ class _SettingsScreenState extends State<SettingsScreen>  {
                         if (value) {
                           await cubit.enableBiometric();
                           final enabled = await cubit.getBiometricStatus();
+                          print(FirebaseAuth.instance.currentUser!.uid);
                           setState(() => isBiometricEnabled = enabled);
                         } else {
                           await cubit.disableBiometric();
