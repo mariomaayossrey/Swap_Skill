@@ -6,6 +6,7 @@ class UserEntity {
   final String email;
   final String? name;
   final String? bio;
+  final String? accountType;
   final List<String>? skillsList;
   final List<String>? skillsWantToLearn;
   final Map<String, double>? skillScores;
@@ -33,6 +34,7 @@ class UserEntity {
     this.deviceToken,
     this.bonusPoints = 0,
     this.completedChallenges = const [],
+    this.accountType,
   });
 
   factory UserEntity.fromDocument(DocumentSnapshot doc) {
@@ -71,6 +73,7 @@ class UserEntity {
       email: map['email']?.toString() ?? '',
       name: map['username']?.toString() ?? map['name']?.toString(),
       bio: map['bio']?.toString(),
+      accountType: map['accountType']?.toString(),
       skillsList: parseList(map['skills']),
       skillsWantToLearn: parseList(map['skillsWantToLearn']),
       skillScores: skillScores,
@@ -90,6 +93,7 @@ class UserEntity {
       'email': email,
       'username': name,
       'bio': bio,
+      'accountType': accountType,
       'skills': skillsList,
       'skillsWantToLearn': skillsWantToLearn,
       'skillScores': skillScores,
@@ -108,6 +112,7 @@ class UserEntity {
     String? email,
     String? name,
     String? bio,
+    String? accountType,
     List<String>? skillsList,
     List<String>? skillsWantToLearn,
     Map<String, double>? skillScores,
@@ -124,6 +129,7 @@ class UserEntity {
       email: email ?? this.email,
       name: name ?? this.name,
       bio: bio ?? this.bio,
+      accountType: accountType ?? this.accountType,
       skillsList: skillsList ?? this.skillsList,
       skillsWantToLearn: skillsWantToLearn ?? this.skillsWantToLearn,
       skillScores: skillScores ?? this.skillScores,

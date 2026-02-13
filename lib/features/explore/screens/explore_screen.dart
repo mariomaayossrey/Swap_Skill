@@ -1192,7 +1192,88 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            Text(widget.user.bonusPoints.toString())
+                            SizedBox(width: 12.w),
+
+                            // Account Type and Points Column
+                            Expanded(
+                              flex: 2,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  // Account Type Badge
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 12.w,
+                                      vertical: 6.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.primaryColor.withOpacity(0.1),
+                                      borderRadius: BorderRadius.circular(20.r),
+                                      border: Border.all(
+                                        color: AppColors.primaryColor.withOpacity(0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      widget.user.accountType ?? 'Unknown',
+                                      style: TextStyle(
+                                        color: AppColors.primaryColor,
+                                        fontSize: 12.sp,
+                                        fontWeight: FontWeight.w600,
+                                        fontFamily: 'Tajawal',
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                  SizedBox(height: 8.h),
+
+                                  Container(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 12.w,
+                                      vertical: 6.h,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.amber.withOpacity(0.15),
+                                      borderRadius: BorderRadius.circular(20.r),
+                                      border: Border.all(
+                                        color: Colors.amber.withOpacity(0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          Icons.star,
+                                          color: Colors.amber[700],
+                                          size: 16.w,
+                                        ),
+                                        SizedBox(width: 4.w),
+                                        Text(
+                                          '${widget.user.bonusPoints}',
+                                          style: TextStyle(
+                                            color: Colors.amber[700],
+                                            fontSize: 13.sp,
+                                            fontWeight: FontWeight.bold,
+                                            fontFamily: 'Tajawal',
+                                          ),
+                                        ),
+                                        Text(
+                                          ' pts',
+                                          style: TextStyle(
+                                            color: Colors.amber[700],
+                                            fontSize: 11.sp,
+                                            fontWeight: FontWeight.normal,
+                                            fontFamily: 'Tajawal',
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                         SizedBox(height: 4.h),
@@ -1428,7 +1509,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
         height: radius * 2,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withOpacity(0.9), width: 2.w),
+          border: Border.all(color: Colors.grey.withOpacity(0.9), width: 2.w),
         ),
         child: CircleAvatar(
           radius: radius,
