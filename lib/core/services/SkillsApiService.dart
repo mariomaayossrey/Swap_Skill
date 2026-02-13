@@ -25,6 +25,7 @@ class SkillsApiService {
     if (response.statusCode == 200) {
       final List<dynamic> data = json.decode(response.body);
       return data.map((e) => Question.fromJson(e)).toList();
+      print(skillId);
     } else {
       throw Exception('Failed to load questions');
     }

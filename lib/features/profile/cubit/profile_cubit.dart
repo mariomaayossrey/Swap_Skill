@@ -81,10 +81,10 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-  // أضف هذه الدالة الجديدة في ProfileCubit
   Future<void> updateProfileWithScores({
     required String username,
     required String bio,
+    required String accountType,
     required List<String> skillsHave,
     required List<String> skillsWantToLearn,
     required Map<String, double> skillScores,
@@ -106,7 +106,6 @@ class ProfileCubit extends Cubit<ProfileState> {
         }
       }
 
-      // 1. التحقق من صحة الدرجات
       final validatedScores = <String, double>{};
       for (var entry in skillScores.entries) {
         if (entry.value >= 0 && entry.value <= 100) {
@@ -114,21 +113,19 @@ class ProfileCubit extends Cubit<ProfileState> {
           print('✅ Valid score: ${entry.key} - ${entry.value}%');
         } else {
           print('⚠️ Invalid score for ${entry.key}: ${entry.value}');
-          validatedScores[entry.key] = 0.0; // تعيين 0% كقيمة افتراضية
+          validatedScores[entry.key] = 0.0;
         }
       }
 
-      // 2. دمج الدرجات القديمة مع الجديدة
       final existingScores = _currentUser!.skillScores ?? {};
       final finalScores = {...existingScores, ...validatedScores};
 
-      // 3. إزالة درجات المهارات المحذوفة
       finalScores.removeWhere((skill, score) => !skillsHave.contains(skill));
 
-      // 4. تحديث المستخدم
       final updatedUser = _currentUser!.copyWith(
         name: username,
         bio: bio,
+        accountType: accountType,
         skillsList: skillsHave,
         skillsWantToLearn: skillsWantToLearn,
         skillScores: finalScores,
@@ -141,7 +138,6 @@ class ProfileCubit extends Cubit<ProfileState> {
 
       _currentUser = updatedUser;
 
-      // طباعة النتائج
       print('✅ Profile with scores updated successfully');
       print('📊 Final Skill Scores:');
       finalScores.forEach((skill, score) {
@@ -162,6 +158,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   Future<void> updateProfile({
     required String username,
     required String bio,
+    required String accountType,
     required List<String> skills,
     required List<String> skillsWantToLearn,
     String? profileImageBase64,
@@ -178,11 +175,9 @@ class ProfileCubit extends Cubit<ProfileState> {
         }
       }
 
-      // الحفاظ على الدرجات الحالية
       final existingScores = _currentUser!.skillScores ?? {};
       final updatedScores = <String, double>{};
 
-      // فقط نبقى على الدرجات للمهارات الموجودة حالياً
       for (var skill in skills) {
         if (existingScores.containsKey(skill)) {
           updatedScores[skill] = existingScores[skill]!;
@@ -195,6 +190,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       final updatedUser = _currentUser!.copyWith(
         name: username,
         bio: bio,
+        accountType: accountType,
         skillsList: skills,
         skillsWantToLearn: skillsWantToLearn,
         skillScores: updatedScores.isEmpty ? null : updatedScores,
@@ -220,17 +216,14 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-// دالة مساعدة لجلب الدرجات
   Map<String, double>? getUserSkillScores() {
     return _currentUser?.skillScores;
   }
 
-// دالة لجلب درجة مهارة محددة
   double? getSkillScore(String skillName) {
     return _currentUser?.skillScores?[skillName];
   }
 
-// دالة لحساب متوسط الدرجات
   double calculateAverageScore() {
     final scores = _currentUser?.skillScores?.values.toList();
     if (scores == null || scores.isEmpty) return 0.0;
@@ -239,7 +232,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     return sum / scores.length;
   }
 
-// دالة لتصنيف المهارات حسب الدرجات
   Map<String, List<String>> categorizeSkillsByLevel() {
     final categories = {
       'Beginner (0-50%)': <String>[],
@@ -263,7 +255,6 @@ class ProfileCubit extends Cubit<ProfileState> {
 
 
 
-  // Update profile image only with URL
   Future<void> updateProfileImage(String imageUrl) async {
     try {
       emit(ProfileUpdating());
@@ -290,10 +281,8 @@ class ProfileCubit extends Cubit<ProfileState> {
       _currentUser = updatedUser;
       print('✅ Profile image updated successfully');
 
-      // Emit ProfileUpdated for the listener
       emit(ProfileUpdated(updatedUser));
 
-      // IMPORTANT: Also emit ProfileLoaded to return to normal state
       emit(ProfileLoaded(updatedUser));
 
     } catch (e) {
@@ -303,7 +292,6 @@ class ProfileCubit extends Cubit<ProfileState> {
   }
 
 
-  // NEW: Update specific fields only (optimized for partial updates)
   Future<void> updateProfileFields(Map<String, dynamic> fields) async {
     try {
       emit(ProfileUpdating());
@@ -319,10 +307,10 @@ class ProfileCubit extends Cubit<ProfileState> {
         }
       }
 
-      // Create updated user with only the specified fields
       final updatedUser = _currentUser!.copyWith(
         name: fields['username'] ?? _currentUser!.name,
         bio: fields['bio'] ?? _currentUser!.bio,
+        accountType: fields['accountType'] ?? _currentUser!.accountType,
         skillsList: fields['skills'] ?? _currentUser!.skillsList,
         skillsWantToLearn: fields['skillsWantToLearn'] ?? _currentUser!.skillsWantToLearn,
         profileImageBase64: fields['profileImageBase64'] ?? _currentUser!.profileImageBase64,
@@ -335,10 +323,8 @@ class ProfileCubit extends Cubit<ProfileState> {
       _currentUser = updatedUser;
       print('✅ Profile fields updated successfully');
 
-      // Emit ProfileUpdated for the listener
       emit(ProfileUpdated(updatedUser));
 
-      // IMPORTANT: Also emit ProfileLoaded to return to normal state
       emit(ProfileLoaded(updatedUser));
 
     } catch (e) {
@@ -347,7 +333,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-  // NEW: Update skills only
   Future<void> updateSkills({
     required List<String> skillsHave,
     required List<String> skillsWantToLearn,
@@ -379,10 +364,8 @@ class ProfileCubit extends Cubit<ProfileState> {
       _currentUser = updatedUser;
       print('✅ Skills updated successfully');
 
-      // Emit ProfileUpdated for the listener
       emit(ProfileUpdated(updatedUser));
 
-      // IMPORTANT: Also emit ProfileLoaded to return to normal state
       emit(ProfileLoaded(updatedUser));
 
     } catch (e) {
@@ -391,7 +374,6 @@ class ProfileCubit extends Cubit<ProfileState> {
     }
   }
 
-  // NEW: Clear all profile data (for testing/reset)
   Future<void> clearProfile() async {
     try {
       emit(ProfileUpdating());

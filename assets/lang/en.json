@@ -523,5 +523,6 @@
   "in": "in",
   "skill_completed": "Skill Completed!",
   "bonus_earned": "Bonus Earned",
-  "start_quiz": "Start Quiz"
+  "start_quiz": "Start Quiz",
+  "account_type": "Account Type"
 }

@@ -143,7 +143,7 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                           maxScale: PhotoViewComputedScale.covered * 4,
                           initialScale: PhotoViewComputedScale.contained,
                           backgroundDecoration: BoxDecoration(
-                            color: Colors.transparent, // شفافية كاملة
+                            color: Colors.transparent,
                           ),
                           loadingBuilder: (context, event) => Center(
                             child: CircularProgressIndicator(
@@ -1104,7 +1104,31 @@ class _UserDetailScreenState extends State<UserDetailScreen> {
                               ),
                             ],
                           ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.1, end: 0),
-
+                          SizedBox(height: 8.h),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.school,
+                                size: 18.w,
+                                color: isDarkMode
+                                    ? AppColors.darkText.withOpacity(0.6)
+                                    : Colors.grey.shade600,
+                              ),
+                              SizedBox(width: 8.w),
+                              Text(
+                                widget.user.accountType ?? 'Unknown',
+                                style: TextStyle(
+                                  color: isDarkMode
+                                      ? AppColors.darkText.withOpacity(0.7)
+                                      : Colors.grey.shade700,
+                                  fontSize: 16.sp,
+                                  fontFamily: 'Tajawal',
+                                  letterSpacing: 0.2,
+                                ),
+                              ),
+                            ],
+                          ).animate().fadeIn(duration: 500.ms).slideY(begin: 0.1, end: 0),
 
                         ],
                       ),
