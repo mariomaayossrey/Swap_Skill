@@ -420,13 +420,6 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
                 ),
               ),
 
-              if (isRTL) ...[
-                _buildVoiceCallButton(themeProvider, otherUser),
-                const SizedBox(width: 12),
-                _buildBackButton(themeProvider),
-              ] else ...[
-                _buildVoiceCallButton(themeProvider, otherUser),
-              ],
             ],
           ),
         ),
@@ -451,23 +444,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     );
   }
 
-  Widget _buildVoiceCallButton(AppThemeProvider themeProvider, ChatUser otherUser) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.white.withOpacity(0.3)),
-      ),
-      child: IconButton(
-        icon: Icon(
-          Icons.phone_rounded,
-          color: themeProvider.isDarkMode ? AppColors.darkText : Colors.white,
-          size: 20,
-        ),
-        onPressed: () => _startVoiceCall(otherUser),
-      ),
-    );
-  }
+
 
   String _getUserStatusText(ChatUser user, AppLocalizations appLocalizations) {
     if (user.isOnline) return appLocalizations.translate('online');
@@ -687,9 +664,7 @@ class _ChatScreenContentState extends State<_ChatScreenContent> {
     return date1.year != date2.year || date1.month != date2.month || date1.day != date2.day;
   }
 
-  void _startVoiceCall(ChatUser user) {
-    print('Starting voice call with ${user.name}');
-  }
+
 
   @override
   void dispose() {

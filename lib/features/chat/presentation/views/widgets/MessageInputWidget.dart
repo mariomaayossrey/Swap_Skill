@@ -68,11 +68,8 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
                 _buildSendButton(themeProvider, context),
                 const SizedBox(width: 12),
                 _buildMessageInputField(themeProvider, context, appLocalizations!, isRTL),
-                const SizedBox(width: 12),
-                _buildAttachmentButton(themeProvider, context),
               ]
                   : [
-                _buildAttachmentButton(themeProvider, context),
                 const SizedBox(width: 12),
                 _buildMessageInputField(themeProvider, context, appLocalizations!, isRTL),
                 const SizedBox(width: 12),
@@ -85,32 +82,6 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
     );
   }
 
-  Widget _buildAttachmentButton(AppThemeProvider themeProvider, BuildContext context) {
-    return Container(
-      width: 50,
-      height: 50,
-      decoration: BoxDecoration(
-        color: AppColors.primaryColor.withOpacity(0.1),
-        shape: BoxShape.circle,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryColor.withOpacity(0.2),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: IconButton(
-        icon: Icon(
-          Icons.add_rounded,
-          color: AppColors.primaryColor,
-          size: 22,
-        ),
-        onPressed: _showAttachmentOptionsDialog,
-        padding: EdgeInsets.zero,
-      ),
-    );
-  }
 
   Widget _buildMessageInputField(AppThemeProvider themeProvider, BuildContext context, AppLocalizations appLocalizations, bool isRTL) {
     return Expanded(
@@ -144,13 +115,6 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
               horizontal: 20,
               vertical: 16,
             ),
-            suffixIcon: widget.isTyping
-                ? Icon(
-              Icons.emoji_emotions_outlined,
-              color: AppColors.primaryColor,
-              size: 22,
-            )
-                : null,
           ),
           style: TextStyle(
             color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
@@ -215,136 +179,6 @@ class _MessageInputWidgetState extends State<MessageInputWidget> {
     );
   }
 
-  void _showAttachmentOptionsDialog() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.transparent,
-      isScrollControlled: true,
-      builder: (context) => _buildAttachmentOptions(context),
-    );
-  }
 
-  Widget _buildAttachmentOptions(BuildContext context) {
-    final themeProvider = Provider.of<AppThemeProvider>(context, listen: false);
-    final appLocalizations = AppLocalizations.of(context);
-    final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
-    final isRTL = localeProvider.locale.languageCode == 'ar';
 
-    return Directionality(
-      textDirection: isRTL ? TextDirection.rtl : TextDirection.ltr,
-      child: Container(
-        decoration: BoxDecoration(
-          color: themeProvider.isDarkMode ? AppColors.darkCard : Colors.white,
-          borderRadius: const BorderRadius.vertical(
-            top: Radius.circular(30),
-          ),
-        ),
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300.withOpacity(0.3),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              appLocalizations!.translate('share_content'),
-              style: TextStyle(
-                color: themeProvider.isDarkMode ? AppColors.darkText : AppColors.darkBlue,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildAttachmentOption(
-                  context,
-                  icon: Icons.photo_library_rounded,
-                  label: appLocalizations.translate('gallery'),
-                  color: Colors.blue,
-                ),
-                _buildAttachmentOption(
-                  context,
-                  icon: Icons.camera_alt_rounded,
-                  label: appLocalizations.translate('camera'),
-                  color: Colors.green,
-                ),
-                _buildAttachmentOption(
-                  context,
-                  icon: Icons.attach_file_rounded,
-                  label: appLocalizations.translate('document'),
-                  color: Colors.orange,
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: () => Navigator.pop(context),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.grey,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  side: BorderSide(color: Colors.grey.shade300.withOpacity(0.3)),
-                ),
-                child: Text(
-                  appLocalizations.translate('cancel'),
-                  style: const TextStyle(fontSize: 16),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ).animate().slideY(
-        begin: 1.0,
-        duration: 400.ms,
-        curve: Curves.easeOutCubic,
-      ),
-    );
-  }
-
-  Widget _buildAttachmentOption(
-      BuildContext context, {
-        required IconData icon,
-        required String label,
-        required Color color,
-      }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 70,
-          height: 70,
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            shape: BoxShape.circle,
-            border: Border.all(color: color.withOpacity(0.2), width: 2),
-          ),
-          child: IconButton(
-            icon: Icon(icon, color: color, size: 28),
-            onPressed: () => Navigator.pop(context),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            color: AppColors.darkBlue,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
 }

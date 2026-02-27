@@ -1192,45 +1192,13 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                            SizedBox(width: 12.w),
+                            SizedBox(width: 5.w),
 
-                            // Account Type and Points Column
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  // Account Type Badge
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 12.w,
-                                      vertical: 6.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryColor.withOpacity(0.1),
-                                      borderRadius: BorderRadius.circular(20.r),
-                                      border: Border.all(
-                                        color: AppColors.primaryColor.withOpacity(0.3),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      widget.user.accountType ?? 'Unknown',
-                                      style: TextStyle(
-                                        color: AppColors.primaryColor,
-                                        fontSize: 12.sp,
-                                        fontWeight: FontWeight.w600,
-                                        fontFamily: 'Tajawal',
-                                      ),
-                                      textAlign: TextAlign.center,
-                                    ),
-                                  ),
-                                  SizedBox(height: 8.h),
 
                                   Container(
                                     padding: EdgeInsets.symmetric(
-                                      horizontal: 12.w,
-                                      vertical: 6.h,
+                                      horizontal: 8.w,
+                                      vertical: 4.h,
                                     ),
                                     decoration: BoxDecoration(
                                       color: Colors.amber.withOpacity(0.15),
@@ -1247,14 +1215,13 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                                         Icon(
                                           Icons.star,
                                           color: Colors.amber[700],
-                                          size: 16.w,
+                                          size: 13.w,
                                         ),
-                                        SizedBox(width: 4.w),
                                         Text(
                                           '${widget.user.bonusPoints}',
                                           style: TextStyle(
                                             color: Colors.amber[700],
-                                            fontSize: 13.sp,
+                                            fontSize: 11.sp,
                                             fontWeight: FontWeight.bold,
                                             fontFamily: 'Tajawal',
                                           ),
@@ -1263,7 +1230,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                                           ' pts',
                                           style: TextStyle(
                                             color: Colors.amber[700],
-                                            fontSize: 11.sp,
+                                            fontSize: 8.sp,
                                             fontWeight: FontWeight.normal,
                                             fontFamily: 'Tajawal',
                                           ),
@@ -1271,9 +1238,7 @@ class _SimplifiedUserCardState extends State<SimplifiedUserCard> {
                                       ],
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
+
                           ],
                         ),
                         SizedBox(height: 4.h),
