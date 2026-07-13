@@ -547,5 +547,13 @@
   "easy": "سهل",
   "medium": "متوسط",
   "hard": "صعب",
-  "account_type": "نوع الحساب"
+  "account_type": "نوع الحساب",
+  "ai_preparing_questions": "الذكاء الاصطناعي يجهز الأسئلة...",
+  "generating_questions": "جاري توليد الأسئلة...",
+  "congratulations_challenge_completed": "تهانينا! اكتمل التحدي",
+  "average_score": "متوسط درجاتك",
+  "review_answers": "مراجعة الإجابات",
+  "your_answers": "إجاباتك"
+
+
 }
