@@ -524,5 +524,17 @@
   "skill_completed": "Skill Completed!",
   "bonus_earned": "Bonus Earned",
   "start_quiz": "Start Quiz",
-  "account_type": "Account Type"
+  "account_type": "Account Type",
+
+  "ai_preparing_questions": "AI is preparing questions...",
+  "generating_questions": "Generating questions...",
+
+  "congratulations_challenge_completed": "Congratulations! Challenge Completed",
+  "average_score": "Average Score",
+  "review_answers": "Review Answers",
+  "question": "Question",
+  "quiz_completed": "Quiz Completed",
+  "finish_quiz": "Finish Quiz",
+  "quiz": "Quiz",
+  "your_answers": "Your Answers"
 }

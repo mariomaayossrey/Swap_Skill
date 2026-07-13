@@ -71,7 +71,7 @@ dependencies:
 flutter_launcher_icons:
     android: true
     ios: true
-    image_path: "assets/images/Logo_luncher2-removebg-preview.png"
+    image_path: "assets/images/SwapSkill_Logo-removebg-preview.png"
 
 
 dev_dependencies:
